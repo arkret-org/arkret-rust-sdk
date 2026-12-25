@@ -118,7 +118,7 @@ fn token_outcome(
         call_id: request.call_id.clone(),
         actor_id: request.actor_id.clone(),
         endpoint: request.endpoint.clone(),
-        focus_id: request.focus_id.clone(),
+        focus_handle: request.focus_handle.clone(),
         backend_kind: MediaBackendKind::Livekit,
         connect_url: "wss://livekit-fra.example.com".to_owned(),
         backend_token: MediaBackendToken::Opaque("opaque-backend-token".to_owned()),
@@ -193,7 +193,7 @@ fn normative_current_bindings_verify_original_keys_and_reject_tuple_substitution
                     serde_json::json!("ak:rtc_participant:01964137-0000-7000-8000-000000000099"),
                 ),
                 (
-                    "/entries/0/value/participant/focus_id",
+                    "/entries/0/value/participant/focus_handle",
                     serde_json::json!("wrong-focus"),
                 ),
                 (
@@ -238,7 +238,7 @@ fn media_token_outcome_roundtrips_and_verifies() {
     let request_json = serde_json::to_string(&request).unwrap();
     let request_back: CallMediaTokenExchangeRequestBody =
         serde_json::from_str(&request_json).unwrap();
-    assert_eq!(request_back.focus_id, "fra-1");
+    assert_eq!(request_back.focus_handle, "fra-1");
     let outcome_json = serde_json::to_string(&outcome).unwrap();
     let outcome_back: CallMediaTokenExchangeResponseBody =
         serde_json::from_str(&outcome_json).unwrap();
@@ -273,7 +273,7 @@ fn media_token_outcome_rejects_backend_shape_mismatch() {
         "verification_method": ISSUER_KID,
         "payload": {
             "call_id": request.call_id,
-            "focus_id": request.focus_id,
+            "focus_handle": request.focus_handle,
             "participant_id": "ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000",
             "issued_at": "2026-08-16T00:00:00.000Z",
             "expires_at": "2026-08-16T00:05:00.000Z",
@@ -388,7 +388,7 @@ fn media_token_rejects_ttl_over_ceiling_and_tuple_mismatch() {
     // Focus mismatch in the binding tuple (re-signed so the failure is the
     // structural tuple check, not the signature).
     let mut tampered = token_outcome(&request, now + jiff::SignedDuration::from_mins(5));
-    tampered.focus_id = "fra-2".to_owned();
+    tampered.focus_handle = "fra-2".to_owned();
     sign_outcome(&mut tampered, &key);
     let err = verify_call_media_token_outcome(&request, &tampered, &anchors, now).unwrap_err();
     assert!(err.to_string().contains("participant_binding_invalid"));
@@ -452,7 +452,7 @@ fn compact_binding_rejects_retired_fields_and_preserves_exact_account() {
         "issued_at",
         "realm_id",
         "call_id",
-        "focus_id",
+        "focus_handle",
         "actor_id",
         "device_id",
         "participant_id",
@@ -498,7 +498,7 @@ fn direct_media_focus_carriers_are_checked_before_signing_and_verification() {
         };
         intent.created_at = now;
         intent.expires_at = now + jiff::SignedDuration::from_secs(30);
-        request.focus_id = literal.clone();
+        request.focus_handle = literal.clone();
         let mut outcome = token_outcome(&request, now + jiff::SignedDuration::from_secs(30));
         let fields = ParticipantBindingContext::from_outcome(&outcome);
         let input = participant_binding_signing_input(&fields);
@@ -509,7 +509,7 @@ fn direct_media_focus_carriers_are_checked_before_signing_and_verification() {
         assert_eq!(request.voluntary_join_signing_bytes().is_ok(), valid);
         assert_eq!(request.validate_join_context_at(now).is_ok(), profile_valid);
         if profile_valid && !arkret_canonical::canonical::is_nfc(&literal) {
-            assert_eq!(request.focus_id, literal);
+            assert_eq!(request.focus_handle, literal);
             assert!(input.unwrap_err().to_string().contains("Unicode NFC"));
             assert!(verify_call_media_token_outcome(&request, &outcome, &anchors, now).is_err());
             continue;
@@ -518,7 +518,7 @@ fn direct_media_focus_carriers_are_checked_before_signing_and_verification() {
             let input = input.unwrap();
             let value: serde_json::Value =
                 serde_json::from_slice(&input[ParticipantBinding::SCHEMA.len() + 1..]).unwrap();
-            assert_eq!(value["focus_id"], literal);
+            assert_eq!(value["focus_handle"], literal);
         }
         // Sign directly to prove the verifier rejects malformed profiles even
         // when the signature and all request/outcome coordinates match.
@@ -539,7 +539,7 @@ fn direct_media_focus_carriers_are_checked_before_signing_and_verification() {
             .is_ok(),
             valid
         );
-        raw_request["focus_id"] = serde_json::Value::Null;
+        raw_request["focus_handle"] = serde_json::Value::Null;
         assert!(
             arkret_models_collaboration::call_invitation::voluntary_join_signing_input_from_value(
                 &raw_request

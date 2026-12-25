@@ -163,7 +163,7 @@ pub struct AgentRequestTarget {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub operation_id: Option<String>,
+    pub operation: Option<String>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -176,7 +176,7 @@ pub struct AgentRequestTarget {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct HomeRequestDescriptor {
-    pub request_id: String,
+    pub request_id: crate::RequestId,
     pub request_canonical_digest: Hash,
     pub proposed_action: String,
     pub target_descriptor: AgentRequestTarget,
@@ -184,11 +184,7 @@ pub struct HomeRequestDescriptor {
 
 impl HomeRequestDescriptor {
     pub fn digest(&self) -> Result<Hash> {
-        if self.request_id.is_empty()
-            || self.request_id.starts_with("ak:")
-            || self.request_id.chars().count() > 256
-            || self.proposed_action.is_empty()
-        {
+        if self.proposed_action.is_empty() {
             return Err(WireError::Protocol(
                 "invalid home request descriptor".into(),
             ));
@@ -273,7 +269,7 @@ impl HomeRequestAttestation {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SelfAgentActionRequestSettleRequestBody {
     pub agent_id: DidCoreId,
-    pub request_id: String,
+    pub request_id: crate::RequestId,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

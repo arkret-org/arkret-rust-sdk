@@ -15,7 +15,7 @@ fn policy() -> Policy {
         "schema":"ak.schema.policy.v1",
         "id":"ak:policy:0198ff00-0000-7000-8000-000000000001",
         "realm_id":RealmId::from_event_id(&event(11)), "policy_kind":"agent",
-        "rules":[{"rule_id":"agents", "kind":"agent", "effect":"deny",
+        "rules":[{"rule_key":"agents", "kind":"agent", "effect":"deny",
             "agent_target":{"kind":"all"}, "agent_operations":["join"]}],
         "default_effect":"allow",
         "created_by":{"kind":"account","account_id":{

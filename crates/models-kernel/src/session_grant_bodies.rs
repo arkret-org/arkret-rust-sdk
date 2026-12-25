@@ -387,7 +387,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn agent_refresh_request_binds_the_audience_to_its_proof() {
         let mut mismatched = agent_refresh_value();

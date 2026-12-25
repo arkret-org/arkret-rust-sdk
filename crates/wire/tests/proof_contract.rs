@@ -35,7 +35,12 @@ fn proof_rejects_invalid_or_conflicting_carriers() {
     let mut serialized = serde_json::to_value(valid_proof()).unwrap();
     serialized["jws"] = json!("unregistered");
     assert!(serde_json::from_value::<ProducerEventProof>(serialized).is_err());
-    for signature in [None, Some(String::new()), Some("A".repeat(85)), Some("a".repeat(86))] {
+    for signature in [
+        None,
+        Some(String::new()),
+        Some("A".repeat(85)),
+        Some("a".repeat(86)),
+    ] {
         let mut proof = valid_proof();
         proof.signature = signature;
         assert!(proof.validate().is_err());
@@ -45,9 +50,15 @@ fn proof_rejects_invalid_or_conflicting_carriers() {
 #[test]
 fn event_binding_has_exactly_one_domain_prefix() {
     let proof = valid_proof();
-    let bytes = proof.canonical_binding_bytes(&zero_digest(), &actor()).unwrap();
+    let bytes = proof
+        .canonical_binding_bytes(&zero_digest(), &actor())
+        .unwrap();
     let unsigned = bytes.strip_prefix(b"ak.event_proof.v1\n").unwrap();
-    assert_eq!(unsigned, arkret_canonical::canonical_json_bytes(&proof.binding_object(&zero_digest(), &actor())).unwrap());
+    assert_eq!(
+        unsigned,
+        arkret_canonical::canonical_json_bytes(&proof.binding_object(&zero_digest(), &actor()))
+            .unwrap()
+    );
 }
 
 #[test]

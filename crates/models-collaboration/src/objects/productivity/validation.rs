@@ -161,27 +161,17 @@ pub fn validate_file_transfer_id(value: &str) -> Result<()> {
         Ok(())
     } else {
         Err(WireError::Protocol(
-            "transfer_id must be 22-128 chars from the ak.file_transfer.v1 alphabet".to_owned(),
+            "transfer_handle must be 22-128 chars from the ak.file_transfer.v1 alphabet".to_owned(),
         ))
     }
 }
 
 pub(super) fn validate_blob_ref(value: &str) -> Result<()> {
-    let valid_digest = ["ak:blob:sha256:", "ak:blob:blake3:"].iter().any(|prefix| {
-        value.strip_prefix(prefix).is_some_and(|hex| {
-            hex.len() == 64
-                && hex
-                    .bytes()
-                    .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
-        })
-    });
-    if valid_digest {
-        Ok(())
-    } else {
-        Err(WireError::Protocol(
-            "file-transfer blob_ref must be content-addressed ak:blob:<suite>:<digest>".to_owned(),
-        ))
-    }
+    BlobRef::new(value).map(|_| ()).map_err(|_| {
+        WireError::Protocol(
+            "file-transfer blob_ref must be content-addressed ak:blob:<44-char>".to_owned(),
+        )
+    })
 }
 
 pub(super) fn validate_media_type(value: &str) -> Result<()> {

@@ -345,7 +345,12 @@ fn registration_evidence_matches_schema_and_rejects_jws_or_prefixed_signatures()
         .validate_value(schema, &serde_json::to_value(&draft).unwrap())
         .unwrap();
     let binding = draft.canonical_control_proof_signing_bytes().unwrap();
-    let object: Value = serde_json::from_slice(binding.strip_prefix(b"ak.registration_did_evidence_control_proof.v1\n").unwrap()).unwrap();
+    let object: Value = serde_json::from_slice(
+        binding
+            .strip_prefix(b"ak.registration_did_evidence_control_proof.v1\n")
+            .unwrap(),
+    )
+    .unwrap();
     assert_eq!(
         object["context"],
         "ak.registration_did_evidence_control_proof.v1"
@@ -410,7 +415,11 @@ fn registration_control_signature_verifies_the_independent_spec_known_answer() {
     for field in ["verification_method", "created_at"] {
         binding.insert(field.into(), evidence["control_proof"][field].clone());
     }
-    let bytes = [b"ak.registration_did_evidence_control_proof.v1\n".as_slice(), &arkret_canonical::canonical::canonical_json_bytes(&binding).unwrap()].concat();
+    let bytes = [
+        b"ak.registration_did_evidence_control_proof.v1\n".as_slice(),
+        &arkret_canonical::canonical::canonical_json_bytes(&binding).unwrap(),
+    ]
+    .concat();
     let key_bytes: [u8; 32] =
         arkret_canonical::base64url_decode(fixture["control_public_key"].as_str().unwrap())
             .unwrap()

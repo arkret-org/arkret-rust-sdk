@@ -136,7 +136,7 @@ pub struct ApprovalRequirementEligibilityRegistry {
 pub struct ApprovalEvidenceCarrier {
     pub carrier_id: String,
     pub carrier_class: String,
-    pub operation_id: String,
+    pub operation: String,
     pub request_schema_ref: String,
     pub carrier_schema_ref: String,
     pub carrier_field: String,
@@ -181,7 +181,7 @@ pub struct SchemaRegistry {
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct SchemaRegistration {
-    pub schema_id: String,
+    pub schema: String,
     pub file: String,
     #[serde(default = "active_status")]
     pub status: String,
@@ -254,12 +254,12 @@ pub struct HttpSignatureContractRegistry {
 pub struct HttpSignatureCommonContract {
     pub covered_components: Vec<String>,
     pub signature_parameters: Vec<String>,
-    pub freshness_profile_id: String,
+    pub freshness_profile: String,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct HttpSignatureFreshnessProfile {
-    pub freshness_profile_id: String,
+    pub freshness_profile: String,
     pub max_signature_lifetime_seconds: Option<i64>,
     pub created_skew_seconds: Option<i64>,
 }
@@ -275,7 +275,7 @@ pub struct HttpSignatureScenario {
     #[serde(default)]
     pub conditional_covered_components: Vec<HttpSignatureConditionalComponent>,
     pub required_headers: Vec<String>,
-    pub freshness_profile_id: String,
+    pub freshness_profile: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -373,7 +373,7 @@ pub struct OperationDurableEffect {
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct OperationRegistration {
-    pub operation_id: String,
+    pub operation: String,
     #[serde(default)]
     pub durable_effect: Option<OperationDurableEffect>,
 }

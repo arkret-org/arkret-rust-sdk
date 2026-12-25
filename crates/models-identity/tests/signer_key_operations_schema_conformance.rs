@@ -75,12 +75,12 @@ fn historical_selector() -> Value {
 
 #[test]
 fn historical_request_and_station_response_match_the_published_schema() {
-    let bundle_id = format!("ak:endpoint_bundle:sha256:{}", "ab".repeat(32));
+    let bundle_ref = arkret_wire::EndpointBundleRef::from_digest([0xab; 32]).to_string();
     let request = json!({
         "request_id": "ak:request:01904100-0000-7000-8000-000000000001",
         "stream_ref":{"kind":"realm","realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"},
         "queries": [historical_selector()],
-        "known_endpoint_bundle_ids": [bundle_id]
+        "known_endpoint_bundle_refs": [bundle_ref]
     });
     assert_schema_and_serde::<SignerKeysQueryRequestBody>(
         "#/$defs/query_request_body",
@@ -100,7 +100,7 @@ fn historical_request_and_station_response_match_the_published_schema() {
         "stream_ref":{"kind":"realm","realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"},
         "resolutions": [{
             "principal_kind": "agent",
-            "endpoint_bundle_id": bundle_id,
+            "endpoint_bundle_ref": bundle_ref,
             "status": "resolved",
             "key": {
                 "public_key_base64url": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -140,7 +140,7 @@ fn historical_request_and_station_response_match_the_published_schema() {
     let parsed: SignerKeyQueryResponseWire = serde_json::from_value(outcome).unwrap();
     // An omitted dictionary entry is valid only for the exact cache declaration.
     parsed.clone().bind(&request).unwrap();
-    request.known_endpoint_bundle_ids.clear();
+    request.known_endpoint_bundle_refs.clear();
     assert!(parsed.bind(&request).is_err());
 }
 

@@ -36,7 +36,7 @@ fn validate_contents(contents: &[SecretStorageContentIndex]) -> Result<()> {
         {
             return protocol("capture and content roots cannot be mixed with other backup items");
         }
-        if !identities.insert((item.item_kind, &item.secret_id)) {
+        if !identities.insert((item.item_kind, &item.secret_key)) {
             return protocol("duplicate key backup item identity");
         }
         if item.root_ref.is_some()

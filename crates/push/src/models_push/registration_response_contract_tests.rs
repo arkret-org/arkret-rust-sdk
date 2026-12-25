@@ -52,11 +52,11 @@ fn registration_intent_and_exact_unregistration_are_closed() {
             .registration_intent_digest()
             .unwrap()
     );
-    let mut unregister = json!({"registration_id":"registration_0123456789abcdef"});
+    let mut unregister = json!({"push_registration_handle":"registration_0123456789abcdef"});
     assert!(serde_json::from_value::<PushUnregisterDeviceRequestBody>(unregister.clone()).is_err());
     let body: PushUnregisterDeviceIntent = serde_json::from_value(unregister.clone()).unwrap();
     let mut changed = unregister.clone();
-    changed["registration_id"] = json!("registration_1123456789abcdef");
+    changed["push_registration_handle"] = json!("registration_1123456789abcdef");
     assert_ne!(
         body.registration_intent_digest().unwrap(),
         serde_json::from_value::<PushUnregisterDeviceIntent>(changed)
@@ -74,11 +74,14 @@ fn registration_intent_and_exact_unregistration_are_closed() {
 
 #[test]
 fn response_requires_a_real_registration_identifier_shape() {
-    let valid = json!({"accepted_event_id":EventId::from_digest(canonical::DigestSuite::Sha256,[7;32]),"revision":"1","push_target_id":"ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8","registration_id":"registration-test-00000001"});
+    let valid = json!({"accepted_event_id":EventId::from_digest(canonical::DigestSuite::Sha256,[7;32]),"revision":"1","push_target_id":"ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8","push_registration_handle":"registration-test-00000001"});
     let response: PushRegisterDeviceResponseBody = serde_json::from_value(valid.clone()).unwrap();
     assert_eq!(serde_json::to_value(response).unwrap(), valid);
     let mut missing = valid.clone();
-    missing.as_object_mut().unwrap().remove("registration_id");
+    missing
+        .as_object_mut()
+        .unwrap()
+        .remove("push_registration_handle");
     assert!(serde_json::from_value::<PushRegisterDeviceResponseBody>(missing).is_err());
     for identifier in [
         json!(null),
@@ -87,7 +90,7 @@ fn response_requires_a_real_registration_identifier_shape() {
         json!("ak:request:01904100-0000-7000-8000-000000000001"),
     ] {
         let mut changed = valid.clone();
-        changed["registration_id"] = identifier;
+        changed["push_registration_handle"] = identifier;
         assert!(serde_json::from_value::<PushRegisterDeviceResponseBody>(changed).is_err());
     }
     let mut expiry = valid.clone();

@@ -1,5 +1,7 @@
 //! These operations never install authority or advance local pins.
-use arkret_signatures::reconfirmation::{candidate_pop_digest, verify_exchange, verify_response_binding};
+use arkret_signatures::reconfirmation::{
+    candidate_pop_digest, verify_exchange, verify_response_binding,
+};
 use arkret_wire::{
     EndpointReconfirmationExchangeRequestBody as Exchange,
     EndpointReconfirmationRegisterRequestBody as Register,

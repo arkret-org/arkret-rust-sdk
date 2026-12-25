@@ -129,7 +129,7 @@ fn owned_agent_canonical_carriers_match_spec() {
 #[test]
 fn agent_rule_cannot_hide_generic_conditions_or_cross_kind_fields() {
     let baseline = serde_json::json!({
-        "rule_id":"ban", "kind":"agent", "effect":"deny",
+        "rule_key":"ban", "kind":"agent", "effect":"deny",
         "agent_target":{"kind":"all"}, "agent_operations":["join"]
     });
     for field in [

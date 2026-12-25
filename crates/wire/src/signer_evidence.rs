@@ -1,5 +1,6 @@
 //! Content-addressed signer-evidence locator.
 
+use arkret_identifiers::{DigestSuiteCode, decode_digest_token, encode_digest_token};
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
 use crate::{Hash, Result, WireError};
@@ -11,18 +12,14 @@ pub struct SignerEvidenceRef(String);
 
 impl SignerEvidenceRef {
     pub const ID_KIND: &'static str = "signer_evidence";
+    pub const KIND_PREFIX: &'static str = "ak:signer_evidence:";
+
     pub fn new(value: impl Into<String>) -> Result<Self> {
         let value = value.into();
-        let Some(digest) = value.strip_prefix("ak:signer_evidence:sha256:") else {
-            return Err(WireError::Protocol(
-                "invalid signer evidence reference".to_owned(),
-            ));
-        };
-        if digest.len() != 64
-            || !digest
-                .bytes()
-                .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
-        {
+        if !matches!(
+            decode_digest_token(&value, Self::KIND_PREFIX),
+            Some((DigestSuiteCode::Sha256, _))
+        ) {
             return Err(WireError::Protocol(
                 "invalid signer evidence reference".to_owned(),
             ));
@@ -30,13 +27,58 @@ impl SignerEvidenceRef {
         Ok(Self(value))
     }
 
+    pub fn from_digest(digest: [u8; 32]) -> Self {
+        Self(encode_digest_token(
+            Self::KIND_PREFIX,
+            DigestSuiteCode::Sha256,
+            digest,
+        ))
+    }
+
+    pub fn from_sha256_bytes(bytes: &[u8]) -> Self {
+        Self::from_digest(arkret_canonical::sha256_bytes(bytes))
+    }
+
+    pub fn digest_bytes(&self) -> [u8; 32] {
+        let (_, digest) =
+            decode_digest_token(&self.0, Self::KIND_PREFIX).expect("validated signer evidence ref");
+        digest
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
     pub fn content_digest(&self) -> Result<Hash> {
-        Ok(Hash::new(
-            self.0
-                .strip_prefix("ak:signer_evidence:")
-                .expect("validated signer evidence ref")
-                .to_owned(),
-        )?)
+        let mut hex = String::with_capacity("sha256:".len() + 64);
+        hex.push_str("sha256:");
+        for byte in self.digest_bytes() {
+            use std::fmt::Write as _;
+            let _ = write!(&mut hex, "{byte:02x}");
+        }
+        Ok(Hash::new(hex)?)
+    }
+}
+
+impl TryFrom<String> for SignerEvidenceRef {
+    type Error = WireError;
+
+    fn try_from(value: String) -> Result<Self> {
+        Self::new(value)
+    }
+}
+
+impl std::str::FromStr for SignerEvidenceRef {
+    type Err = WireError;
+
+    fn from_str(value: &str) -> Result<Self> {
+        Self::new(value)
+    }
+}
+
+impl std::fmt::Display for SignerEvidenceRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
     }
 }
 

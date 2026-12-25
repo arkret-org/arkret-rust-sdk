@@ -258,7 +258,7 @@ mod tests {
                     .unwrap(),
             },
             nonce: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA".into(),
-            focus_id: None,
+            focus_handle: None,
             desired_media: None,
         };
         let method = DidUrl::new("did:web:station.example#key-1").unwrap();

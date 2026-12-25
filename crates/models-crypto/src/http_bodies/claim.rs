@@ -294,10 +294,7 @@ impl KeyPackagesClaimResponseBody {
     /// Enforce the cross-field receipt/outcome bindings that JSON Schema
     /// cannot express by itself.
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
-        validate_key_packages_claim_outcome_shape(
-            &self.claims,
-            &self.claim_receipt,
-        )
+        validate_key_packages_claim_outcome_shape(&self.claims, &self.claim_receipt)
     }
 }
 

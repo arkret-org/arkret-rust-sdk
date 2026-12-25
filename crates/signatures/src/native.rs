@@ -2,9 +2,7 @@
 
 use arkret_canonical::{base64url_decode, base64url_encode};
 use curve25519_dalek::edwards::CompressedEdwardsY;
-use ed25519_dalek::VerifyingKey;
-use ed25519_dalek::Signer;
-
+use ed25519_dalek::{Signer, VerifyingKey};
 
 use crate::VerifierError;
 
@@ -50,21 +48,20 @@ pub fn verify_native_proof(
     transcript: &[u8],
 ) -> Result<(), OfflineProofError> {
     use OfflineProofError::*;
-    let value =
-        arkret_wire::native_signature_carrier(signature).map_err(|_| SchemaViolation)?;
+    let value = arkret_wire::native_signature_carrier(signature).map_err(|_| SchemaViolation)?;
     if algorithm != "Ed25519" {
         return Err(UnsupportedSignatureAlgorithm);
     }
     if !purpose_authorized {
         return Err(KeyPurposeMismatch);
     }
-        crate::verify_ed25519_raw_transcript_signature(
-            transcript,
-            &value,
-            &crate::PublicKeyMaterial::Ed25519Raw {
-                bytes: key.to_vec(),
-            },
-        )
+    crate::verify_ed25519_raw_transcript_signature(
+        transcript,
+        &value,
+        &crate::PublicKeyMaterial::Ed25519Raw {
+            bytes: key.to_vec(),
+        },
+    )
     .map_err(|_| SignatureVerificationFailed)
 }
 
@@ -87,14 +84,8 @@ mod tests {
             let algorithm = "Ed25519";
             let mut binding = b"ak.event_proof.v1\n".to_vec();
             binding.extend(arkret_canonical::canonical_json_bytes(&row["binding_object"]).unwrap());
-            verify_native_proof(
-                proof["signature"].as_str(),
-                algorithm,
-                &key,
-                true,
-                &binding,
-            )
-            .unwrap();
+            verify_native_proof(proof["signature"].as_str(), algorithm, &key, true, &binding)
+                .unwrap();
             assert!(
                 verify_native_proof(
                     proof["signature"].as_str(),
@@ -112,9 +103,8 @@ mod tests {
     fn eligibility_does_not_preempt_purpose() {
         use OfflineProofError::*;
         let raw = "A".repeat(86);
-        let check = |sig, alg: &str, purpose| {
-            verify_native_proof(sig, alg, &[0; 32], purpose, b"binding")
-        };
+        let check =
+            |sig, alg: &str, purpose| verify_native_proof(sig, alg, &[0; 32], purpose, b"binding");
         assert_eq!(check(None, "unknown", false), Err(SchemaViolation));
         assert_eq!(
             check(Some(raw.as_str()), "unknown", false),

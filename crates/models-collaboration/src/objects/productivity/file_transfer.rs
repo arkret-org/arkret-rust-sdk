@@ -120,6 +120,11 @@ impl FileTransferEncryption {
                 "file-transfer nonce material has invalid length".into(),
             ));
         }
+        if length == 19 && !arkret_identifiers::is_canonical_base64url_19(nonce) {
+            return Err(WireError::Protocol(
+                "file-transfer nonce_prefix must have zero trailing pad bits".into(),
+            ));
+        }
         self.key_delivery.validate()
     }
 }
@@ -129,7 +134,7 @@ impl FileTransferEncryption {
 pub struct FileTransferAad {
     pub schema: String,
     pub purpose: String,
-    pub transfer_id: String,
+    pub transfer_handle: String,
     pub origin_device_id: String,
     pub created_at: String,
 }
@@ -146,7 +151,7 @@ impl FileTransferAad {
                 "file-transfer AAD purpose must be file_transfer".to_owned(),
             ));
         }
-        validate_file_transfer_id(&self.transfer_id)?;
+        validate_file_transfer_handle(&self.transfer_handle)?;
         DeviceId::new(self.origin_device_id.clone()).map_err(|_| {
             WireError::Protocol(
                 "file-transfer AAD origin_device_id must be a ak:device id".to_owned(),
@@ -191,13 +196,13 @@ impl FileTransferKeyDelivery {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FileTransferKeyContent {
-    pub transfer_id: String,
+    pub transfer_handle: String,
     pub key_envelope: FileTransferKeyEnvelope,
 }
 
 impl FileTransferKeyContent {
     pub fn validate(&self) -> Result<()> {
-        validate_file_transfer_id(&self.transfer_id)?;
+        validate_file_transfer_handle(&self.transfer_handle)?;
         self.key_envelope.validate()
     }
 }
@@ -244,7 +249,7 @@ pub enum FileTransferValue {
 #[serde(deny_unknown_fields)]
 pub struct FileTransferTombstone {
     pub(super) kind: FileTransferKind,
-    pub(super) transfer_id: String,
+    pub(super) transfer_handle: String,
     pub(super) updated_hlc: Hlc,
     pub(super) status: DeletedStatus,
 }
@@ -262,15 +267,15 @@ pub(super) enum DeletedStatus {
 }
 
 impl FileTransferValue {
-    pub fn transfer_id(&self) -> &str {
+    pub fn transfer_handle(&self) -> &str {
         match self {
-            Self::Live(record) => &record.transfer_id,
-            Self::Deleted(marker) => &marker.transfer_id,
+            Self::Live(record) => &record.transfer_handle,
+            Self::Deleted(marker) => &marker.transfer_handle,
         }
     }
 
     pub fn validate_for_account_data_key(&self, namespace_key: &[u8], key: &str) -> Result<()> {
-        if file_transfer_account_data_key(namespace_key, self.transfer_id())? != key {
+        if file_transfer_account_data_key(namespace_key, self.transfer_handle())? != key {
             return Err(WireError::Protocol("file-transfer key mismatch".into()));
         }
         if let Self::Live(record) = self {
@@ -289,7 +294,7 @@ impl FileTransferValue {
             }
             Self::Live(record) => Self::Deleted(FileTransferTombstone {
                 kind: FileTransferKind::FileTransfer,
-                transfer_id: record.transfer_id,
+                transfer_handle: record.transfer_handle,
                 updated_hlc,
                 status: DeletedStatus::Deleted,
             }),
@@ -307,7 +312,7 @@ impl FileTransferValue {
     ) -> Result<Self> {
         self.validate_for_account_data_key(namespace_key, key)?;
         current.validate_for_account_data_key(namespace_key, key)?;
-        if self.transfer_id() != current.transfer_id() {
+        if self.transfer_handle() != current.transfer_handle() {
             return Err(WireError::Protocol(
                 "file-transfer identity mismatch".into(),
             ));
@@ -351,7 +356,7 @@ impl FileTransferValue {
 
     pub fn check_key_recipient(
         &self,
-        transfer_id: &str,
+        transfer_handle: &str,
         device_id: &str,
         now: &str,
         envelope_expires_at: &str,
@@ -363,7 +368,7 @@ impl FileTransferValue {
             ));
         }
         let record = self.live_at(now)?;
-        if record.transfer_id != transfer_id
+        if record.transfer_handle != transfer_handle
             || record.access.visibility != FileTransferAccessVisibility::DeviceBound
             || !record
                 .access

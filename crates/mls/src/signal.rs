@@ -411,7 +411,7 @@ impl ArkretMlsGroup {
         )?;
         let key = arkret_crypto::mls_exporter::mls_expand_with_label(
             &root,
-            arkret_wire::ExporterLabelId::SIGNAL_V1,
+            arkret_wire::ExporterLabelId::SIGNAL_KEY_V1,
             verified_sender_domain,
             suite.key_len(),
         )

@@ -94,8 +94,8 @@ impl RealmOrganizationDelegationResolver for NoDelegationResolver {
 ///    NOT carry one.
 /// 3. proof presence / structure (non-empty signature material).
 /// 4. validity window: `not_before <= now < expires_at`.
-/// 5. status / revocation consistency (`revoked` requires `revokes_statement_id`; `active` must not
-///    carry it).
+/// 5. status / revocation consistency (`revoked` requires `revokes_statement_handle`; `active` must
+///    not carry it).
 ///
 /// It does NOT verify the cryptographic signature bytes themselves (the
 /// caller's crypto layer does that against `verification_method`); it
@@ -211,15 +211,15 @@ where
 
     // 5. status / revocation consistency.
     match payload.status {
-        RealmOrganizationStatus::Revoked if payload.revokes_statement_id.is_none() => {
+        RealmOrganizationStatus::Revoked if payload.revokes_statement_handle.is_none() => {
             Err(RealmOrganizationVerificationError::Protocol(format!(
-                "ak.realm.organization revoked status requires revokes_statement_id ({})",
+                "ak.realm.organization revoked status requires revokes_statement_handle ({})",
                 ErrorCode::SCHEMA_VIOLATION
             )))
         }
-        RealmOrganizationStatus::Active if payload.revokes_statement_id.is_some() => {
+        RealmOrganizationStatus::Active if payload.revokes_statement_handle.is_some() => {
             Err(RealmOrganizationVerificationError::Protocol(format!(
-                "ak.realm.organization active status must not carry revokes_statement_id ({})",
+                "ak.realm.organization active status must not carry revokes_statement_handle ({})",
                 ErrorCode::SCHEMA_VIOLATION
             )))
         }
@@ -258,7 +258,7 @@ mod realm_organization_verifier_tests {
 
     fn active_payload() -> RealmOrganizationPayload {
         RealmOrganizationPayload {
-            statement_id: "org-stmt-1".to_owned(),
+            statement_handle: "org-stmt-1".to_owned(),
             organization_id: org_principal(),
             relationship: RealmOrganizationRelationship::Owner,
             status: RealmOrganizationStatus::Active,
@@ -269,8 +269,8 @@ mod realm_organization_verifier_tests {
             issued_at: now(),
             not_before: None,
             expires_at: None,
-            supersedes_statement_id: None,
-            revokes_statement_id: None,
+            supersedes_statement_handle: None,
+            revokes_statement_handle: None,
             stream_commit_ref: None,
             organization_policy_ref: None,
             authorization: RealmOrganizationAuthorization {
@@ -463,22 +463,22 @@ mod realm_organization_verifier_tests {
     }
 
     #[test]
-    fn revoked_requires_revokes_statement_id() {
+    fn revoked_requires_revokes_statement_handle() {
         let mut p = active_payload();
         p.status = RealmOrganizationStatus::Revoked;
         assert!(
             verify_realm_organization_statement(&p, &realm_id(), now(), &NoDelegationResolver)
                 .is_err()
         );
-        p.revokes_statement_id = Some("org-stmt-0".to_owned());
+        p.revokes_statement_handle = Some("org-stmt-0".to_owned());
         verify_realm_organization_statement(&p, &realm_id(), now(), &NoDelegationResolver).unwrap();
     }
     #[test]
     fn directly_constructed_statement_handles_are_checked_by_the_policy_verifier() {
         for field in [
-            "statement_id",
-            "supersedes_statement_id",
-            "revokes_statement_id",
+            "statement_handle",
+            "supersedes_statement_handle",
+            "revokes_statement_handle",
         ] {
             for literal in [
                 " ".to_owned(),
@@ -491,13 +491,13 @@ mod realm_organization_verifier_tests {
             ] {
                 let mut payload = active_payload();
                 match field {
-                    "statement_id" => payload.statement_id = literal.clone(),
-                    "supersedes_statement_id" => {
-                        payload.supersedes_statement_id = Some(literal.clone())
+                    "statement_handle" => payload.statement_handle = literal.clone(),
+                    "supersedes_statement_handle" => {
+                        payload.supersedes_statement_handle = Some(literal.clone())
                     }
                     _ => {
                         payload.status = RealmOrganizationStatus::Revoked;
-                        payload.revokes_statement_id = Some(literal.clone());
+                        payload.revokes_statement_handle = Some(literal.clone());
                     }
                 }
                 let result = verify_realm_organization_statement(

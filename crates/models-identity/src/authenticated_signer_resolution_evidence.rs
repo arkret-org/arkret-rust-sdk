@@ -14,7 +14,7 @@
 //! lives in [`crate::agent_signer_state`].
 
 use arkret_canonical::Timestamp;
-use arkret_canonical::canonical::{canonical_json_bytes, sha256_hex};
+use arkret_canonical::canonical::canonical_json_bytes;
 use arkret_wire::{
     DidCoreId, DidUrl, ErrorCode, NonEmptyJsonObject, Result, SignerEvidenceRef, StreamCommitId,
     WireError,
@@ -69,7 +69,7 @@ impl AuthenticatedSignerResolutionEvidence {
         let bytes = canonical_json_bytes(self).map_err(|error| {
             evidence_error(&format!("evidence is not canonicalizable: {error}"))
         })?;
-        SignerEvidenceRef::new(format!("ak:signer_evidence:sha256:{}", sha256_hex(bytes)))
+        Ok(SignerEvidenceRef::from_sha256_bytes(&bytes))
     }
 
     /// Whether `reported` is the content address of this exact evidence object.
@@ -269,11 +269,10 @@ mod tests {
     fn signer_evidence_ref_is_the_canonical_content_address() {
         let evidence = evidence();
         let reference = evidence.signer_evidence_ref().unwrap();
-        let expected = sha256_hex(canonical_json_bytes(&evidence).unwrap());
-        assert_eq!(
-            reference.as_ref(),
-            format!("ak:signer_evidence:sha256:{expected}")
-        );
+        let expected =
+            SignerEvidenceRef::from_sha256_bytes(&canonical_json_bytes(&evidence).unwrap());
+        assert_eq!(reference, expected);
+        assert_eq!(reference.as_str().len(), "ak:signer_evidence:".len() + 44);
         assert!(evidence.matches_ref(&reference).unwrap());
 
         let mut rebound = evidence;

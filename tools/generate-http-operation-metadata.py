@@ -230,7 +230,7 @@ def format_response_descriptor(status, problem_body, headers, required_headers):
 def generate_from_documents(registry, document):
     rows = sorted(
         registry["operation_registry"]["operations"],
-        key=lambda row: row["operation_id"],
+        key=lambda row: row["operation"],
     )
 
     seen_operation_ids = set()
@@ -242,9 +242,9 @@ def generate_from_documents(registry, document):
     carrier_arms = []
 
     for row in rows:
-        operation_id = row["operation_id"]
+        operation_id = row["operation"]
         if operation_id in seen_operation_ids:
-            raise ValueError(f"duplicate operation_id in registry: {operation_id}")
+            raise ValueError(f"duplicate operation in registry: {operation_id}")
         seen_operation_ids.add(operation_id)
 
         variant = service_operation_variant(operation_id)

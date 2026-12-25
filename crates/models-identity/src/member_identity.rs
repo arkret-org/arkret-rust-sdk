@@ -179,7 +179,9 @@ pub fn member_display_state_digest(
         "identity_event_id": identity_event_id,
         "handle_claim_digests": handles,
     });
-    Ok(canonical::sha256_digest(canonical::canonical_json_bytes(&projection)?))
+    Ok(canonical::sha256_digest(canonical::canonical_json_bytes(
+        &projection,
+    )?))
 }
 
 #[cfg(test)]
@@ -188,12 +190,16 @@ mod tests {
 
     #[test]
     fn roster_digest_commits_to_the_closed_preimage() {
-        assert_eq!(member_display_state_digest(None, &[]).unwrap(),
-            canonical::sha256_digest(br#"{"handle_claim_digests":[],"identity_event_id":null}"#));
+        assert_eq!(
+            member_display_state_digest(None, &[]).unwrap(),
+            canonical::sha256_digest(br#"{"handle_claim_digests":[],"identity_event_id":null}"#)
+        );
         let a = Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap();
         let b = Hash::new(format!("sha256:{}", "b".repeat(64))).unwrap();
-        assert_eq!(member_display_state_digest(None, &[b.clone(), a.clone(), b.clone()]).unwrap(),
-            member_display_state_digest(None, &[a,b]).unwrap());
+        assert_eq!(
+            member_display_state_digest(None, &[b.clone(), a.clone(), b.clone()]).unwrap(),
+            member_display_state_digest(None, &[a, b]).unwrap()
+        );
     }
 
     fn fake_realm() -> RealmId {

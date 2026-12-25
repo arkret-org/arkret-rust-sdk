@@ -689,10 +689,10 @@ declare_uuid_id_kinds! {
     RecoverySessionId, "ak:recovery_session:", UUID_VERSION_PRODUCER_ALLOCATED;
     AppletId, "ak:applet:", UUID_VERSION_PRODUCER_ALLOCATED;
     BackupId, "ak:backup:", UUID_VERSION_PRODUCER_ALLOCATED;
-    BlobId, "ak:blob:", UUID_VERSION_PRODUCER_ALLOCATED;
     BlockId, "ak:block:", UUID_VERSION_PRODUCER_ALLOCATED;
     ConsentId, "ak:consent:", UUID_VERSION_PRODUCER_ALLOCATED;
     DeviceMessageId, "ak:device_message:", UUID_VERSION_PRODUCER_ALLOCATED;
+    DevicePairingRequestId, "ak:device_pairing_request:", UUID_VERSION_ISSUER_ALLOCATED;
     MessageStreamId, "ak:message_stream:", UUID_VERSION_PRODUCER_ALLOCATED;
     InviteLocatorId, "ak:invite_locator:", UUID_VERSION_PRODUCER_ALLOCATED;
     DeviceId, "ak:device:", UUID_VERSION_PRODUCER_ALLOCATED;
@@ -863,15 +863,16 @@ pub const CURSOR_MAX_BODY_BYTES: usize = 4096;
 pub const CURSOR_MAX_SUFFIX_LEN: usize = (CURSOR_MAX_BODY_BYTES * 8).div_ceil(6);
 
 declare_special_form_id_kinds! {
-    // Content-addressed Blob bytes. Distinct from `BlobId`, which is the
-    // `ak:blob:<uuidv7>` metadata-resource identity.
+    // Content-addressed 33-octet suite-tagged Blob bytes (`ak:blob:<44-char>`).
     BlobRef, "blob", is_blob_ref;
     Cursor, "cursor", |value: &str| value.strip_prefix("ak:cursor:").is_some_and(|token|
         (1..=CURSOR_MAX_SUFFIX_LEN).contains(&token.len()) && URL_SAFE_NO_PAD.decode(token).is_ok());
-    OrganizationRegistrationChallengeId, "organization_registration_challenge",
-        |value: &str| is_hex_identifier(value, "ak:organization_registration_challenge:");
-    OrganizationRegistrationReceiptId, "organization_registration_receipt",
-        |value: &str| is_hex_identifier(value, "ak:organization_registration_receipt:");
+    OrganizationRegistrationChallengeId,
+        "organization_registration_challenge",
+        is_organization_registration_challenge_id;
+    OrganizationRegistrationReceiptId,
+        "organization_registration_receipt",
+        is_organization_registration_receipt_id;
     ServiceRegistrationReceiptId,
         "service_registration_receipt",
         is_service_registration_receipt_id;

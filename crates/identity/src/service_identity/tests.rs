@@ -119,11 +119,7 @@ fn receipt(operation: &ServiceWebvhInceptionOperation) -> ServiceRegistrationRec
     let provider_id = project_did_to_core_id(&provider_did).unwrap();
     let service_id = project_did_to_core_id(&operation.state.id).unwrap();
     let mut receipt = ServiceRegistrationReceipt {
-        registration_receipt_id: arkret_wire::ServiceRegistrationReceiptId::new(format!(
-            "ak:service_registration_receipt:{}",
-            "a".repeat(64)
-        ))
-        .unwrap(),
+        registration_receipt_id: arkret_wire::ServiceRegistrationReceiptId::from_digest([0xaa; 32]),
         registration_key: registration_key(),
         service_id,
         did: operation.state.id.clone(),
@@ -498,11 +494,7 @@ fn provider_signed_receipt(
     let provider_did = Did::new(provider.did.clone()).unwrap();
     let operation = inception();
     let mut receipt = ServiceRegistrationReceipt {
-        registration_receipt_id: arkret_wire::ServiceRegistrationReceiptId::new(format!(
-            "ak:service_registration_receipt:{}",
-            "a".repeat(64)
-        ))
-        .unwrap(),
+        registration_receipt_id: arkret_wire::ServiceRegistrationReceiptId::from_digest([0xaa; 32]),
         registration_key: registration_key(),
         service_id: project_did_to_core_id(&operation.state.id).unwrap(),
         did: operation.state.id.clone(),

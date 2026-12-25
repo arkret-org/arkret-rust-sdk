@@ -1,6 +1,5 @@
 use arkret_models_crypto::{
     RecoveryReceipt, RecoveryTransactionCreateRequestBody, SecurityTransaction,
-
 };
 use serde_json::{Value, json};
 

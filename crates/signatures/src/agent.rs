@@ -63,14 +63,15 @@ fn home_request_signature_cannot_move_between_requests() {
     })).unwrap();
     let mut descriptor: arkret_wire::HomeRequestDescriptor =
         serde_json::from_value(serde_json::json!({
-            "request_id":"request-a",
+            "request_id":"ak:request:01970000-0000-7000-8000-000000000001",
             "request_canonical_digest":format!("sha256:{}", "c".repeat(64)),
             "proposed_action":"publish","target_descriptor":{"kind":"realm","realm_id":realm},
         }))
         .unwrap();
     evidence.descriptor_digest = descriptor.digest().unwrap();
     evidence.verify_descriptor(&descriptor).unwrap();
-    descriptor.request_id = "request-b".into();
+    descriptor.request_id =
+        arkret_wire::RequestId::new("ak:request:01970000-0000-7000-8000-000000000002").unwrap();
     assert!(evidence.verify_descriptor(&descriptor).is_err());
     let peer = serde_json::to_value(arkret_wire::PeerAgentActionRequestSettleRequestBody {
         attestation: evidence.clone(),
@@ -440,7 +441,7 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
-            .find(|case| case["vector_id"] == "ak.vector.agent.runtime_key_authorization.v1")
+            .find(|case| case["vector"] == "ak.vector.agent.runtime_key_authorization.v1")
             .expect("canonical_transcript_json case");
         assert_eq!(
             digest.as_str(),

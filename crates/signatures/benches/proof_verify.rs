@@ -36,13 +36,7 @@ fn bench_proof_verify(c: &mut Criterion) {
     // Build a proof whose event_digest matches the bytes, then sign the
     // canonical binding object (what the verifier actually checks).
     let event_digest = Hash::new(canonical::sha256_digest(&canonical_bytes)).expect("digest");
-    let mut proof = build_proof_envelope(
-        verification_method,
-        event_digest.clone(),
-        None,
-        None,
-        "",
-    );
+    let mut proof = build_proof_envelope(verification_method, event_digest.clone(), None, None, "");
     let binding_bytes = proof
         .canonical_binding_bytes(&event_digest, &actor_id)
         .expect("binding bytes");

@@ -93,9 +93,10 @@ fn incremental_producer_reproduces_exact_retries_and_commits_every_segment() {
         }
         let envelope = first.finish().unwrap();
         assert_eq!(envelope, retry.finish().unwrap());
+        let (finished_suite, finished_digest) = hasher.finish_bytes();
         assert_eq!(
-            envelope.blob_ref().as_str(),
-            format!("ak:blob:{}", hasher.finish())
+            envelope.blob_ref(),
+            &arkret_wire::BlobRef::from_digest(finished_suite, finished_digest)
         );
         let mut decryptor = StreamDecryptor::new(&envelope, &key(), &winning_epoch).unwrap();
         for (index, part) in parts.iter().enumerate() {
@@ -179,11 +180,12 @@ fn stream_ciphertext_digest_uses_the_declared_suite() {
         parameters.digest_suite = suite;
         let (ciphertext, envelope) =
             encrypt_stream(b"digest suite", &key(), &parameters, &winning_epoch).unwrap();
-        assert!(
-            envelope_fields(&envelope)
+        assert_eq!(
+            arkret_wire::BlobRef::new(&envelope_fields(&envelope).unwrap().blob_ref)
                 .unwrap()
-                .blob_ref
-                .starts_with(&format!("ak:blob:{}:", suite.as_str()))
+                .digest_suite_code()
+                .digest_suite(),
+            suite
         );
         assert_eq!(
             decrypt_stream(&ciphertext, &envelope, &key(), &winning_epoch).unwrap(),
@@ -213,7 +215,7 @@ fn incremental_digest_verifies_many_segments_in_both_suites() {
         decryptor.finish().unwrap();
         assert_eq!(recovered_bytes, plaintext.len());
         let mut bad = envelope_fields(&envelope).unwrap();
-        bad.blob_ref = format!("ak:blob:{}:{}", suite.as_str(), "00".repeat(32));
+        bad.blob_ref = arkret_wire::BlobRef::from_digest(suite, [0; 32]).into_string();
         assert_eq!(
             reason(
                 &decrypt_stream(
@@ -514,9 +516,7 @@ fn stream_digest_mismatch_rejected() {
     // Corrupt the content address; per-segment AEAD still passes,
     // so the mismatch is only caught at finish().
     let mut fields = envelope_fields(&env).unwrap();
-    fields.blob_ref =
-        "ak:blob:sha256:0000000000000000000000000000000000000000000000000000000000000000"
-            .to_owned();
+    fields.blob_ref = arkret_wire::BlobRef::from_sha256([0u8; 32]).into_string();
     let env = typed_envelope(fields).unwrap();
     let err = decrypt_stream(&ct, &env, &key, &winning_epoch).unwrap_err();
     assert_eq!(reason(&err), "digest_mismatch");
@@ -545,8 +545,14 @@ fn stream_scheme_and_alg_closure() {
 #[test]
 fn envelope_serde_matches_schema_field_names() {
     // Stream envelope from a hand-written JSON with exact schema field names.
-    let raw = r#"{
-        "blob_ref": "ak:blob:sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    let blob_ref = arkret_wire::BlobRef::from_sha256([
+        0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef, 0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd,
+        0xef, 0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef, 0x01, 0x23, 0x45, 0x67, 0x89, 0xab,
+        0xcd, 0xef,
+    ]);
+    let raw = format!(
+        r#"{{
+        "blob_ref": "{blob_ref}",
         "encrypted": true,
         "encryption_profile": "ak.blob.stream_aead.v1",
         "encryption_algorithm": "mls_exporter_aead_xchacha20poly1305_stream",
@@ -555,8 +561,9 @@ fn envelope_serde_matches_schema_field_names() {
         "segment_bytes": 262144,
         "size_bytes": 3211264,
         "media_type": "video/mp4"
-    }"#;
-    let mut value: Value = serde_json::from_str(raw).unwrap();
+    }}"#
+    );
+    let mut value: Value = serde_json::from_str(&raw).unwrap();
     value["producer"] = serde_json::to_value(test_content_context().producer).unwrap();
     value["key_commitment"] = json!(format!("sha256:{}", "ab".repeat(32)));
     let env: EncryptedAttachment = serde_json::from_value(value).unwrap();

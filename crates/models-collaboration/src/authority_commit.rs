@@ -15,7 +15,7 @@ pub fn same_founding_device_authority(
     first.actor == other.actor
         && first.device_id == other.device_id
         && first.verification_method == other.verification_method
-        && first.endpoint_bundle_id == other.endpoint_bundle_id
+        && first.endpoint_bundle_ref == other.endpoint_bundle_ref
         && first.key == other.key
         && first.accepted_at == other.accepted_at
 }
@@ -84,9 +84,9 @@ impl FoundingUnitDeviceEvidence {
     ) -> Result<ForwardAccountDeviceSignerEvidence> {
         let auth = &self.founding_unit_device_authorization;
         if self
-                .endpoint_liveness_attestation
-                .owner_transfer_acceptance_intent_digest
-                .is_some()
+            .endpoint_liveness_attestation
+            .owner_transfer_acceptance_intent_digest
+            .is_some()
             || auth.event_ids.get(slot) != Some(id)
             || auth
                 .event_ids
@@ -312,7 +312,11 @@ impl PeerAuthorityForwardDirectConversationRequestBody {
         forward.validate()?;
         let mut ids = Vec::with_capacity(1);
         if let Some(evidence) = &forward.producer_device_evidence {
-            self.producer_service_resolution.as_ref().ok_or_else(|| WireError::Protocol("missing Direct Device resolution".into()))?.method_history_evidence.validate_shape()?;
+            self.producer_service_resolution
+                .as_ref()
+                .ok_or_else(|| WireError::Protocol("missing Direct Device resolution".into()))?
+                .method_history_evidence
+                .validate_shape()?;
             if evidence
                 .founding_unit_device_authorization
                 .forward_body_digest
@@ -322,11 +326,11 @@ impl PeerAuthorityForwardDirectConversationRequestBody {
                     "founding authorization does not bind its complete forwarding request".into(),
                 ));
             }
-            let bundle_id = &evidence.endpoint_liveness_attestation.endpoint_bundle_id;
+            let bundle_ref = &evidence.endpoint_liveness_attestation.endpoint_bundle_ref;
             let entry = self
                 .endpoint_auth_bundles
                 .iter()
-                .find(|entry| &entry.endpoint_bundle_id == bundle_id)
+                .find(|entry| &entry.endpoint_bundle_ref == bundle_ref)
                 .ok_or_else(|| {
                     WireError::Protocol("missing direct founding device endpoint bundle".into())
                 })?;
@@ -343,14 +347,14 @@ impl PeerAuthorityForwardDirectConversationRequestBody {
                         &self.producer_service_resolution,
                     )?;
             }
-            ids.push(bundle_id);
+            ids.push(bundle_ref);
         } else if let Some(agent) = &forward.producer_agent_evidence {
             if self.producer_service_resolution.is_some() {
                 return Err(WireError::Protocol(
                     "Agent direct founding forbids service resolutions".into(),
                 ));
             }
-            ids.push(&agent.endpoint_bundle_id);
+            ids.push(&agent.endpoint_bundle_ref);
         }
         arkret_wire::validate_endpoint_auth_dictionary(&self.endpoint_auth_bundles, ids)
     }
@@ -545,7 +549,7 @@ impl PeerAuthoritySubmitRequestBody {
                     value
                         .replications
                         .iter()
-                        .filter_map(|r| r.producer_signer_fact.as_ref()?.user_bundle_id()),
+                        .filter_map(|r| r.producer_signer_fact.as_ref()?.user_bundle_ref()),
                 )?;
                 if value.replications.is_empty() || value.replications.len() > 100 {
                     return Err(WireError::Protocol(
@@ -582,7 +586,7 @@ impl PeerAuthoritySubmitRequestBody {
                     &value.endpoint_auth_bundles,
                     events
                         .iter()
-                        .filter_map(|e| e.producer_signer_fact.as_ref()?.user_bundle_id()),
+                        .filter_map(|e| e.producer_signer_fact.as_ref()?.user_bundle_ref()),
                 )
             }
         }

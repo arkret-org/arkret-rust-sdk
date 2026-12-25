@@ -3,8 +3,9 @@
 //! `sdk-conformance-claim.schema.json#/$defs/issuer` and the SDK both enforce
 //! the canonical `common-ids#/$defs/did_url` ASCII fragment character class.
 
-use super::SdkClaimIssuer;
 use serde_json::{Value, json};
+
+use super::SdkClaimIssuer;
 
 const INVALID_DID_URLS: &[&str] = &[
     "did:web:release.example#key/1",

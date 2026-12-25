@@ -23,7 +23,7 @@ fn every_write_operation_has_a_closed_durable_effect_descriptor() {
             .unwrap_or_else(|| panic!("{} omits durable_effect", operation.id));
         let row = operations
             .iter()
-            .find(|row| row["operation_id"] == operation.id.as_str())
+            .find(|row| row["operation"] == operation.id.as_str())
             .unwrap();
         let contract = &row["durable_effect"];
         assert_eq!(

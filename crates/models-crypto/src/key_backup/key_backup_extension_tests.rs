@@ -11,11 +11,11 @@ fn core_index_requires_the_stable_sha256_commitment_and_distinct_identities() {
         "sha256:c059fc04add881b76d02238abd0352fe0b88fe50ceac2f34b198dfd299357ba2"
     );
     let first =
-        json!({"item_kind":"mls_account_secret", "secret_id":"core.1", "key_ref":reference});
+        json!({"item_kind":"mls_account_secret", "secret_key":"core.1", "key_ref":reference});
     let valid: super::SecretStorageContentIndex = serde_json::from_value(first.clone()).unwrap();
     super::validate_contents(std::slice::from_ref(&valid)).unwrap();
     let mut changed = first.clone();
-    changed["secret_id"] = json!("core.2");
+    changed["secret_key"] = json!("core.2");
     let duplicate_ref = serde_json::from_value(changed).unwrap();
     assert!(super::validate_contents(&[valid.clone(), duplicate_ref]).is_err());
     let mut changed = first.clone();
@@ -37,10 +37,10 @@ fn core_index_requires_the_stable_sha256_commitment_and_distinct_identities() {
         assert!(serde_json::from_value::<crate::KeyBackupSummary>(invalid).is_err());
     }
     for invalid in [
-        json!({"item_kind":"mls_account_secret", "secret_id":"core.1"}),
-        json!({"item_kind":"account_data_namespace_key", "secret_id":"core.1", "key_ref":reference}),
-        json!({"item_kind":"mls_account_secret", "secret_id":"core.1", "key_ref":format!("blake3:{}", "01".repeat(32))}),
-        json!({"item_kind":"mls_account_secret", "secret_id":"core.1", "key_ref":"01".repeat(32)}),
+        json!({"item_kind":"mls_account_secret", "secret_key":"core.1"}),
+        json!({"item_kind":"account_data_namespace_key", "secret_key":"core.1", "key_ref":reference}),
+        json!({"item_kind":"mls_account_secret", "secret_key":"core.1", "key_ref":format!("blake3:{}", "01".repeat(32))}),
+        json!({"item_kind":"mls_account_secret", "secret_key":"core.1", "key_ref":"01".repeat(32)}),
     ] {
         assert!(serde_json::from_value::<super::SecretStorageContentIndex>(invalid).is_err());
     }

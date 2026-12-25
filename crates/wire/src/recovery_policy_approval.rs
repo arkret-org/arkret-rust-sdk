@@ -56,7 +56,7 @@ impl RecoveryPolicyApprovalRequestBody {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecoveryPolicyApprovalCore {
-    pub approval_id: Uuid,
+    pub approval_nonce: Uuid,
     pub account_id: AccountId,
     pub session_grant_ref: SessionGrantRef,
     pub device_id: DeviceId,
@@ -73,8 +73,8 @@ impl RecoveryPolicyApprovalCore {
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {
         self.target.validate()?;
         let thumbprint = arkret_canonical::base64url::base64url_decode(&self.holder_jkt)?;
-        if self.approval_id.get_version_num() != 7
-            || self.approval_id.get_variant() != uuid::Variant::RFC4122
+        if self.approval_nonce.get_version_num() != 7
+            || self.approval_nonce.get_variant() != uuid::Variant::RFC4122
             || thumbprint.len() != 32
             || arkret_canonical::base64url::base64url_encode(&thumbprint) != self.holder_jkt
             || self.expires_at <= self.issued_at

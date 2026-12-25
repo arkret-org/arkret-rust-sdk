@@ -441,7 +441,7 @@ pub(super) fn build_key_backup_envelope_in_series(
                 .map_err(|error| KeyBackupError::InvalidInput(error.to_string()))?;
             Ok(SecretStorageContentIndex {
                 item_kind: item.item_kind,
-                secret_id: Some(item.secret_id.clone()),
+                secret_key: Some(item.secret_key.clone()),
                 key_ref: item
                     .core_key_ref()
                     .map_err(|error| KeyBackupError::InvalidInput(error.to_string()))?,

@@ -41,7 +41,6 @@ pub mod signal_plaintext;
 pub mod strand_watch_operations;
 pub mod sync_frames;
 
-
 pub mod signal_delivery;
 pub use signal_delivery::*;
 pub use signal_message_stream::SignalTargetRef;

@@ -23,7 +23,9 @@ pub fn derive_key_backup_active_series_current_key(
     backup_kind: BackupKind,
 ) -> Result<String> {
     if actor_id.as_account_id().is_none() {
-        return Err(arkret_wire::WireError::Protocol("backup locator requires an Account".into()));
+        return Err(arkret_wire::WireError::Protocol(
+            "backup locator requires an Account".into(),
+        ));
     }
     derive(KEY_BACKUP_ACTIVE_SERIES_DOMAIN, &(actor_id, backup_kind))
 }

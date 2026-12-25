@@ -54,10 +54,14 @@ pub enum BackupActiveSeriesPointer {
     },
 }
 
-fn deserialize_retained_series<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<BackupSeriesId>, D::Error> {
+fn deserialize_retained_series<'de, D: Deserializer<'de>>(
+    d: D,
+) -> Result<Vec<BackupSeriesId>, D::Error> {
     let ids = Vec::<BackupSeriesId>::deserialize(d)?;
     if ids.len() > 64 || ids.windows(2).any(|w| w[0].as_str() >= w[1].as_str()) {
-        return Err(serde::de::Error::custom("expected at most 64 strictly increasing superseded series IDs"));
+        return Err(serde::de::Error::custom(
+            "expected at most 64 strictly increasing superseded series IDs",
+        ));
     }
     Ok(ids)
 }
@@ -83,7 +87,12 @@ impl BackupSwitchRecovery {
 impl BackupActiveSeriesPointer {
     /// Inventory signed after activation. Same-series re-anchoring adds nothing.
     pub fn previous_series_for(&self, next: &BackupSeriesId) -> Option<Vec<BackupSeriesId>> {
-        let Self::Active { active_series_id, retained_superseded_series_ids, .. } = self else {
+        let Self::Active {
+            active_series_id,
+            retained_superseded_series_ids,
+            ..
+        } = self
+        else {
             return Some(vec![]);
         };
         let mut ids = retained_superseded_series_ids.clone();
@@ -115,12 +124,19 @@ mod active_series_state_tests {
 
     #[test]
     fn series_switch_recovery_never_erases_on_stale_or_generic_limits() {
-        use super::BackupSwitchRecovery as Action;
         use arkret_wire::ReasonCode;
-        assert_eq!(Action::from_reason(&ReasonCode::from_wire("superseded_series_limit_exceeded")), Some(Action::EraseThenReread));
-        assert_eq!(Action::from_reason(&ReasonCode::from_wire("backup_revision_stale")),Some(Action::Reread));
+
+        use super::BackupSwitchRecovery as Action;
+        assert_eq!(
+            Action::from_reason(&ReasonCode::from_wire("superseded_series_limit_exceeded")),
+            Some(Action::EraseThenReread)
+        );
+        assert_eq!(
+            Action::from_reason(&ReasonCode::from_wire("backup_revision_stale")),
+            Some(Action::Reread)
+        );
         for code in ["limit_exceeded", "schema_violation", "unknown"] {
-            assert_eq!(Action::from_reason(&ReasonCode::from_wire(code)),None);
+            assert_eq!(Action::from_reason(&ReasonCode::from_wire(code)), None);
         }
     }
 

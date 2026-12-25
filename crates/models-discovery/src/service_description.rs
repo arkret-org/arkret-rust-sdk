@@ -48,6 +48,7 @@ impl std::error::Error for DirectoryResourceKindParseError {}
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ServerLimits {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(
@@ -85,9 +86,23 @@ pub struct ServerLimits {
         serialize_with = "write_limit::<_, 20000, 120000>"
     )]
     pub signal_session_max_ttl_ms: Option<u64>,
-    #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub extensions: BTreeMap<String, Value>,
+}
+
+impl ServerLimits {
+    #[must_use]
+    pub fn has_limit(&self, name: &str) -> bool {
+        match name {
+            "blob_max_bytes" => self.blob_max_bytes.is_some(),
+            "unreferenced_blob_ttl_ms" => self.unreferenced_blob_ttl_ms.is_some(),
+            "resumable_upload_incomplete_ttl_ms" => {
+                self.resumable_upload_incomplete_ttl_ms.is_some()
+            }
+            "resumable_upload_max_bytes" => self.resumable_upload_max_bytes.is_some(),
+            "resumable_upload_min_chunk_bytes" => self.resumable_upload_min_chunk_bytes.is_some(),
+            "signal_session_max_ttl_ms" => self.signal_session_max_ttl_ms.is_some(),
+            _ => false,
+        }
+    }
 }
 fn read_limit<'de, D: serde::Deserializer<'de>, const MIN: u64, const MAX: u64>(
     d: D,
@@ -553,7 +568,7 @@ impl ServiceDescribe {
                 || feature
                     .required_limits
                     .iter()
-                    .any(|limit| !self.limits.extensions.contains_key(*limit))
+                    .any(|limit| !self.limits.has_limit(limit))
                 || feature
                     .conflicts
                     .iter()
@@ -576,7 +591,7 @@ impl ServiceDescribe {
             )));
         }
         for profile in &self.verified_profiles {
-            validate_bounded_non_typed_identifier(&profile.verification_run_id, 256)
+            validate_bounded_non_typed_identifier(&profile.verification_run_handle, 256)
                 .map_err(|error| WireError::Protocol(error.into()))?;
         }
         if self.development_mode && !self.verified_profiles.is_empty() {

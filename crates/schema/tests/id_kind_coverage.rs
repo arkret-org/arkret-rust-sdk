@@ -52,29 +52,50 @@ fn newly_covered_producer_ids_reject_noncanonical_wire_values() {
 
 #[test]
 fn newly_covered_special_forms_enforce_their_registered_shapes() {
-    macro_rules! check {
+    let valid_challenge =
+        arkret_identifiers::OrganizationRegistrationChallengeId::from_challenge_bytes([0xab; 32]);
+    assert!(accepts::<
+        arkret_identifiers::OrganizationRegistrationChallengeId,
+    >(valid_challenge.as_str()));
+    for invalid in [
+        "ak:organization_registration_challenge:QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R5",
+        "ak:organization_registration_challenge:QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R",
+        "QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R4",
+    ] {
+        assert!(!accepts::<
+            arkret_identifiers::OrganizationRegistrationChallengeId,
+        >(invalid));
+    }
+
+    let sha256_token = arkret_identifiers::encode_digest_token(
+        "",
+        arkret_identifiers::DigestSuiteCode::Sha256,
+        [0xab; 32],
+    );
+    let blake3_token = arkret_identifiers::encode_digest_token(
+        "",
+        arkret_identifiers::DigestSuiteCode::Blake3,
+        [0xab; 32],
+    );
+    macro_rules! check_sha256_tagged {
         ($ty:ty, $prefix:literal) => {
-            assert!(accepts::<$ty>(&format!("{}{}", $prefix, "a".repeat(64))));
+            assert!(accepts::<$ty>(&format!("{}{}", $prefix, sha256_token)));
             for suffix in [
-                "a".repeat(63),
-                "a".repeat(65),
-                "A".repeat(64),
-                "g".repeat(64),
+                blake3_token.as_str(),
+                "a".repeat(43).as_str(),
+                "a".repeat(45).as_str(),
+                format!("sha256:{}", "ab".repeat(32)).as_str(),
             ] {
                 assert!(!accepts::<$ty>(&format!("{}{}", $prefix, suffix)));
             }
-            assert!(!accepts::<$ty>(&"a".repeat(64)));
+            assert!(!accepts::<$ty>(&sha256_token));
         };
     }
-    check!(
-        arkret_identifiers::OrganizationRegistrationChallengeId,
-        "ak:organization_registration_challenge:"
-    );
-    check!(
+    check_sha256_tagged!(
         arkret_identifiers::OrganizationRegistrationReceiptId,
         "ak:organization_registration_receipt:"
     );
-    check!(arkret_wire::SignerEvidenceRef, "ak:signer_evidence:sha256:");
+    check_sha256_tagged!(arkret_wire::SignerEvidenceRef, "ak:signer_evidence:");
     assert!(accepts::<arkret_identifiers::DidCoreId>(
         "ak:did_core:web:service.example"
     ));
@@ -92,7 +113,7 @@ fn declared_special_kinds() -> BTreeSet<&'static str> {
         .copied()
         .chain([
             arkret_wire::SignerEvidenceRef::ID_KIND,
-            arkret_wire::EndpointAuthBundleId::ID_KIND,
+            arkret_wire::EndpointBundleRef::ID_KIND,
         ])
         .chain(
             [
@@ -245,16 +266,25 @@ fn typed_id_kinds_match_the_generated_registries() {
 }
 
 #[test]
-fn endpoint_bundle_requires_a_lowercase_full_sha256_digest() {
-    use arkret_wire::EndpointAuthBundleId;
-    let kind = EndpointAuthBundleId::ID_KIND;
-    assert!(accepts::<EndpointAuthBundleId>(&format!(
-        "ak:{kind}:sha256:{}",
-        "ab".repeat(32)
-    )));
-    for digest in ["AB".repeat(32), "ab".repeat(31), "ab".repeat(33)] {
-        assert!(!accepts::<EndpointAuthBundleId>(&format!(
-            "ak:{kind}:sha256:{digest}"
-        )));
+fn endpoint_bundle_requires_a_suite_tagged_sha256_digest() {
+    use arkret_wire::EndpointBundleRef;
+    let valid = EndpointBundleRef::from_digest([0xab; 32]);
+    assert!(accepts::<EndpointBundleRef>(valid.as_str()));
+    let blake3 = arkret_identifiers::encode_digest_token(
+        EndpointBundleRef::KIND_PREFIX,
+        arkret_identifiers::DigestSuiteCode::Blake3,
+        [0xab; 32],
+    );
+    for rejected in [
+        blake3.as_str(),
+        &format!(
+            "ak:{}:sha256:{}",
+            EndpointBundleRef::ID_KIND,
+            "ab".repeat(32)
+        ),
+        &format!("ak:{}:{}", EndpointBundleRef::ID_KIND, "a".repeat(43)),
+        &format!("ak:{}:{}", EndpointBundleRef::ID_KIND, "a".repeat(45)),
+    ] {
+        assert!(!accepts::<EndpointBundleRef>(rejected));
     }
 }

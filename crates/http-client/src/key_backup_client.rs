@@ -108,10 +108,7 @@ impl KeyBackupClient {
             .await
     }
 
-    pub async fn erase_key_backup(
-        &self,
-        request: &KeysBackupsEraseRequestBody,
-    ) -> Result<()> {
+    pub async fn erase_key_backup(&self, request: &KeysBackupsEraseRequestBody) -> Result<()> {
         self.client.erase_key_backup(request).await
     }
 }

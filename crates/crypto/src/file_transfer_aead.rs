@@ -16,13 +16,13 @@ const AEAD_TAG_LEN: u64 = 16;
 
 /// Compute after ciphertext and BlobRef are final, before signing the device-bound record.
 pub fn key_commitment(
-    transfer_id: &str,
+    transfer_handle: &str,
     blob_ref: &str,
     key: &[u8; 32],
 ) -> Result<arkret_wire::Hash> {
     crate::key_commitment::commitment(
         b"ak.file_transfer.key_commitment.v1\n",
-        &json!({"transfer_id":transfer_id,"blob_ref":blob_ref}),
+        &json!({"transfer_handle":transfer_handle,"blob_ref":blob_ref}),
         key,
     )
 }
@@ -30,7 +30,7 @@ pub fn key_commitment(
 fn verify_key(record: &FileTransferRecord, key: &[u8; 32]) -> Result<()> {
     record.validate().map_err(|e| invalid(e.to_string()))?;
     if let Some(expected) = &record.encryption.key_commitment
-        && *expected != key_commitment(&record.transfer_id, &record.blob_ref, key)?
+        && *expected != key_commitment(&record.transfer_handle, &record.blob_ref, key)?
     {
         return Err(invalid("file-transfer key commitment mismatch"));
     }
@@ -274,16 +274,9 @@ pub fn decrypt(
     content_key: &[u8; 32],
 ) -> Result<Vec<u8>> {
     verify_key(record, content_key)?;
-    let content_digest = record
-        .blob_ref
-        .strip_prefix("ak:blob:")
-        .ok_or_else(|| invalid("file-transfer blob_ref is not content-addressed"))?;
-    let (suite, _) = content_digest
-        .split_once(':')
-        .ok_or_else(|| invalid("unsupported content digest"))?;
-    if arkret_canonical::canonical::digest_with_suite(suite, ciphertext)? != content_digest
-        || ciphertext.len() as u64 != record.blob_size_bytes
-    {
+    let blob_ref = arkret_wire::BlobRef::new(&record.blob_ref)
+        .map_err(|_| invalid("file-transfer blob_ref is not content-addressed"))?;
+    if !blob_ref.matches_bytes(ciphertext) || ciphertext.len() as u64 != record.blob_size_bytes {
         return Err(invalid("digest_mismatch"));
     }
     let count = segment_count(record)?;
@@ -313,7 +306,7 @@ mod tests {
     fn test_context() -> FileTransferAad {
         serde_json::from_value(
             json!({"schema": "ak.schema.file_transfer.v1", "purpose": "file_transfer",
-                "transfer_id": "0123456789abcdefghijkl",
+                "transfer_handle": "0123456789abcdefghijkl",
                 "origin_device_id": "ak:device:01904100-0000-7000-8000-000000000001",
                 "created_at": "2026-08-31T00:00:00.000Z"}),
         )
@@ -334,10 +327,10 @@ mod tests {
         size: usize,
         ciphertext: &[u8],
     ) -> FileTransferRecord {
-        let digest = arkret_canonical::canonical::digest_with_suite("sha256", ciphertext).unwrap();
+        let blob_ref = arkret_wire::BlobRef::from_bytes(ciphertext);
         serde_json::from_value(json!({
-            "kind": "file_transfer", "transfer_id": test_context().transfer_id,
-            "blob_ref": format!("ak:blob:{digest}"),
+            "kind": "file_transfer", "transfer_handle": test_context().transfer_handle,
+            "blob_ref": blob_ref,
             "blob_size_bytes": ciphertext.len(), "media_type": "text/plain",
             "plaintext_size_bytes": size, "access": {"visibility": "actor_private"},
             "origin_device_id": test_context().origin_device_id,
@@ -362,7 +355,7 @@ mod tests {
             .try_into()
             .unwrap();
         assert_eq!(
-            key_commitment(&record.transfer_id, &record.blob_ref, &key)
+            key_commitment(&record.transfer_handle, &record.blob_ref, &key)
                 .unwrap()
                 .as_str(),
             kat["device_bound_commitment"].as_str().unwrap()
@@ -391,12 +384,13 @@ mod tests {
                     key_message_kind: FILE_TRANSFER_KEY_MESSAGE_KIND.into(),
                 };
                 assert!(record.validate().is_err());
-                record.encryption.key_commitment =
-                    Some(key_commitment(&record.transfer_id, &record.blob_ref, &[7; 32]).unwrap());
+                record.encryption.key_commitment = Some(
+                    key_commitment(&record.transfer_handle, &record.blob_ref, &[7; 32]).unwrap(),
+                );
                 verify_key(&record, &[7; 32]).unwrap();
                 assert!(verify_key(&record, &[8; 32]).is_err());
             }
-            let id = record.transfer_id.clone();
+            let id = record.transfer_handle.clone();
             let namespace = &[7; 32];
             let key = file_transfer_account_data_key(namespace, &id).unwrap();
             let live = FileTransferValue::Live(Box::new(record));
@@ -490,7 +484,7 @@ mod tests {
             assert_eq!(
                 raw,
                 json!({
-                    "kind": "file_transfer", "transfer_id": id,
+                    "kind": "file_transfer", "transfer_handle": id,
                     "updated_hlc": earlier, "status": "deleted"
                 })
             );
@@ -515,7 +509,7 @@ mod tests {
         expected_nonce[23] = 1;
         assert_eq!(nonce, expected_nonce);
         assert_eq!(length, 0);
-        let expected_aad = br#"{"created_at":"2026-08-31T00:00:00.000Z","encryption_profile":"ak.blob.stream_aead.v1","last_segment_flag":1,"media_type":"text/plain","nonce_prefix":"AAAAAAAAAAAAAAAAAAAAAAAAAA","origin_device_id":"ak:device:01904100-0000-7000-8000-000000000001","purpose":"file_transfer","schema":"ak.schema.file_transfer.v1","segment_count":1,"segment_index":0,"size_bytes":0,"transfer_id":"0123456789abcdefghijkl"}"#;
+        let expected_aad = br#"{"created_at":"2026-08-31T00:00:00.000Z","encryption_profile":"ak.blob.stream_aead.v1","last_segment_flag":1,"media_type":"text/plain","nonce_prefix":"AAAAAAAAAAAAAAAAAAAAAAAAAA","origin_device_id":"ak:device:01904100-0000-7000-8000-000000000001","purpose":"file_transfer","schema":"ak.schema.file_transfer.v1","segment_count":1,"segment_index":0,"size_bytes":0,"transfer_handle":"0123456789abcdefghijkl"}"#;
         assert_eq!(aad, expected_aad);
         let independently_sealed = XChaCha20Poly1305::new((&[7; 32]).into())
             .encrypt(
@@ -550,7 +544,7 @@ mod tests {
             assert_eq!(decrypt(&record, &ciphertext, &[7; 32]).unwrap(), plaintext);
             assert!(decrypt(&record, &ciphertext, &[8; 32]).is_err());
             let mut tampered = record.clone();
-            tampered.transfer_id = "1123456789abcdefghijkl".into();
+            tampered.transfer_handle = "1123456789abcdefghijkl".into();
             tampered.validate().unwrap();
             assert!(decrypt(&tampered, &ciphertext, &[7; 32]).is_err());
             let mut mirrored = serde_json::to_value(&record).unwrap();

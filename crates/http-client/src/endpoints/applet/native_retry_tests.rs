@@ -88,7 +88,8 @@ async fn managed_device_attempts_refresh_nonce_without_changing_original_event_o
             actor_id: ActorId::realm(
                 arkret_wire::RealmActorId::new(
                     scope.require_realm_id().unwrap().clone(),
-                    arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
+                    arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB")
+                        .unwrap(),
                 )
                 .unwrap(),
             ),
@@ -323,7 +324,8 @@ async fn managed_device_claim_retries_original_body_with_fresh_transport_nonce()
         actor_id: ActorId::realm(
             arkret_wire::RealmActorId::new(
                 scope.require_realm_id().unwrap().clone(),
-                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
+                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB")
+                    .unwrap(),
             )
             .unwrap(),
         ),

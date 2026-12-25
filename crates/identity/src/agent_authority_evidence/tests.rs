@@ -39,13 +39,14 @@ fn producer(case: &Value) -> (Event, AgentProducerEvidence, Timestamp) {
     let ev = &case["evidence"];
     // The ASRE vectors pin the runtime key only. Give this issuer a distinct
     // unresolved lookup reference and assert below that it confers no endpoint authority.
-    let reference = arkret_canonical::sha256_digest(
+    let reference = arkret_wire::EndpointBundleRef::from_sha256_bytes(
         case["authenticated_signer_evidence"]["verification_method"]
             .as_str()
-            .unwrap(),
+            .unwrap()
+            .as_bytes(),
     );
     let evidence: AgentProducerEvidence = serde_json::from_value(json!({
-        "endpoint_bundle_id": format!("ak:endpoint_bundle:{reference}"),
+        "endpoint_bundle_ref": reference,
         "agent_authority_state_evidence": ev,
         "authenticated_signer_evidence": case["authenticated_signer_evidence"],
         "controller_account_gate_attestation": case["controller_account_gate_attestation"],

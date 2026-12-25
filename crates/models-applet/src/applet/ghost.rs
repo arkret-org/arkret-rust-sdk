@@ -12,7 +12,7 @@ pub struct GhostExternalTuple {
     #[serde(with = "arkret_wire::applet_protocol")]
     pub protocol: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub instance_id: String,
+    pub external_instance_id: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub external_id: String,
 }
@@ -21,7 +21,7 @@ impl From<&arkret_models_kernel::events_payloads::realm::GhostExternalRef> for G
     fn from(value: &arkret_models_kernel::events_payloads::realm::GhostExternalRef) -> Self {
         Self {
             protocol: value.protocol.clone(),
-            instance_id: value.instance_id.clone(),
+            external_instance_id: value.external_instance_id.clone(),
             external_id: value.external_user_id.clone(),
         }
     }
@@ -99,7 +99,7 @@ mod tests {
             ),
             (
                 "external_ref".into(),
-                serde_json::json!({"protocol":"slack","instance_id":"tenant","external_id":"user"}),
+                serde_json::json!({"protocol":"slack","external_instance_id":"tenant","external_id":"user"}),
             ),
             ("biography".into(), serde_json::json!("Display biography")),
             (
@@ -119,7 +119,7 @@ mod tests {
         missing.remove("external_ref");
         assert!(GhostActorProfileFields::from_profile_fields(&missing).is_err());
         let mut changed = fields;
-        changed.insert("external_ref".into(),serde_json::json!({"protocol":"slack","instance_id":"tenant","external_id":"user","other":"hidden"}));
+        changed.insert("external_ref".into(),serde_json::json!({"protocol":"slack","external_instance_id":"tenant","external_id":"user","other":"hidden"}));
         assert!(GhostActorProfileFields::from_profile_fields(&changed).is_err());
     }
 }

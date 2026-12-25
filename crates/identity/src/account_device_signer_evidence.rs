@@ -261,11 +261,11 @@ pub fn verify_forwarded_account_device_producer(
     }
     let entry = bundles
         .iter()
-        .find(|row| row.endpoint_bundle_id == attestation.endpoint_bundle_id)
+        .find(|row| row.endpoint_bundle_ref == attestation.endpoint_bundle_ref)
         .ok_or_else(|| {
             rejected(
                 ErrorCode::StreamResyncRequired,
-                "missing EndpointAuthBundleEntry for signed endpoint_bundle_id",
+                "missing EndpointAuthBundleEntry for signed endpoint_bundle_ref",
             )
         })?;
     let recovered = attestation
@@ -409,9 +409,9 @@ pub fn verify_forwarded_account_device_signer_fact(
             governance_generation: source.governance_generation,
         },
         accepted_at: source.accepted_at,
-        endpoint_bundle_id: evidence
+        endpoint_bundle_ref: evidence
             .endpoint_liveness_attestation
-            .endpoint_bundle_id
+            .endpoint_bundle_ref
             .clone(),
     };
     fact.validate_event_binding(event, digest_suite)?;

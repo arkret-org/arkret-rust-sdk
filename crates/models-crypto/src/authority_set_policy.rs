@@ -42,7 +42,7 @@ pub struct AuthoritySetAuthorizationIssuer {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthoritySetAuthorizationRule {
-    pub rule_id: String,
+    pub rule_key: String,
     pub issuer_role: AuthoritySetIssuerRole,
     pub allowed_actions: Vec<String>,
     pub issuers: Vec<AuthoritySetAuthorizationIssuer>,
@@ -107,12 +107,12 @@ mod tests {
     fn policy_value() -> serde_json::Value {
         json!({
             "schema": "ak.schema.authority_set_policy.v1",
-            "authority_set_id": "ak.authority_set.principal_control.v1",
+            "authority_set": "ak.authority_set.principal_control.v1",
             "policy_kind": "principal_control",
             "scope_ref": {"kind": "realm", "realm_id": realm_id_value()},
             "source_commit_id": StreamCommitId::from_digest([9; 32]),
             "authorization_rules": [{
-                "rule_id": "identity_recovery",
+                "rule_key": "identity_recovery",
                 "issuer_role": "identity_recovery",
                 "allowed_actions": ["ak.device.reanchor"],
                 "issuers": [{"verification_method": "did:webvh:z6mkfixture:alice.example#recovery-1"}],

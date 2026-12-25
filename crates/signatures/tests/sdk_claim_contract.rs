@@ -1,8 +1,6 @@
 mod sdk_conformance;
-use sdk_conformance::{
-    SdkConformanceClaim, SdkConformanceClaimError, SdkConformanceContract,
-};
 use arkret_signatures::{PublicKeyMaterial, verify_detached_ed25519_signature};
+use sdk_conformance::{SdkConformanceClaim, SdkConformanceClaimError, SdkConformanceContract};
 use serde_json::Value;
 
 fn artifacts_root() -> std::path::PathBuf {
@@ -24,7 +22,7 @@ fn contract() -> SdkConformanceContract {
         .unwrap()
         .iter()
         .filter(|row| row["status"] == "active")
-        .map(|row| row["vector_id"].as_str().unwrap())
+        .map(|row| row["vector"].as_str().unwrap())
         .collect::<Vec<_>>();
     SdkConformanceContract::from_value(&profiles["sdk_conformance_contract"], active).unwrap()
 }
@@ -54,8 +52,10 @@ fn verify_claim_signature(
 #[test]
 fn published_claim_fixture_uses_real_signature_and_distinct_negative_failures() {
     let fixture: Value = serde_json::from_slice(
-        &std::fs::read(artifacts_root().join("../../../tools/data/sdk-conformance-claim-fixture.json"))
-            .unwrap(),
+        &std::fs::read(
+            artifacts_root().join("../../../tools/data/sdk-conformance-claim-fixture.json"),
+        )
+        .unwrap(),
     )
     .unwrap();
     let contract = contract();

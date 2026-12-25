@@ -305,16 +305,16 @@ struct OpenMlsIdentityStateSnapshot {
 /// GroupContext extension codes belong to a different registry context.
 pub const ENDPOINT_AUTH_BUNDLE_EXTENSION_TYPE: u16 = 0xF1C2;
 
-pub fn endpoint_bundle_id_from_key_package_bytes(
+pub fn endpoint_bundle_ref_from_key_package_bytes(
     bytes: &[u8],
-) -> Result<Option<arkret_wire::EndpointAuthBundleId>> {
+) -> Result<Option<arkret_wire::EndpointBundleRef>> {
     let package = parse_active_key_package(&OpenMlsRustCrypto::default(), bytes)?;
-    endpoint_bundle_id(package.leaf_node())
+    endpoint_bundle_ref(package.leaf_node())
 }
 
-pub(crate) fn endpoint_bundle_id(
+pub(crate) fn endpoint_bundle_ref(
     leaf: &openmls::prelude::LeafNode,
-) -> Result<Option<arkret_wire::EndpointAuthBundleId>> {
+) -> Result<Option<arkret_wire::EndpointBundleRef>> {
     let Some(extension) = leaf
         .extensions()
         .unknown(ENDPOINT_AUTH_BUNDLE_EXTENSION_TYPE)
@@ -335,7 +335,7 @@ pub(crate) fn endpoint_bundle_id(
     let raw =
         std::str::from_utf8(&extension.0).map_err(|error| Error::Protocol(error.to_string()))?;
     Ok(Some(
-        arkret_wire::EndpointAuthBundleId::new(raw)
+        arkret_wire::EndpointBundleRef::new(raw)
             .map_err(|error| Error::Protocol(error.to_string()))?,
     ))
 }
@@ -532,7 +532,7 @@ impl ArkretMlsIdentity {
             .add(openmls::prelude::Extension::Unknown(
                 ENDPOINT_AUTH_BUNDLE_EXTENSION_TYPE,
                 openmls::prelude::UnknownExtension(
-                    entry.endpoint_bundle_id.as_str().as_bytes().to_vec(),
+                    entry.endpoint_bundle_ref.as_str().as_bytes().to_vec(),
                 ),
             ))
             .map_err(mls_error)?;
@@ -659,7 +659,7 @@ impl ArkretMlsIdentity {
         )?;
         countersign_endpoint_capability(&mut cert, &anchor_seed)?;
         entry.bundle.capability_certificates.push(cert);
-        entry.endpoint_bundle_id = entry.bundle.content_id()?;
+        entry.endpoint_bundle_ref = entry.bundle.content_ref()?;
         Self::new_agent(
             actor_id,
             verification_method,

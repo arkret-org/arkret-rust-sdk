@@ -49,18 +49,18 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                 #[derive(Deserialize)]
                 #[serde(deny_unknown_fields)]
                 struct SchemaDefinitionSelectorSubject {
-                    schema_id: String,
+                    schema: String,
                 }
                 let subject =
                     serde_json::from_value::<SchemaDefinitionSelectorSubject>(Value::Object(wire))
                         .map_err(serde::de::Error::custom)?;
-                if !Self::is_schema_definition_id(&subject.schema_id) {
+                if !Self::is_schema_definition_id(&subject.schema) {
                     return Err(serde::de::Error::custom(
                         "invalid schema definition subject",
                     ));
                 }
                 Ok(Self::SchemaDefinition {
-                    schema_id: subject.schema_id,
+                    schema: subject.schema,
                 })
             }
             Some("policy") => {
@@ -189,14 +189,15 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                     FlatCurrentSelector::AgentInteraction { agent_account_id } => {
                         Self::AgentInteraction { agent_account_id }
                     }
-                    FlatCurrentSelector::AgentActionApproval { approval_id } => {
-                        if crate::validate_bounded_non_typed_identifier(&approval_id, 256).is_err()
+                    FlatCurrentSelector::AgentActionApproval { approval_handle } => {
+                        if crate::validate_bounded_non_typed_identifier(&approval_handle, 256)
+                            .is_err()
                         {
                             return Err(serde::de::Error::custom(
-                                "Agent confirmation approval_id must be nonempty and outside the ak: namespace",
+                                "Agent confirmation approval_handle must be nonempty and outside the ak: namespace",
                             ));
                         }
-                        Self::AgentActionApproval { approval_id }
+                        Self::AgentActionApproval { approval_handle }
                     }
                     FlatCurrentSelector::MimiRoomBinding { mimi_room_uri } => {
                         Self::MimiRoomBinding { mimi_room_uri }
@@ -384,7 +385,7 @@ pub enum PolicyActionSelector {
         action: PolicyActionName,
     },
     RealmAction {
-        action_id: RealmPolicyActionId,
+        policy_action_name: RealmPolicyActionId,
     },
 }
 

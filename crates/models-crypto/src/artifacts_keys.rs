@@ -46,7 +46,7 @@ impl KeyBackupPlaintext {
         let mut core_generations = BTreeSet::new();
         for (secret, index) in self.items.iter().zip(contents) {
             index.validate()?;
-            if !identities.insert((index.item_kind, &index.secret_id)) {
+            if !identities.insert((index.item_kind, &index.secret_key)) {
                 return protocol("duplicate keybag secret identity");
             }
             if let SecretStorageEntry::Secret(value) = secret {
@@ -89,10 +89,10 @@ impl From<crate::ContentRootBackupEntry> for SecretStorageEntry {
 }
 
 impl SecretStorageEntry {
-    pub fn secret_id(&self) -> Option<&str> {
+    pub fn secret_key(&self) -> Option<&str> {
         match self {
-            Self::Secret(value) => Some(&value.secret_id),
-            Self::ContentRoot(value) => Some(&value.secret_id),
+            Self::Secret(value) => Some(&value.secret_key),
+            Self::ContentRoot(value) => Some(&value.secret_key),
             Self::CallCaptureSegmentKey(_) => None,
         }
     }
@@ -111,7 +111,7 @@ impl SecretStorageEntry {
             }
             Self::Secret(value) => SecretStorageContentIndex {
                 item_kind: value.item_kind,
-                secret_id: Some(value.secret_id.clone()),
+                secret_key: Some(value.secret_key.clone()),
                 key_ref: value.core_key_ref()?,
                 capture_segment: None,
                 root_context: None,
@@ -119,7 +119,7 @@ impl SecretStorageEntry {
             },
             Self::ContentRoot(value) => SecretStorageContentIndex {
                 item_kind: SecretStorageItemKind::ContentEpochRoot,
-                secret_id: Some(value.secret_id.clone()),
+                secret_key: Some(value.secret_key.clone()),
                 key_ref: None,
                 capture_segment: None,
                 root_context: Some(value.root_context.clone()),
@@ -161,7 +161,7 @@ pub struct SecretStorageSecret {
     #[serde(deserialize_with = "ordinary_secret_kind")]
     pub item_kind: SecretStorageItemKind,
     #[serde(deserialize_with = "arkret_wire::deserialize_secret_storage_identifier")]
-    pub secret_id: String,
+    pub secret_key: String,
     pub secret_base64url: Base64UrlString,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secret_generation: Option<u64>,
@@ -247,13 +247,13 @@ impl SecretStorageSecret {
         ) {
             return protocol("content root cannot use ordinary secret fields");
         }
-        if arkret_wire::validate_secret_storage_identifier(&self.secret_id).is_err()
+        if arkret_wire::validate_secret_storage_identifier(&self.secret_key).is_err()
             || !self
-                .secret_id
+                .secret_key
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
         {
-            return protocol("secret_storage secret_id is invalid");
+            return protocol("secret_storage secret_key is invalid");
         }
         if self
             .secret_generation
@@ -279,7 +279,7 @@ mod secret_storage_extension_tests {
     fn core_secret_generations_follow_the_wire_integer_bound() {
         let raw = arkret_canonical::base64url_encode([7; 32]);
         for generation in [0u64, 9_007_199_254_740_991, 9_007_199_254_740_992] {
-            let secret: SecretStorageSecret = serde_json::from_value(json!({"item_kind":"mls_account_secret","secret_id":"core", "secret_base64url":raw, "secret_generation":generation})).unwrap();
+            let secret: SecretStorageSecret = serde_json::from_value(json!({"item_kind":"mls_account_secret","secret_key":"core", "secret_base64url":raw, "secret_generation":generation})).unwrap();
             assert_eq!(
                 secret.validate().is_ok(),
                 generation <= 9_007_199_254_740_991
@@ -291,7 +291,7 @@ mod secret_storage_extension_tests {
     fn secret_storage_item_accepts_only_registered_extension_keys() {
         let value = json!({
             "item_kind": "private_account_state",
-            "secret_id": "account.state",
+            "secret_key": "account.state",
             "secret_base64url": "YQ",
             "secret_generation": 3,
             "x_vendor_hint": {"key": true}
@@ -500,7 +500,10 @@ impl KeyPackageClaimRecord {
         self.actor_id
             .validate()
             .map_err(|_| "KeyPackage claim actor_id is invalid")?;
-        if !matches!(self.actor_id, ActorId::Realm { .. } | ActorId::Account { .. }) {
+        if !matches!(
+            self.actor_id,
+            ActorId::Realm { .. } | ActorId::Account { .. }
+        ) {
             return Err("KeyPackage claim actor_id must be an Account or Realm ActorId");
         }
         if self.actor_id.signing_principal_id() != self.principal_id.as_ref() {
@@ -531,7 +534,10 @@ impl KeyPackageClaimRecord {
             (Some(_), Some(_), None, None, None) => Ok(()),
             (None, None, Some(agent), Some(_), Some(_))
                 if self.actor_id.as_account_id().is_some()
-                    && self.principal_id.as_ref().is_some_and(|id| agent.as_core_id() == id.as_core_id()) =>
+                    && self
+                        .principal_id
+                        .as_ref()
+                        .is_some_and(|id| agent.as_core_id() == id.as_core_id()) =>
             {
                 Ok(())
             }
@@ -671,7 +677,8 @@ mod realm_claim_record_tests {
                     arkret_canonical::DigestSuite::Sha256,
                     [81; 32],
                 )),
-                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
+                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB")
+                    .unwrap(),
             )
             .unwrap(),
         );

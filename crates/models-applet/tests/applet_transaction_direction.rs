@@ -111,11 +111,14 @@ fn revoke_receipt_cannot_hide_pending_effects_or_borrow_another_applet_fence() {
         "capability_revoke_events": [], "membership_state_events": []
     }))
     .unwrap();
-    let fence = "ak:applet_fence:ak:event:AcQajqaKFvyDoMpqpSlBvMh0d4gheZsVPhbHaTlqXtkV:runtime";
+    let fence = json!({
+        "registration_event_id": "ak:event:AcQajqaKFvyDoMpqpSlBvMh0d4gheZsVPhbHaTlqXtkV",
+        "fence_scope": "runtime"
+    });
     let complete = json!({
         "revoke_plan_digest": request.revoke_plan_digest,
         "effective_stream_head":{"stream_ref":arkret_wire::StreamRef::from_scope(&request.effective_scope,None).unwrap(),"stream_position":42,"commit_id":arkret_wire::StreamCommitId::from_digest([7;32])},
-        "capability_revoke_commit_refs":[],"membership_state_commit_refs":[],"local_effect_refs":[fence]
+        "capability_revoke_commit_refs":[],"membership_state_commit_refs":[],"applied_fence_refs":[fence],"revoked_widget_token_ids":[]
     });
     let parsed: AppletRevokeResponseBody = serde_json::from_value(complete.clone()).unwrap();
     parsed
@@ -127,6 +130,7 @@ fn revoke_receipt_cannot_hide_pending_effects_or_borrow_another_applet_fence() {
         "wrong_digest",
         "duplicate_local",
         "surplus_ref",
+        "widget_token_in_runtime_only",
     ] {
         let mut changed = complete.clone();
         match mutation {
@@ -136,19 +140,29 @@ fn revoke_receipt_cannot_hide_pending_effects_or_borrow_another_applet_fence() {
                 continue;
             }
             "wrong_applet" => {
-                changed["local_effect_refs"][0] =
+                changed["applied_fence_refs"][0] =
                     json!("ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb");
             }
             "wrong_digest" => {
                 changed["revoke_plan_digest"] = json!(format!("sha256:{}", "2".repeat(64)))
             }
             "duplicate_local" => {
-                changed["local_effect_refs"] = json!([fence, fence]);
+                changed["applied_fence_refs"] = json!([fence, fence]);
             }
-            _ => changed["local_effect_refs"]
-                .as_array_mut()
-                .unwrap()
-                .push(json!("ak:widget:unrelated")),
+            "surplus_ref" => {
+                changed["revoked_widget_token_ids"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!("ak:widget:unrelated"));
+            }
+            _ => {
+                changed["revoked_widget_token_ids"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!(
+                        "ak:widget_token:01904100-0000-7000-8000-000000000001"
+                    ));
+            }
         }
         if matches!(mutation, "wrong_applet" | "surplus_ref") {
             assert!(serde_json::from_value::<AppletRevokeResponseBody>(changed).is_err());

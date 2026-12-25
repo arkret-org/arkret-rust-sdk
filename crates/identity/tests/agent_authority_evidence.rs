@@ -96,11 +96,7 @@ fn account(station: &Station) -> AccountId {
 fn liveness_template(station: &Station) -> EndpointLivenessAttestation {
     let attested_at = station.registered_at + SignedDuration::from_secs(10);
     EndpointLivenessAttestation {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
-            "ak:endpoint_bundle:sha256:{}",
-            "c".repeat(64)
-        ))
-        .unwrap(),
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]),
         device_authorize_event_id: EventId::new(
             "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
         )
@@ -395,11 +391,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     let leaf = AgentProducerEvidence {
         // This fixture exercises the Station proof in isolation. Its unknown
         // user reference must never satisfy bind_endpoint_authority.
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
-            "ak:endpoint_bundle:sha256:{}",
-            "0".repeat(64)
-        ))
-        .unwrap(),
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0x00; 32]),
         authenticated_signer_evidence: AuthenticatedSignerResolutionEvidence {
             signer_kind: AuthenticatedSignerKind::Agent,
             subject_id: agent.principal_id.clone(),

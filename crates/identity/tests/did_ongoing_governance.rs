@@ -7,8 +7,7 @@ use serde_json::Value;
 
 fn is_governance(row: &Value) -> bool {
     let class = row["evidence_class"] == "ongoing_governance";
-    let profile =
-        row["freshness_profile_id"] == DidFreshnessProfileId::OngoingGovernanceV1.as_str();
+    let profile = row["freshness_profile"] == DidFreshnessProfileId::OngoingGovernanceV1.as_str();
     assert_eq!(class, profile, "inconsistent DID authority: {row}");
     class
 }
@@ -42,7 +41,7 @@ fn only_registered_organization_and_service_commands_require_ongoing_governance(
         .unwrap()
     {
         if is_governance(&operation["did_authority"]) {
-            let id = operation["operation_id"].as_str().unwrap();
+            let id = operation["operation"].as_str().unwrap();
             assert_eq!(Op::from_wire(id).unwrap().as_str(), id);
             assert!(operations.insert(id));
         }
@@ -59,7 +58,7 @@ fn only_registered_organization_and_service_commands_require_ongoing_governance(
     assert_eq!(historical["evidence_class"], "accepted_at_history");
     assert!(
         historical
-            .get("freshness_profile_id")
+            .get("freshness_profile")
             .is_some_and(Value::is_null)
     );
 }

@@ -62,7 +62,7 @@ pub(super) fn approval_only_constraint(constraint: &GrantConstraint) -> bool {
     fields.keys().all(|field| {
         matches!(
             field.as_str(),
-            "constraint_id"
+            "constraint_key"
                 | "constraint_kind"
                 | "constraint_subkind"
                 | "effect"
@@ -310,8 +310,8 @@ pub(super) fn constraint_is_evaluable(constraint: &GrantConstraint) -> bool {
             let mut supported =
                 GrantConstraint::new(GrantConstraintKind::Quota, GrantConstraintEffect::Allow);
             supported
-                .constraint_id
-                .clone_from(&constraint.constraint_id);
+                .constraint_key
+                .clone_from(&constraint.constraint_key);
             supported.constraint_subkind = Some(GrantConstraintSubkind::Resource);
             supported.blob_max_bytes = constraint.blob_max_bytes;
             constraint.blob_max_bytes.is_some() && &supported == constraint
@@ -332,8 +332,8 @@ pub(super) fn constraint_is_evaluable(constraint: &GrantConstraint) -> bool {
             let mut supported =
                 GrantConstraint::new(GrantConstraintKind::Quota, GrantConstraintEffect::Allow);
             supported
-                .constraint_id
-                .clone_from(&constraint.constraint_id);
+                .constraint_key
+                .clone_from(&constraint.constraint_key);
             supported.constraint_subkind = Some(GrantConstraintSubkind::Rate);
             supported
                 .applies_to_actions

@@ -28,7 +28,7 @@ fn unlock_proof_kat_opens_to_the_declared_canonical_plaintext() {
         .iter()
         .find(|case| case["case_id"].as_str() == Some("unlock_proof"))
         .expect("unlock_proof case present");
-    assert_eq!(case["vector_id"].as_str(), Some(UNLOCK_PROOF_VECTOR_ID));
+    assert_eq!(case["vector"].as_str(), Some(UNLOCK_PROOF_VECTOR_ID));
 
     let envelope = &case["envelope"];
     let transcript = &case["crypto_transcript"];

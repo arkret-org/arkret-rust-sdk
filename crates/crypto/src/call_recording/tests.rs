@@ -1,7 +1,6 @@
 use std::fs;
 
 use arkret_canonical::base64url_decode;
-use arkret_canonical::canonical::sha256_digest;
 use serde_json::Value;
 
 use super::*;
@@ -44,7 +43,7 @@ fn vector_key(kat: &Value, vector: &Value) -> [u8; 32] {
 
 fn readdress(artifact: &mut CallRecordingArtifact, bytes: &[u8]) {
     artifact.size_bytes = bytes.len() as u64;
-    artifact.blob_ref = BlobRef::new(format!("ak:blob:{}", sha256_digest(bytes))).unwrap();
+    artifact.blob_ref = BlobRef::from_bytes(bytes);
 }
 
 #[test]
@@ -147,7 +146,7 @@ fn decoder_completion_requires_whole_digest_even_after_every_tag_passes() {
         serde_json::from_value(vector["artifact"].clone()).unwrap();
     let key = vector_key(&kat, vector);
     let ciphertext = decode(&vector["expected"]["ciphertext"]);
-    artifact.blob_ref = BlobRef::new(format!("ak:blob:sha256:{}", "00".repeat(32))).unwrap();
+    artifact.blob_ref = BlobRef::from_sha256([0x00; 32]);
     let mut receiver = RecordingStreamDecoder::new(key, &artifact).unwrap();
     let mut provisional = Vec::new();
     receiver
@@ -185,7 +184,7 @@ fn valid_whole_digest_cannot_hide_tag_aad_key_order_or_geometry_errors() {
                 bytes.extend_from_slice(&first);
             }
             4 => artifact.media_type = "audio/webm".into(),
-            5 => if let arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService{focus_id,..}=&mut artifact.encryption.context.origin { *focus_id="another-focus".into(); },
+            5 => if let arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService{focus_handle,..}=&mut artifact.encryption.context.origin { *focus_handle="another-focus".into(); },
             _ => unreachable!(),
         }
         // A new valid BlobRef is intentionally supplied; AEAD remains mandatory.

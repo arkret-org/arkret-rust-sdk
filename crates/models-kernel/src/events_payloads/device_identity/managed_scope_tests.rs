@@ -49,7 +49,7 @@ fn operation_descriptors_consume_every_formal_rule_and_reject_other_operations()
         .unwrap();
     let formal_operations: BTreeSet<_> = rules
         .iter()
-        .map(|rule| rule["operation_id"].as_str().unwrap())
+        .map(|rule| rule["operation"].as_str().unwrap())
         .collect();
     assert_eq!(formal_operations.len(), rules.len());
     let described_operations: BTreeSet<_> = ServiceOperationId::ALL
@@ -60,8 +60,7 @@ fn operation_descriptors_consume_every_formal_rule_and_reject_other_operations()
         .collect();
     assert_eq!(described_operations, formal_operations);
     for rule in rules {
-        let operation =
-            ServiceOperationId::from_wire(rule["operation_id"].as_str().unwrap()).unwrap();
+        let operation = ServiceOperationId::from_wire(rule["operation"].as_str().unwrap()).unwrap();
         match applet_managed_device_scope_rule(operation).unwrap() {
             ManagedDeviceScopeRule::AllActions(actions) => {
                 assert_eq!(rule["mode"], "all_actions");
@@ -76,10 +75,10 @@ fn operation_descriptors_consume_every_formal_rule_and_reject_other_operations()
                     ManagedDeviceControl::OwnExactPreviouslyDeliveredItemsAck => {
                         "own_exact_previously_delivered_items_ack"
                     }
-                    ManagedDeviceControl::OwnExactKeypackageDisposal => "own_exact_keypackage_disposal",
-                    ManagedDeviceControl::OwnExactKeypackageRevoke => {
-                        "own_exact_keypackage_revoke"
+                    ManagedDeviceControl::OwnExactKeypackageDisposal => {
+                        "own_exact_keypackage_disposal"
                     }
+                    ManagedDeviceControl::OwnExactKeypackageRevoke => "own_exact_keypackage_revoke",
                     ManagedDeviceControl::OwnScopeBoundKeypackageUpload => {
                         "own_scope_bound_keypackage_upload"
                     }
@@ -95,4 +94,3 @@ fn operation_descriptors_consume_every_formal_rule_and_reject_other_operations()
         applet_managed_device_scope_rule(ServiceOperationId::SelfAccountReadViewerV1).is_none()
     );
 }
-

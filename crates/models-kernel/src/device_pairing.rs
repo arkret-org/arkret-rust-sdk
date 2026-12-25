@@ -24,48 +24,7 @@ pub struct DeviceMetadata {
     pub app_version: Option<NonEmptyString>,
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
-pub struct DevicePairingRequestId(String);
-
-impl DevicePairingRequestId {
-    pub fn new(value: String) -> Result<Self> {
-        static PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-            regex::Regex::new(r"^device_pairing_request:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
-                .expect("device pairing request id regex")
-        });
-        if !PATTERN.is_match(&value) {
-            return Err(WireError::Protocol(
-                "device pairing request id must contain a canonical UUIDv7".into(),
-            ));
-        }
-        Ok(Self(value))
-    }
-
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl TryFrom<String> for DevicePairingRequestId {
-    type Error = WireError;
-    fn try_from(value: String) -> Result<Self> {
-        Self::new(value)
-    }
-}
-
-impl From<DevicePairingRequestId> for String {
-    fn from(value: DevicePairingRequestId) -> Self {
-        value.0
-    }
-}
-
-impl std::fmt::Display for DevicePairingRequestId {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(&self.0)
-    }
-}
+pub use arkret_wire::DevicePairingRequestId;
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

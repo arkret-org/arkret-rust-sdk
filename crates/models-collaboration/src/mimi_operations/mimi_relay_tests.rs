@@ -49,7 +49,7 @@ fn mapping_receipt_signs_flat_complete_object_without_proof() {
         "source_format": "application/vnd.arkret.content+json",
         "target_format": "ak.message.create",
         "original_envelope_digest": DIGEST,
-        "mapped_operation_id": "example",
+        "mapped_operation": "example",
         "mapped_event_id": EVENT,
         "proof": {}
     });
@@ -71,7 +71,7 @@ fn mapping_receipt_signs_flat_complete_object_without_proof() {
     changed["x_provider"] = json!("example");
     assert!(mimi_content_mapping_receipt_signature_bytes(&changed).is_err());
     changed.as_object_mut().unwrap().remove("x_provider");
-    changed["mapped_operation_id"] = json!("other");
+    changed["mapped_operation"] = json!("other");
     assert_ne!(
         bytes,
         mimi_content_mapping_receipt_signature_bytes(&changed).unwrap()
@@ -111,7 +111,7 @@ fn identifier_query_request_rejects_proofs_and_unknown_members() {
 fn proxy_download_request_preserves_opaque_and_typed_asset_refs() {
     for asset_ref in [
         "provider-download-1",
-        "ak:blob:sha256:01015dc8af66d01f557ea63f13538f1964848840a350c5311d1efc8ad138bb91",
+        &arkret_wire::BlobRef::from_sha256([0x5d; 32]).to_string(),
     ] {
         let value = json!({
             "asset_ref": asset_ref,
@@ -168,7 +168,7 @@ fn submit_outcome_value() -> Value {
             "source_format": "application/mimi-content",
             "target_format": "ak.message.create",
             "original_envelope_digest": DIGEST,
-            "mapped_operation_id": "example",
+            "mapped_operation": "example",
             "mapped_event_id": EVENT,
             "proof": {
                 "verification_method": "did:web:provider.example#notary-key",

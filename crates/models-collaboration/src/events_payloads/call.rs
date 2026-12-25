@@ -79,7 +79,7 @@ pub struct CallParticipant {
     pub media: Option<CallParticipantMedia>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_focus_identifier")]
-    pub focus_id: Option<String>,
+    pub focus_handle: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub answer_invitation: Option<CallAnswerInvitation>,
@@ -116,7 +116,7 @@ struct CallParticipantWire {
         default,
         deserialize_with = "arkret_wire::deserialize_optional_focus_identifier"
     )]
-    focus_id: Option<String>,
+    focus_handle: Option<String>,
 }
 
 impl TryFrom<CallParticipantWire> for CallParticipant {
@@ -132,7 +132,7 @@ impl TryFrom<CallParticipantWire> for CallParticipant {
             participant_id: value.participant_id,
             participant_binding: value.participant_binding,
             media: value.media,
-            focus_id: value.focus_id,
+            focus_handle: value.focus_handle,
         };
         participant.validate_binding_carrier()?;
         Ok(participant)
@@ -156,7 +156,7 @@ impl CallParticipant {
                 return Err("invalid P2P answer invitation binding or media range");
             }
         }
-        if let Some(focus) = &self.focus_id {
+        if let Some(focus) = &self.focus_handle {
             validate_bounded_non_typed_identifier(focus, 64)?;
         }
         if self.participant_binding.is_some() {
@@ -173,11 +173,11 @@ impl CallParticipant {
         let present = [
             self.participant_id.is_some(),
             self.participant_binding.is_some(),
-            self.focus_id.is_some(),
+            self.focus_handle.is_some(),
         ];
         if present.iter().any(|present| *present) && !present.iter().all(|present| *present) {
             return Err(
-                "SFU roster entry requires participant_id, participant_binding and focus_id together",
+                "SFU roster entry requires participant_id, participant_binding and focus_handle together",
             );
         }
         Ok(())
@@ -359,7 +359,7 @@ impl CaptureProducer {
 pub enum CaptureOrigin {
     MediaService {
         #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-        focus_id: String,
+        focus_handle: String,
         media_service_id: DidCoreId,
     },
     ParticipantEndpoint {
@@ -390,9 +390,9 @@ impl CaptureOrigin {
     pub fn validate_for_scope(&self, scope: &ScopeRef) -> Result<()> {
         scope.validate_chat()?;
         match self {
-            Self::MediaService { focus_id, .. } if scope.as_realm_scope().is_some() => {
-                validate_bounded_non_typed_identifier(focus_id, 256)
-                    .map_err(|e| WireError::Protocol(format!("invalid focus_id: {e}")))
+            Self::MediaService { focus_handle, .. } if scope.as_realm_scope().is_some() => {
+                validate_bounded_non_typed_identifier(focus_handle, 256)
+                    .map_err(|e| WireError::Protocol(format!("invalid focus_handle: {e}")))
             }
             Self::ParticipantEndpoint {
                 producer_actor_id, ..

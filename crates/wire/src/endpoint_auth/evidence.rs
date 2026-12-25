@@ -9,7 +9,7 @@ pub fn deserialize_endpoint_auth_bundles<'de, D: serde::Deserializer<'de>>(
     if rows.is_empty()
         || rows
             .windows(2)
-            .any(|w| w[0].endpoint_bundle_id >= w[1].endpoint_bundle_id)
+            .any(|w| w[0].endpoint_bundle_ref >= w[1].endpoint_bundle_ref)
     {
         return Err(serde::de::Error::custom(
             "endpoint_auth_bundles must be nonempty and strictly ordered",
@@ -29,7 +29,7 @@ impl EndpointAuthBundleEntry {
                 "endpoint bundle entry exceeds the canonical byte limit",
             ));
         }
-        if self.endpoint_bundle_id != self.bundle.content_id()? {
+        if self.endpoint_bundle_ref != self.bundle.content_ref()? {
             return Err(invalid("endpoint bundle digest mismatch"));
         }
         self.bundle.validate_shape()
@@ -266,10 +266,9 @@ pub(super) fn deserialize_service_histories<'de, D: serde::Deserializer<'de>>(
 }
 
 impl EndpointAuthBundle {
-    pub fn content_id(&self) -> Result<EndpointAuthBundleId> {
-        EndpointAuthBundleId::new(format!(
-            "ak:endpoint_bundle:{}",
-            crate::canonical::canonical_sha256(self)?
+    pub fn content_ref(&self) -> Result<EndpointBundleRef> {
+        Ok(EndpointBundleRef::from_sha256_bytes(
+            &arkret_canonical::canonical_json_bytes(self)?,
         ))
     }
 

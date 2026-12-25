@@ -117,7 +117,7 @@ impl EndpointLivenessAttestation {
     pub fn signing_bytes(&self) -> arkret_wire::Result<Vec<u8>> {
         #[derive(Serialize)]
         struct Unsigned<'a> {
-            endpoint_bundle_id: &'a arkret_wire::EndpointAuthBundleId,
+            endpoint_bundle_ref: &'a arkret_wire::EndpointBundleRef,
             device_authorize_event_id: &'a EventId,
             #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
             attested_at: Timestamp,
@@ -128,7 +128,7 @@ impl EndpointLivenessAttestation {
             verification_method: &'a DidUrl,
         }
         let jcs = arkret_canonical::canonical_json_bytes(&Unsigned {
-            endpoint_bundle_id: &self.endpoint_bundle_id,
+            endpoint_bundle_ref: &self.endpoint_bundle_ref,
             device_authorize_event_id: &self.device_authorize_event_id,
             attested_at: self.attested_at,
             expires_at: self.expires_at,
@@ -191,9 +191,9 @@ impl EndpointLivenessAttestation {
         &self,
         entry: &arkret_wire::EndpointAuthBundleEntry,
     ) -> arkret_wire::Result<RecoveredEndpointDeviceProjection> {
-        if entry.endpoint_bundle_id != self.endpoint_bundle_id {
+        if entry.endpoint_bundle_ref != self.endpoint_bundle_ref {
             return Err(arkret_wire::WireError::Protocol(
-                "endpoint auth bundle entry ID differs from signed endpoint_bundle_id".to_owned(),
+                "endpoint auth bundle entry ref differs from signed endpoint_bundle_ref".to_owned(),
             ));
         }
         entry.validate_content_address()?;
@@ -452,7 +452,10 @@ impl PeerDeviceKeyView {
             ));
         }
         Ok(DeviceKeyView {
-            endpoint_bundle_id: self.endpoint_liveness_attestation.endpoint_bundle_id.clone(),
+            endpoint_bundle_ref: self
+                .endpoint_liveness_attestation
+                .endpoint_bundle_ref
+                .clone(),
             signer_evidence_ref: Some(self.signer_evidence_ref.clone()),
             trust_algorithms: self.trust_algorithms.clone(),
             device_projection: recovered.projection,
@@ -870,7 +873,7 @@ impl PeerKeysQueryResponseBody {
                     let entry = self
                         .endpoint_auth_bundles
                         .iter()
-                        .find(|entry| entry.endpoint_bundle_id == attestation.endpoint_bundle_id)
+                        .find(|entry| entry.endpoint_bundle_ref == attestation.endpoint_bundle_ref)
                         .ok_or_else(|| {
                             arkret_wire::WireError::Protocol(
                                 "peer keys query response omits required endpoint_auth_bundle"

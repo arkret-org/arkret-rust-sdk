@@ -44,11 +44,11 @@ impl Event {
             && self.applet_id.is_some()
             && self.authorization_ref.is_some()
             && field("protocol").is_some_and(valid_ghost_protocol)
-            && field("instance_id").is_some_and(identifier)
-            && field("location_id").is_some_and(identifier)
+            && field("external_instance_id").is_some_and(identifier)
+            && field("external_location_id").is_some_and(identifier)
             && source.keys().all(|k| matches!(k.as_str(),
-                "protocol" | "instance_id" | "location_id" | "event_id"))
-            && source.get("event_id").is_none_or(|id| id.as_str().is_some_and(|s| !s.is_empty() && !s.starts_with("ak:")))
+                "protocol" | "external_instance_id" | "external_location_id" | "external_event_id"))
+            && source.get("external_event_id").is_none_or(|id| id.as_str().is_some_and(|s| !s.is_empty() && !s.starts_with("ak:")))
             && matches!(self.kind, EventKind::MessageCreate | EventKind::MessageRedact
                 | EventKind::MessageRevise | EventKind::ReactionAdd | EventKind::ReactionRemove))
             .then_some(gateway)
@@ -137,15 +137,25 @@ impl Event {
                 )
             })?;
         let signer = self.actual_signer();
-        if let Some(bot)=signer.as_realm_actor_id() {
+        if let Some(bot) = signer.as_realm_actor_id() {
             // Only a shape check. The verifier must resolve this exact endpoint
             // from the accepted Bot roster or a Commit-bound historical fact.
             if !matches!(&self.scope_ref,ScopeRef::Realm{realm_id} if realm_id==&bot.realm_id)
-                || self.applet_id.is_none() || self.authorization_ref.is_none()
+                || self.applet_id.is_none()
+                || self.authorization_ref.is_none()
                 || (self.executed_by.is_some() && self.ghost_gateway().is_none())
-                || controller.as_str().strip_prefix("did:key:").and_then(|key|arkret_canonical::decode_ed25519_multibase(key).ok()).is_none()
+                || controller
+                    .as_str()
+                    .strip_prefix("did:key:")
+                    .and_then(|key| arkret_canonical::decode_ed25519_multibase(key).ok())
+                    .is_none()
                 || arkret_identifiers::DeviceId::new(fragment.to_owned()).is_err()
-            {return Err(rejected(crate::ErrorCode::SignatureInvalid,"invalid Bot endpoint proof binding"));}
+            {
+                return Err(rejected(
+                    crate::ErrorCode::SignatureInvalid,
+                    "invalid Bot endpoint proof binding",
+                ));
+            }
             return Ok(None);
         }
         if signer.signing_principal_id().is_none()
@@ -461,9 +471,8 @@ impl Event {
         {
             return Err(WireError::ProtocolCode {
                 code: crate::ErrorCode::SchemaViolation,
-                message:
-                    "A Sidecar exchange binding requires authenticated encrypted metadata"
-                        .into(),
+                message: "A Sidecar exchange binding requires authenticated encrypted metadata"
+                    .into(),
             });
         }
         Ok(())
@@ -528,33 +537,51 @@ impl Event {
             let field = |name: &str| source.get(name).and_then(Value::as_str);
             if source.len() != 3
                 || !field("protocol").is_some_and(valid_ghost_protocol)
-                || !["instance_id", "location_id"].iter().all(|name| {
-                    field(name).is_some_and(|value| {
-                        crate::validate_bounded_non_typed_identifier(value, 256).is_ok()
+                || !["external_instance_id", "external_location_id"]
+                    .iter()
+                    .all(|name| {
+                        field(name).is_some_and(|value| {
+                            crate::validate_bounded_non_typed_identifier(value, 256).is_ok()
+                        })
                     })
-                })
             {
                 return Err(
-                    "Portal Strand requires exactly protocol, instance_id and location_id".into(),
+                    "Portal Strand requires exactly protocol, external_instance_id and external_location_id".into(),
                 );
             }
         }
         let private_control = matches!(self.scope_ref, ScopeRef::RealmControl { .. })
             && matches!(self.actor_id, ActorId::Service { .. })
-            && matches!(self.kind, EventKind::RealmActorUpdate | EventKind::RealmActorStatusSet);
-        if matches!(self.kind, EventKind::RealmActorCreate | EventKind::RealmActorUpdate | EventKind::RealmActorStatusSet) {
+            && matches!(
+                self.kind,
+                EventKind::RealmActorUpdate | EventKind::RealmActorStatusSet
+            );
+        if matches!(
+            self.kind,
+            EventKind::RealmActorCreate
+                | EventKind::RealmActorUpdate
+                | EventKind::RealmActorStatusSet
+        ) {
             let governance = self.kind == EventKind::RealmActorStatusSet
                 && self.payload.get("gate").and_then(Value::as_str) == Some("governance");
             if !matches!(self.scope_ref, ScopeRef::RealmControl { .. })
-                || self.applet_id.is_none() || self.executed_by.is_some()
-                || !(if governance { matches!(self.actor_id, ActorId::Account { .. }) } else { matches!(self.actor_id, ActorId::Service { .. }) })
+                || self.applet_id.is_none()
+                || self.executed_by.is_some()
+                || !(if governance {
+                    matches!(self.actor_id, ActorId::Account { .. })
+                } else {
+                    matches!(self.actor_id, ActorId::Service { .. })
+                })
             {
                 return Err("invalid Realm Bot lifecycle authority".into());
             }
         }
         if self.applet_id.is_some() && private_control {
             if self.authorization_ref.is_some() || self.executed_by.is_some() {
-                return Err("Service control Events forbid business authorization_ref and executed_by".into());
+                return Err(
+                    "Service control Events forbid business authorization_ref and executed_by"
+                        .into(),
+                );
             }
         } else if self.applet_id.is_some() && self.authorization_ref.is_none() {
             return Err(

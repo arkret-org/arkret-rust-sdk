@@ -84,11 +84,9 @@ mod tests {
         let provider_id = project_did_to_core_id(&provider_did).unwrap();
         let did = Did::new("did:webvh:QmService:identity.example:webvh:auth").unwrap();
         let mut receipt = ServiceRegistrationReceipt {
-            registration_receipt_id: arkret_wire::ServiceRegistrationReceiptId::new(format!(
-                "ak:service_registration_receipt:{}",
-                "a".repeat(64)
-            ))
-            .unwrap(),
+            registration_receipt_id: arkret_wire::ServiceRegistrationReceiptId::from_digest(
+                [0xaa; 32],
+            ),
             registration_key: ServiceRegistrationKey::new(
                 ServiceKind::Station,
                 CanonicalServiceUrl::new("https://station.example/").unwrap(),

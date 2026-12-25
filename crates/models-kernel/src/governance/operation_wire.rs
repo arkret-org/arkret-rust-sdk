@@ -322,7 +322,7 @@ impl PolicyRule {
         use std::sync::LazyLock;
         static ACTION: LazyLock<regex::Regex> =
             LazyLock::new(|| regex::Regex::new(r"^ak\.[a-z0-9_]+(?:\.[a-z0-9_]+)*$").unwrap());
-        static RULE_ID: LazyLock<regex::Regex> =
+        static RULE_KEY: LazyLock<regex::Regex> =
             LazyLock::new(|| regex::Regex::new(r"^[a-z][a-z0-9_]{0,63}$").unwrap());
         static RESOURCE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
@@ -356,7 +356,7 @@ impl PolicyRule {
                     .enumerate()
                     .all(|(index, value)| !values[..index].contains(value))
         }
-        require(RULE_ID.is_match(&self.rule_id), "rule_id")?;
+        require(RULE_KEY.is_match(&self.rule_key), "rule_key")?;
         if let Some(actions) = &self.actions {
             require(
                 unique_nonempty(actions) && actions.iter().all(|value| ACTION.is_match(value)),
@@ -686,7 +686,7 @@ mod policy_set_state_tests {
                 "id": POLICY,
                 "policy_kind": "access",
                 "rules": [{
-                    "rule_id": "allow_members",
+                    "rule_key": "allow_members",
                     "kind": "action",
                     "effect": "allow",
                     "actions": ["ak.message.create"]
@@ -738,13 +738,13 @@ mod policy_set_state_tests {
     }
 
     #[test]
-    fn rule_id_validation_matches_the_original_policy_schema() {
+    fn rule_key_validation_matches_the_original_policy_schema() {
         let schema: Value = serde_json::from_str(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../../arkret/spec/v1/artifacts/schemas/policy.schema.json"
         )))
         .unwrap();
-        let pattern = schema["$defs"]["policy_rule"]["properties"]["rule_id"]["pattern"]
+        let pattern = schema["$defs"]["policy_rule"]["properties"]["rule_key"]["pattern"]
             .as_str()
             .unwrap();
         let registered = regex::Regex::new(pattern).unwrap();
@@ -763,7 +763,7 @@ mod policy_set_state_tests {
             "rul\u{00e9}".to_owned(),
         ] {
             let mut value = governance_value();
-            value["value"]["rules"][0]["rule_id"] = json!(id);
+            value["value"]["rules"][0]["rule_key"] = json!(id);
             let payload: PolicySetStatePayload = serde_json::from_value(value).unwrap();
             assert_eq!(
                 payload.validate().is_ok(),
@@ -791,7 +791,7 @@ mod policy_set_state_tests {
         value["value"]["policy_kind"] = json!("agent");
         value["value"]["realm_id"] = json!("ak:realm:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4");
         value["value"]["rules"] = json!([{
-            "rule_id": "deny_join", "kind": "agent", "effect": "deny",
+            "rule_key": "deny_join", "kind": "agent", "effect": "deny",
             "agent_target": {"kind": "all"}, "agent_operations": ["join"]
         }]);
         let missing: PolicySetStatePayload = serde_json::from_value(value.clone()).unwrap();
@@ -924,7 +924,7 @@ mod approval_capacity_tests {
         let account = |n| json!({"principal_id":format!("ak:did_core:web:p{n}.example"),"station_id":"ak:did_core:web:station.example"});
         let rule = |n| {
             json!({
-                "rule_id":format!("rule_{n}"),"kind":"agent","effect":"require_review",
+                "rule_key":format!("rule_{n}"),"kind":"agent","effect":"require_review",
                 "agent_operations":["join"],"agent_target":{"kind":"controller","controller_account_id":account(n)},
                 "review_requirement":{"approver_actor_ids":[{"kind":"account","account_id":account(n+10)}],"min_approver_count":1,"max_age_ms":1000}
             })

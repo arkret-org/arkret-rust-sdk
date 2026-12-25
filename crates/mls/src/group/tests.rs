@@ -2162,7 +2162,7 @@ fn application_header(
     };
     let exporter = crate::exporter_kdf::export_registered_secret(
         group,
-        arkret_wire::ExporterLabelId::EpochContentRootV1,
+        arkret_wire::ExporterLabelId::ContentEpochRootV1,
         &canonical::canonical_json_bytes(&root_context).unwrap(),
         32,
     )

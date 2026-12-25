@@ -201,15 +201,7 @@ impl MlsGroupStateMaterialResponseBody {
 }
 
 pub fn material_digest_from_ref(blob_ref: &BlobRef) -> Result<Hash> {
-    let digest = blob_ref.as_str().strip_prefix("ak:blob:").ok_or_else(|| {
-        WireError::Protocol("MLS material ref must be content-addressed".to_owned())
-    })?;
-    if !(digest.starts_with("sha256:") || digest.starts_with("blake3:")) {
-        return Err(WireError::Protocol(
-            "MLS material ref must use the Realm digest suite".to_owned(),
-        ));
-    }
-    Ok(Hash::new(digest.to_owned())?)
+    Ok(blob_ref.content_digest())
 }
 
 fn decode_and_validate_bytes(
@@ -254,8 +246,8 @@ mod tests {
             },
             "target_commit_event_id": "ak:event:ARELvWOpF6BRhrks3DlbQy-9XIE6aAQQumDQp7fA4Ape",
             "target_epoch": "0",
-            "group_info_ref": "ak:blob:sha256:1111111111111111111111111111111111111111111111111111111111111111",
-            "ratchet_tree_ref": "ak:blob:sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            "group_info_ref": arkret_wire::BlobRef::from_sha256([0x11; 32]),
+            "ratchet_tree_ref": arkret_wire::BlobRef::from_sha256([0x22; 32])
         })
     }
 

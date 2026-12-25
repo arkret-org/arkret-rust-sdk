@@ -370,7 +370,7 @@ mod tests {
             at,
         };
         let rule = |id, priority, age| {
-            json!({"rule_id":id,"kind":"applet","effect":"require_review","priority":priority,
+            json!({"rule_key":id,"kind":"applet","effect":"require_review","priority":priority,
             "applet_target":{"kind":"all"},"applet_operations":["create_bot"],"review_requirement":requirement(age)})
         };
         let policy:Policy=serde_json::from_value(json!({"schema":"ak.schema.policy.v1","id":"ak:policy:0198ff00-0000-7000-8000-000000000001",
@@ -385,7 +385,7 @@ mod tests {
         );
         let mut parent_value = serde_json::to_value(&policy).unwrap();
         parent_value["id"] = json!("ak:policy:0198ff00-0000-7000-8000-000000000002");
-        parent_value["rules"] = json!([{"rule_id":"other_operation","kind":"applet","effect":"allow","priority":0,
+        parent_value["rules"] = json!([{"rule_key":"other_operation","kind":"applet","effect":"allow","priority":0,
             "applet_target":{"kind":"all"},"applet_operations":["map_ghost"]}]);
         parent_value["default_effect"] = json!("require_review");
         parent_value["default_operations"] = json!(["create_bot"]);
@@ -464,7 +464,7 @@ mod tests {
             at: Timestamp::now(),
         };
         let policy = |id, deny| {
-            serde_json::from_value::<Policy>(json!({"schema":"ak.schema.policy.v1","id":format!("ak:policy:0198ff00-0000-7000-8000-{id:012}"),"realm_id":realm,"policy_kind":"applet","rules":[{"rule_id":"creator","kind":"applet","effect":if deny {"deny"} else {"allow"},"priority":5,"applet_target":{"kind":"requester","actor_id":requester},"applet_operations":["create_bot"]}],"default_effect":"deny","created_by":requester,"created_at":arkret_canonical::format_timestamp_canonical(context.at)})).unwrap()
+            serde_json::from_value::<Policy>(json!({"schema":"ak.schema.policy.v1","id":format!("ak:policy:0198ff00-0000-7000-8000-{id:012}"),"realm_id":realm,"policy_kind":"applet","rules":[{"rule_key":"creator","kind":"applet","effect":if deny {"deny"} else {"allow"},"priority":5,"applet_target":{"kind":"requester","actor_id":requester},"applet_operations":["create_bot"]}],"default_effect":"deny","created_by":requester,"created_at":arkret_canonical::format_timestamp_canonical(context.at)})).unwrap()
         };
         assert_eq!(
             evaluate_applet_management(None, &context),

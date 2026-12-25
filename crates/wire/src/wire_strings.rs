@@ -430,18 +430,13 @@ macro_rules! non_empty_wire_string {
     };
 }
 
-/// `common-ids.schema.json#/$defs/mls_group_id`: `^[A-Za-z0-9_-]{43}$`.
+/// `common-ids.schema.json#/$defs/mls_group_id`: `^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$`.
 ///
-/// 43 characters is not a style choice — it is base64url without padding of a
-/// 32-byte SHA-256 digest, so any other length means the value did not come out
-/// of the v1 derivation. Checking it here is what stops the pre-2218 reversible
-/// encoding (a variable-length base64url of the scope key bytes) from being
-/// accepted as a second spelling of the same field.
+/// 43 canonical characters without padding encode a 32-byte SHA-256 digest with
+/// zero unused trailing bits, so any other length or non-canonical terminal sextet
+/// means the value did not come out of the v1 derivation.
 fn is_mls_group_id(value: &str) -> bool {
-    value.len() == 43
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
+    arkret_identifiers::is_canonical_base64url_32(value)
 }
 
 validated_wire_string!(
@@ -482,7 +477,7 @@ validated_wire_string!(
 ///
 /// Counterpart for
 /// `event-payload.schema.json#/$defs/join_policy_gate_id`. The definition site
-/// and every reference site (`gate_proofs[].gate_id`, `Answer.gate_id`) share
+/// and every reference site (`gate_proofs[].gate_key`, `Answer.gate_key`) share
 /// this one type, so the two lexical spaces cannot drift
 /// (`zh/governance/join-policy.md` §3.1).
 ///

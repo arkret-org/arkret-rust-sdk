@@ -21,8 +21,8 @@ use zeroize::Zeroizing;
 use super::*;
 
 const WORKER: &str = "epoch_content_recovery::recovery_worker";
-const ROOT_LABEL: &str = "ak.epoch-content-root-v1";
-const KEY_LABEL: &str = "ak.content-v1";
+const ROOT_LABEL: &str = "ak.content.epoch_root.v1";
+const KEY_LABEL: &str = "ak.content.key.v1";
 const ZERO_NONCE: [u8; 12] = [0; 12];
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

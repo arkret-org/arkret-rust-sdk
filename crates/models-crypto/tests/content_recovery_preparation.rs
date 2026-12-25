@@ -69,7 +69,7 @@ fn formal_preparation_bytes_and_original_episode_remain_bound() {
                 json!("ak:event:AURERERERERERERERERERERERERERERERERERERERERE")
             }
             "/pcr_cut/stream_position" => json!(2),
-            "/inventory_blob_ref" => json!(format!("ak:blob:sha256:{}", "00".repeat(32))),
+            "/inventory_blob_ref" => json!(arkret_wire::BlobRef::from_sha256([0x00; 32])),
             _ => unreachable!(),
         };
         let changed: ContentRecoveryPreparation = serde_json::from_value(changed).unwrap();

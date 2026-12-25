@@ -95,7 +95,8 @@ pub struct RealmPreauthPolicy {
 /// Counterpart for
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_policy_bundle_payload`.
 ///
-/// The closed `settings.policy_components` object inside a single Realm settings update. Its revision changes only when a policy component changes.
+/// The closed `settings.policy_components` object inside a single Realm settings update. Its
+/// revision changes only when a policy component changes.
 ///
 /// `policy_revision` is strictly monotonic: the governance Station rejects a
 /// rollback or a gap, so a later revision always supersedes an earlier one even
@@ -391,18 +392,7 @@ impl FoundingDeviceDescriptor {
     }
 
     pub fn validate(&self) -> Result<()> {
-        let valid_hpke = self
-            .hpke_key
-            .as_str()
-            .strip_prefix("z6LS")
-            .is_some_and(|suffix| {
-                !suffix.is_empty()
-                    && suffix.bytes().all(|byte| {
-                        matches!(byte,
-                b'1'..=b'9' | b'A'..=b'H' | b'J'..=b'N' | b'P'..=b'Z' | b'a'..=b'k' | b'm'..=b'z')
-                    })
-            });
-        if !valid_hpke
+        if !arkret_identifiers::is_x25519_multikey(self.hpke_key.as_str())
             || self.descriptor_version != 1
             || !self.device_public_key_did.as_str().starts_with("did:key:z")
             || self.algorithms.is_empty()
@@ -417,6 +407,22 @@ impl FoundingDeviceDescriptor {
         }
         Ok(())
     }
+}
+
+/// Non-authoritative provenance declaration for an explicit successor ordinary
+/// collaboration Realm (`realm-genesis.schema.json#/$defs/historical_predecessor_ref`).
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HistoricalPredecessorRef {
+    pub predecessor_realm_id: RealmId,
+    pub frozen_at_commit_id: StreamCommitId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_non_null_optional"
+    )]
+    pub predecessor_snapshot_id: Option<arkret_wire::RealmSnapshotId>,
 }
 
 /// Minimal immutable identity and authority root carried by `ak.realm.create`.
@@ -446,6 +452,12 @@ pub struct RealmGenesis {
         deserialize_with = "deserialize_non_null_optional"
     )]
     pub source_realm_id: Option<RealmId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_non_null_optional"
+    )]
+    pub historical_predecessor_ref: Option<HistoricalPredecessorRef>,
 }
 
 impl RealmGenesis {
@@ -472,6 +484,7 @@ impl RealmGenesis {
             initial_encryption_backup_strategy: EncryptionBackupStrategy::EpochContentRoots,
             initial_discoverability: Discoverability::InviteOnly,
             source_realm_id: Some(source_realm_id),
+            historical_predecessor_ref: None,
         };
         value.validate()?;
         Ok(value)
@@ -504,6 +517,7 @@ impl RealmGenesis {
             initial_encryption_backup_strategy: EncryptionBackupStrategy::EpochContentRoots,
             initial_discoverability,
             source_realm_id: None,
+            historical_predecessor_ref: None,
         };
         value.validate()?;
         Ok(value)
@@ -519,6 +533,13 @@ impl RealmGenesis {
         {
             return Err(WireError::Protocol(
                 "schema_violation: invalid Sidecar genesis policy".into(),
+            ));
+        }
+        if self.historical_predecessor_ref.is_some() && self.purpose != RealmPurpose::Collaboration
+        {
+            return Err(WireError::Protocol(
+                "schema_violation: historical_predecessor_ref requires collaboration purpose"
+                    .to_owned(),
             ));
         }
         let identity_control = self.purpose.is_identity_control();

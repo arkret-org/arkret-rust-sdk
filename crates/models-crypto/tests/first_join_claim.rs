@@ -147,5 +147,3 @@ fn closed_batch_receipts_round_trip_without_reopening_an_allocation() {
         assert!(invalid.validate_shape().is_err());
     }
 }
-
-

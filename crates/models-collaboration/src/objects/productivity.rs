@@ -443,8 +443,8 @@ mod search_manifest_tests {
             let wire = json!({
                 "scope_ref":scope,"index_generation":3,"updated_hlc":"1770000000000:1:test",
                 "shards":[
-                    {"shard_key":"aabbccddeeff0011","format_id":"local.v1","key_base64url":"A".repeat(43),"nonce_base64url":"B".repeat(32),"blob_ref":format!("ak:blob:sha256:{}", "1".repeat(64))},
-                    {"shard_key":"1122334455667788","format_id":"local.v1","key_base64url":"A".repeat(43),"nonce_base64url":"B".repeat(32),"blob_ref":format!("ak:blob:blake3:{}", "a".repeat(64))}
+                    {"shard_key":"aabbccddeeff0011","format_name":"local.v1","key_base64url":"A".repeat(43),"nonce_base64url":"B".repeat(32),"blob_ref":BlobRef::from_sha256([0x11; 32])},
+                    {"shard_key":"1122334455667788","format_name":"local.v1","key_base64url":"A".repeat(43),"nonce_base64url":"B".repeat(32),"blob_ref":BlobRef::from_blake3([0xaa; 32])}
                 ]
             });
             let manifest: EncryptedIndexManifest = serde_json::from_value(wire.clone()).unwrap();

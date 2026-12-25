@@ -256,7 +256,7 @@ pub struct PushRegisterDeviceIntent {
 }
 impl PushRegisterDeviceIntent {
     /// Stable channel shared by the registering device and Station.
-    pub fn push_route_id(&self, gateway_id: &DidCoreId) -> WireResult<String> {
+    pub fn push_route(&self, gateway_id: &DidCoreId) -> WireResult<String> {
         let bytes = arkret_wire::native_signing_bytes(
             arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1,
             &serde_json::json!({
@@ -383,7 +383,7 @@ impl PushRegisterDeviceRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushRegistrationRecord {
-    pub registration_id: OpaqueLocalId,
+    pub push_registration_handle: OpaqueLocalId,
     pub account_id: arkret_wire::AccountId,
     pub device_id: DeviceId,
     pub push_gateway: String,
@@ -391,7 +391,7 @@ pub struct PushRegistrationRecord {
     pub platform: Option<String>,
     pub app_id: Option<String>,
     pub visible_notification_opt_in: bool,
-    pub push_route_id: String,
+    pub push_route: String,
     pub push_target_id: PushTargetId,
     pub salt_epoch_id: String,
     #[serde(
@@ -432,7 +432,7 @@ pub struct PushRegisterDeviceResponseBody {
     /// their own.
     pub push_target_id: PushTargetId,
 
-    pub registration_id: PushRegistrationId,
+    pub push_registration_handle: PushRegistrationId,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -449,7 +449,7 @@ pub struct PushRegisterDeviceResponseBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushUnregisterDeviceIntent {
-    pub registration_id: PushRegistrationId,
+    pub push_registration_handle: PushRegistrationId,
 }
 impl PushUnregisterDeviceIntent {
     pub fn registration_intent_digest(&self) -> WireResult<Hash> {
@@ -464,7 +464,7 @@ impl PushUnregisterDeviceIntent {
     pub fn with_event(self, event: arkret_wire::Event) -> PushUnregisterDeviceRequestBody {
         PushUnregisterDeviceRequestBody {
             event,
-            registration_id: self.registration_id,
+            push_registration_handle: self.push_registration_handle,
         }
     }
 }
@@ -472,7 +472,7 @@ impl PushUnregisterDeviceIntent {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushUnregisterDeviceRequestBody {
-    pub registration_id: PushRegistrationId,
+    pub push_registration_handle: PushRegistrationId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
     pub event: arkret_wire::Event,
 }
@@ -482,7 +482,7 @@ impl PushUnregisterDeviceRequestBody {
     }
     pub fn registration_intent_digest(&self) -> WireResult<Hash> {
         PushUnregisterDeviceIntent {
-            registration_id: self.registration_id.clone(),
+            push_registration_handle: self.push_registration_handle.clone(),
         }
         .registration_intent_digest()
     }
@@ -500,7 +500,7 @@ pub struct PushUnregisterDeviceResponseBody;
 #[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
 pub enum PushRegistrationHandoffRequestBody {
     Active {
-        registration_id: PushRegistrationId,
+        push_registration_handle: PushRegistrationId,
         push_target_id: PushTargetId,
         push_key: PushKey,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -516,10 +516,10 @@ pub enum PushRegistrationHandoffRequestBody {
         )]
         expires_at: Option<Timestamp>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        supersedes_registration_id: Option<PushRegistrationId>,
+        supersedes_push_registration_handle: Option<PushRegistrationId>,
     },
     Revoked {
-        registration_id: PushRegistrationId,
+        push_registration_handle: PushRegistrationId,
         push_target_id: PushTargetId,
     },
 }
@@ -542,14 +542,16 @@ impl PushRegistrationHandoffState {
 }
 
 impl PushRegistrationHandoffRequestBody {
-    pub fn registration_id(&self) -> &PushRegistrationId {
+    pub fn push_registration_handle(&self) -> &PushRegistrationId {
         match self {
             Self::Active {
-                registration_id, ..
+                push_registration_handle,
+                ..
             }
             | Self::Revoked {
-                registration_id, ..
-            } => registration_id,
+                push_registration_handle,
+                ..
+            } => push_registration_handle,
         }
     }
 
@@ -570,10 +572,10 @@ impl PushRegistrationHandoffRequestBody {
 
     pub fn validate(&self) -> WireResult<()> {
         if let Self::Active {
-            registration_id,
+            push_registration_handle,
             platform,
             app_id,
-            supersedes_registration_id,
+            supersedes_push_registration_handle,
             ..
         } = self
         {
@@ -591,7 +593,7 @@ impl PushRegistrationHandoffRequestBody {
                         .to_owned(),
                 ));
             }
-            if supersedes_registration_id.as_ref() == Some(registration_id) {
+            if supersedes_push_registration_handle.as_ref() == Some(push_registration_handle) {
                 return Err(WireError::Protocol(
                     "push handoff cannot supersede the registration being installed".to_owned(),
                 ));
@@ -612,7 +614,7 @@ impl PushRegistrationHandoffRequestBody {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushRegistrationInstallationReceipt {
-    pub registration_id: PushRegistrationId,
+    pub push_registration_handle: PushRegistrationId,
     pub push_target_id: PushTargetId,
     pub state: PushRegistrationHandoffState,
     pub request_digest: Hash,
@@ -633,7 +635,7 @@ impl PushRegistrationInstallationReceipt {
         arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1, &serde_json::json!({
             "context": arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1,
             "payload_digest": self.proof.payload_digest,
-            "registration_id": self.registration_id,
+            "push_registration_handle": self.push_registration_handle,
             "push_target_id": self.push_target_id,
             "state": self.state,
             "request_digest": self.request_digest,
@@ -693,7 +695,7 @@ impl PushRegistrationInstallationReceipt {
     ) -> WireResult<()> {
         request.validate()?;
         self.validate_proof_binding()?;
-        if self.registration_id != *request.registration_id()
+        if self.push_registration_handle != *request.push_registration_handle()
             || self.push_target_id != *request.push_target_id()
             || self.state != request.state()
             || self.request_digest != request.request_digest()?

@@ -399,7 +399,7 @@ pub struct KeyPackagesRevokeRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesRevokeResponseBody {
-    pub revoked_keypackage_ids: Vec<String>,
+    pub revoked_keypackage_digests: Vec<String>,
     #[serde(
         default,
         skip_serializing_if = "arkret_canonical::OptionalField::is_absent"

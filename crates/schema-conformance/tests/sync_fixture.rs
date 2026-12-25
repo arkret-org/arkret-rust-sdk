@@ -130,7 +130,7 @@ fn the_account_stream_carries_no_global_or_realm_position() {
     let fixture = fixture();
     let subscription = &fixture["subscription"];
     assert_eq!(
-        subscription["operation_id"].as_str(),
+        subscription["operation"].as_str(),
         Some("ak.self.account.stream.subscribe.v1")
     );
     assert_eq!(

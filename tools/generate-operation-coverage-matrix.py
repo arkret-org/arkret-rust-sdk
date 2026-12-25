@@ -120,11 +120,11 @@ def effective_operations(
         raise ValueError(f"claimable profile lacks requirements: {profile_id}")
     rows = entry.get("operation_requirements", [])
     if not isinstance(rows, list) or any(
-        not isinstance(row, dict) or not isinstance(row.get("operation_id"), str)
+        not isinstance(row, dict) or not isinstance(row.get("operation"), str)
         for row in rows
     ):
         raise ValueError(f"{profile_id}.operation_requirements must be typed rows")
-    operations = {row["operation_id"] for row in rows}
+    operations = {row["operation"] for row in rows}
     for parent in entry.get("inherits", []):
         operations.update(
             effective_operations(parent, requirements, cache, (*stack, profile_id))
@@ -146,9 +146,9 @@ def generate(artifacts: Path, evidence_path_value: Path) -> str:
     if not isinstance(registry, dict):
         raise ValueError("contract registry lacks operation_registry")
     operations = {
-        entry["operation_id"]: entry
+        entry["operation"]: entry
         for entry in registry.get("operations", [])
-        if isinstance(entry, dict) and isinstance(entry.get("operation_id"), str)
+        if isinstance(entry, dict) and isinstance(entry.get("operation"), str)
     }
     evidence = validate_evidence(load_json(evidence_path_value), set(operations))
     claimable = sorted(

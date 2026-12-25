@@ -34,12 +34,12 @@ fn artifact() -> Value {
         "schema":"ak.schema.call_recording_artifact.v1",
         "scope_ref":{"kind":"realm","realm_id":realm}, "call_id":call, "recording_id":"recording-1",
         "recording_start_event_id":start,
-        "blob_ref":format!("ak:blob:sha256:{}", "0".repeat(64)),
+        "blob_ref":arkret_wire::BlobRef::from_sha256([0u8; 32]),
         "size_bytes":17, "duration_ms":1, "media_type":"audio/ogg",
         "encryption":{
             "encryption_algorithm":"mls_exporter_aead_xchacha20poly1305_stream",
-            "exporter_label":"ak.rtc-recording-key-v1",
-            "context":{"scope_ref":{"kind":"realm","realm_id":realm},"call_id":call,"focus_id":"focus-1",
+            "exporter_label":"ak.rtc.recording_key.v1",
+            "context":{"scope_ref":{"kind":"realm","realm_id":realm},"call_id":call,"focus_handle":"focus-1",
                 "recording_id":"recording-1","media_service_id":"ak:did_core:web:media.example",
                 "recording_start_event_id":start},
             "key_ref":{"algorithm":"MLS","group_state_ref":event_id(8)},
@@ -428,6 +428,7 @@ fn key_ref_raw_spelling_prefix_and_ciphertext_geometry_are_not_relaxed() {
         "AA",
         "AAAAAAAAAAAAAAAAAAAAAAAAAA=",
         "AAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAB",
     ] {
         let mut value = ready();
         value["recording_transition"]["capture_metadata"]["artifact"]["encryption"]["nonce_prefix"] =
@@ -467,4 +468,41 @@ fn governance_capture_timeouts_bind_distinct_stop_and_pending_commits() {
         payload.validate().unwrap();
         assert_eq!(serde_json::to_value(payload).unwrap(), value);
     }
+}
+
+#[test]
+fn terminal_from_states_and_precompleted_deletion_audit_are_rejected() {
+    for terminal in ["ready", "failed"] {
+        let mut rec = ready();
+        rec["recording_transition"]["from"] = json!(terminal);
+        assert!(serde_json::from_value::<CallStatePayload>(rec).is_err());
+
+        let tx = json!({
+            "call_id": call_id(2),
+            "transcript_transition": {
+                "recording_id": "transcript-1",
+                "from": terminal,
+                "to": "failed",
+                "expected_commit_id": ready()["recording_transition"]["expected_commit_id"],
+                "capture_metadata": {
+                    "transcript_start_event_id": event_id(7),
+                    "transcript_stop_event_id": event_id(8),
+                    "failure_reason_code": "media_source_unavailable"
+                }
+            }
+        });
+        assert!(serde_json::from_value::<CallStatePayload>(tx).is_err());
+    }
+
+    let mut completed = ready();
+    completed["recording_transition"]["capture_metadata"]["artifact"]["retention"]["deletion_trigger"] =
+        json!("manual");
+    completed["recording_transition"]["capture_metadata"]["artifact"]["deletion_audit"] = json!({
+        "trigger": "manual",
+        "status": "completed",
+        "requested_at": "2026-11-15T00:00:00.000Z",
+        "completed_at": "2026-11-15T00:01:00.000Z",
+        "erasure_receipt_ref": "ak:receipt:0198ff00-0000-7000-8000-000000000009"
+    });
+    assert!(!sdk_accepts(completed));
 }

@@ -42,7 +42,7 @@ pub(super) fn valid_view_origin(origin: &ExternalRef) -> bool {
     let valid = |id: &str| arkret_wire::validate_bounded_non_typed_identifier(id, 256).is_ok();
     arkret_wire::valid_ghost_protocol(&origin.protocol)
         && valid(&origin.external_id)
-        && origin.instance_id.as_deref().is_none_or(valid)
+        && origin.external_instance_id.as_deref().is_none_or(valid)
 }
 
 impl AppletActorView {
@@ -96,7 +96,7 @@ pub struct AppletGhostLookupQuery {
     #[serde(with = "arkret_wire::applet_protocol")]
     pub protocol: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub instance_id: String,
+    pub external_instance_id: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub external_id: String,
 }
@@ -105,7 +105,7 @@ impl AppletGhostLookupQuery {
     pub fn external_ref(&self) -> GhostExternalTuple {
         GhostExternalTuple {
             protocol: self.protocol.clone(),
-            instance_id: self.instance_id.clone(),
+            external_instance_id: self.external_instance_id.clone(),
             external_id: self.external_id.clone(),
         }
     }
@@ -113,7 +113,7 @@ impl AppletGhostLookupQuery {
     pub fn validate(&self) -> Result<()> {
         arkret_models_kernel::events_payloads::realm::GhostExternalNamespace {
             protocol: self.protocol.clone(),
-            instance_id: self.instance_id.clone(),
+            external_instance_id: self.external_instance_id.clone(),
         }
         .validate()?;
         arkret_wire::validate_bounded_non_typed_identifier(&self.external_id, 256)
@@ -225,10 +225,9 @@ impl AppletRealmView {
     pub fn validate(&self) -> Result<()> {
         if self.exists != self.realm_id.is_some()
             || (!self.exists && (self.title.is_some() || self.external_ref.is_some()))
-            || self
-                .external_ref
-                .as_ref()
-                .is_some_and(|origin| origin.instance_id.is_none() || !valid_view_origin(origin))
+            || self.external_ref.as_ref().is_some_and(|origin| {
+                origin.external_instance_id.is_none() || !valid_view_origin(origin)
+            })
         {
             return Err(WireError::Protocol(
                 "invalid AppletRealmView existence branch".into(),

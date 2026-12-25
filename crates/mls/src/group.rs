@@ -105,7 +105,7 @@ pub enum ExporterAeadSuite {
 
 impl ExporterAeadSuite {
     /// `AEAD.Nk` — the key length `ExpandWithLabel` is asked for
-    /// (`encryption-and-audit.md` §2.10.1 for content, the `ak.signal-v1`
+    /// (`encryption-and-audit.md` §2.10.1 for content, the `ak.signal.key.v1`
     /// registry row for the Signal rail).
     pub const fn key_len(self) -> usize {
         match self {
@@ -709,7 +709,7 @@ impl ArkretMlsGroup {
     ///
     /// Used for spec-defined key derivations layered on the group secret —
     /// e.g. the reaction routing root (`encryption-and-audit.md` §2.9, label
-    /// `ak.reaction-routing-root-v1`, canonical effective-scope context) and SFrame media
+    /// `ak.reaction_routing.root.v1`, canonical effective-scope context) and SFrame media
     /// keys (`media-service-binding.md` §8.1). Callers MUST treat the returned
     /// bytes as secret key material (never log or persist them in the clear).
     /// The returned buffer is [`Zeroizing`] — it is wiped on drop.

@@ -40,7 +40,7 @@ impl ArkretMlsGroup {
         }
         let secret = crate::exporter_kdf::export_registered_secret(
             self,
-            arkret_wire::ExporterLabelId::EpochContentRootV1,
+            arkret_wire::ExporterLabelId::ContentEpochRootV1,
             &bytes,
             32,
         )?;

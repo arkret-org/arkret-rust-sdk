@@ -24,7 +24,7 @@ pub fn validate_contact_operation_version(
 impl ContactRoundBasis {
     pub fn validate_shape(&self) -> arkret_wire::Result<()> {
         self.contact_round.validate_canonical_order()?;
-        if self.contact_round.compute_id()? != self.contact_round_id {
+        if self.contact_round.compute_id()? != self.contact_round_digest {
             return Err(invalid("Contact round digest differs from its core"));
         }
         let pair = contact_round_participants(&self.contact_round);
@@ -53,7 +53,7 @@ impl ContactRoundBasis {
                 if &request.core.request_event_ref != request_event_ref
                     || &request.computed_receipt_digest()? != request_acceptance_receipt_digest
                     || response.request_receipt != *request
-                    || response.contact_round_id != self.contact_round_id
+                    || response.contact_round_digest != self.contact_round_digest
                     || response.trust_domain_id != request.core.trust_domain_id
                     || response.issuer_id != *request.core.peer.delivery_station_id()
                 {
@@ -75,7 +75,7 @@ impl ContactInitialIdentity {
             || self.events.len() > 3
             || self.round.request_receipts.iter().any(|r| {
                 r.core.trust_domain_id != self.trust_domain_id
-                    || r.core.initial_contact_round_id.is_some()
+                    || r.core.initial_contact_round_digest.is_some()
             })
         {
             return Err(invalid("fixed first identity is not a first establishment"));
@@ -103,7 +103,7 @@ fn validate_round_events(basis: &ContactRoundBasis, events: &[Event]) -> arkret_
 impl ContactRoundEvidenceBundle {
     pub fn basis(&self) -> ContactRoundBasis {
         ContactRoundBasis {
-            contact_round_id: self.contact_round_id.clone(),
+            contact_round_digest: self.contact_round_digest.clone(),
             contact_round: self.contact_round.clone(),
             request_receipts: self.request_receipts.clone(),
             normal_response_receipt: self.normal_response_receipt.clone(),
@@ -125,9 +125,9 @@ impl ContactRoundEvidenceBundle {
         for proof in &self.current_proofs {
             proof.validate_shape()?;
             if proof.trust_domain_id != self.initial_identity.trust_domain_id
-                || proof.initial_contact_round_id.as_ref()
-                    != Some(&self.initial_identity.round.contact_round_id)
-                || proof.contact_round_id.as_ref() != Some(&self.contact_round_id)
+                || proof.initial_contact_round_digest.as_ref()
+                    != Some(&self.initial_identity.round.contact_round_digest)
+                || proof.contact_round_digest.as_ref() != Some(&self.contact_round_digest)
             {
                 return Err(invalid("current bundle fixed identity/round mismatch"));
             }
@@ -191,17 +191,19 @@ impl ContactOperationEvidence {
             }
         }
     }
-    pub fn initial_contact_round_id(&self) -> Option<&Hash> {
+    pub fn initial_contact_round_digest(&self) -> Option<&Hash> {
         match self {
             Self::Request {
                 request_receipt, ..
-            } => request_receipt.core.initial_contact_round_id.as_ref(),
+            } => request_receipt.core.initial_contact_round_digest.as_ref(),
             Self::Response {
                 response_receipt, ..
-            } => response_receipt.initial_contact_round_id.as_ref(),
-            Self::Reject { reject_receipt, .. } => reject_receipt.initial_contact_round_id.as_ref(),
+            } => response_receipt.initial_contact_round_digest.as_ref(),
+            Self::Reject { reject_receipt, .. } => {
+                reject_receipt.initial_contact_round_digest.as_ref()
+            }
             Self::ScopeUpdate { lineage, .. } | Self::Tombstone { lineage, .. } => {
-                lineage.initial_contact_round_id.as_ref()
+                lineage.initial_contact_round_digest.as_ref()
             }
         }
     }
@@ -281,10 +283,10 @@ impl ContactOperationEvidence {
                 signed_event,
                 lineage,
             } => lineage
-                .contact_round_id
+                .contact_round_digest
                 .clone()
-                .map(|contact_round_id| ContactRoundClosure {
-                    contact_round_id,
+                .map(|contact_round_digest| ContactRoundClosure {
+                    contact_round_digest,
                     operation: ContactTombstoneEvidence {
                         kind: ContactTombstoneEvidenceKind::Tombstone,
                         signed_event: signed_event.clone(),
@@ -379,9 +381,9 @@ impl ContactOperationEvidence {
                 return Err(invalid("Contact payload/source cursor mismatch"));
             }
         }
-        if value.get("initial_contact_round_id").cloned()
+        if value.get("initial_contact_round_digest").cloned()
             != self
-                .initial_contact_round_id()
+                .initial_contact_round_digest()
                 .map(serde_json::to_value)
                 .transpose()?
             || value.get("predecessor_event_id").cloned()
@@ -416,11 +418,11 @@ impl ContactOperationEvidence {
                 response_receipt.request_receipt.validate_shape()?;
                 if response_receipt.trust_domain_id
                     != response_receipt.request_receipt.core.trust_domain_id
-                    || response_receipt.initial_contact_round_id
+                    || response_receipt.initial_contact_round_digest
                         != response_receipt
                             .request_receipt
                             .core
-                            .initial_contact_round_id
+                            .initial_contact_round_digest
                 {
                     return Err(invalid(
                         "nested request changes domain or fixed first identity",
@@ -428,14 +430,14 @@ impl ContactOperationEvidence {
                 }
                 if ContactRound::normal_from_request_receipt(&response_receipt.request_receipt)?
                     .compute_id()?
-                    != response_receipt.contact_round_id
+                    != response_receipt.contact_round_digest
                 {
                     return Err(invalid(
                         "normal response round does not bind its original request",
                     ));
                 }
                 if response_receipt.response_event_ref != signed_event.event_id
-                    || response_receipt.contact_round_id != p.contact_round_id
+                    || response_receipt.contact_round_digest != p.contact_round_digest
                     || response_receipt.issuer_id != *self.holder().delivery_station_id()
                     || p.request_event_ref
                         != response_receipt.request_receipt.core.request_event_ref
@@ -454,8 +456,11 @@ impl ContactOperationEvidence {
                 reject_receipt.request_receipt.validate_shape()?;
                 if reject_receipt.trust_domain_id
                     != reject_receipt.request_receipt.core.trust_domain_id
-                    || reject_receipt.initial_contact_round_id
-                        != reject_receipt.request_receipt.core.initial_contact_round_id
+                    || reject_receipt.initial_contact_round_digest
+                        != reject_receipt
+                            .request_receipt
+                            .core
+                            .initial_contact_round_digest
                 {
                     return Err(invalid(
                         "nested request changes domain or fixed first identity",
@@ -479,9 +484,9 @@ impl ContactOperationEvidence {
                 lineage,
             } => {
                 if lineage.event_ref != signed_event.event_id
-                    || value.get("contact_round_id").cloned()
+                    || value.get("contact_round_digest").cloned()
                         != lineage
-                            .contact_round_id
+                            .contact_round_digest
                             .as_ref()
                             .map(serde_json::to_value)
                             .transpose()?
@@ -519,7 +524,7 @@ impl ContactCurrentProof {
             closure.operation.validate_shape()?;
             let op = closure.operation.operation();
             if op.trust_domain_id() != &self.trust_domain_id
-                || op.initial_contact_round_id() != self.initial_contact_round_id.as_ref()
+                || op.initial_contact_round_digest() != self.initial_contact_round_digest.as_ref()
                 || !((op.holder() == &self.holder && op.peer() == &self.peer)
                     || (op.holder() == &self.peer && op.peer() == &self.holder))
             {
@@ -553,8 +558,8 @@ fn validate_head(
         || proof.revision != head.revision()
         || proof.head_event_ref != head.event().event_id
         || head
-            .initial_contact_round_id()
-            .is_some_and(|root| Some(root) != proof.initial_contact_round_id.as_ref())
+            .initial_contact_round_digest()
+            .is_some_and(|root| Some(root) != proof.initial_contact_round_digest.as_ref())
     {
         return Err(invalid(
             "current proof differs from its exact original head",
@@ -590,9 +595,9 @@ fn validate_operation_round(
         | ContactOperationEvidence::Tombstone { lineage, .. } => {
             let root = basis.request_receipts[0]
                 .core
-                .initial_contact_round_id
+                .initial_contact_round_digest
                 .as_ref()
-                .unwrap_or(&basis.contact_round_id);
+                .unwrap_or(&basis.contact_round_digest);
             let start_version = basis
                 .request_receipts
                 .iter()
@@ -603,8 +608,8 @@ fn validate_operation_round(
                     (response.request_receipt.core.peer == *operation.holder())
                         .then_some(response.revision)
                 });
-            lineage.contact_round_id.as_ref() == Some(&basis.contact_round_id)
-                && lineage.initial_contact_round_id.as_ref() == Some(root)
+            lineage.contact_round_digest.as_ref() == Some(&basis.contact_round_digest)
+                && lineage.initial_contact_round_digest.as_ref() == Some(root)
                 && start_version.is_some_and(|v| operation.revision() > v)
         }
     };
@@ -631,7 +636,7 @@ fn validate_current_intent(
         || proof
             .closed_round
             .as_ref()
-            .is_some_and(|c| Some(&c.contact_round_id) == proof.contact_round_id.as_ref());
+            .is_some_and(|c| Some(&c.contact_round_digest) == proof.contact_round_digest.as_ref());
     let expected: BTreeSet<_> = if basis.is_some() && !closed {
         head.granted_scopes()?.into_iter().collect()
     } else {
@@ -689,12 +694,12 @@ impl ContactCurrentMaterial {
         if let Some(initial) = &self.initial_identity {
             initial.validate_shape()?;
             if initial.trust_domain_id != self.current_proof.trust_domain_id
-                || Some(&initial.round.contact_round_id)
-                    != self.current_proof.initial_contact_round_id.as_ref()
+                || Some(&initial.round.contact_round_digest)
+                    != self.current_proof.initial_contact_round_digest.as_ref()
             {
                 return Err(invalid("current material fixed identity mismatch"));
             }
-        } else if self.current_proof.initial_contact_round_id.is_some() {
+        } else if self.current_proof.initial_contact_round_digest.is_some() {
             return Err(invalid("fixed first identity missing"));
         }
         if let Some(round) = &self.round_evidence {
@@ -707,10 +712,10 @@ impl ContactCurrentMaterial {
                 != contact_round_participants(&initial.round.contact_round)
                 || round.request_receipts[0]
                     .core
-                    .initial_contact_round_id
+                    .initial_contact_round_digest
                     .as_ref()
-                    .unwrap_or(&round.contact_round_id)
-                    != &initial.round.contact_round_id
+                    .unwrap_or(&round.contact_round_digest)
+                    != &initial.round.contact_round_digest
             {
                 return Err(invalid("current round changes fixed first pair or root"));
             }
@@ -720,7 +725,8 @@ impl ContactCurrentMaterial {
                     .as_deref()
                     .ok_or_else(|| invalid("current round originals missing"))?,
             )?;
-            if Some(&round.contact_round_id) != self.current_proof.contact_round_id.as_ref() {
+            if Some(&round.contact_round_digest) != self.current_proof.contact_round_digest.as_ref()
+            {
                 return Err(invalid("current round basis mismatch"));
             }
         }
@@ -752,10 +758,11 @@ impl ContactCurrentMaterial {
                 let opposite = close.holder() == interval.grant.peer()
                     && close.peer() == interval.grant.holder();
                 let close_round = serde_json::to_value(&close.event().payload)?
-                    .get("contact_round_id")
+                    .get("contact_round_digest")
                     .cloned();
                 if close.trust_domain_id() != interval.grant.trust_domain_id()
-                    || close_round != Some(serde_json::to_value(&interval.round.contact_round_id)?)
+                    || close_round
+                        != Some(serde_json::to_value(&interval.round.contact_round_digest)?)
                     || (!same
                         && !(opposite
                             && matches!(close, ContactOperationEvidence::Tombstone { .. })))

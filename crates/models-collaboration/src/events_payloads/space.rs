@@ -1,7 +1,5 @@
 //! Space event payloads.
 
-use arkret_canonical::serde_helpers::deserialize_non_null_optional;
-
 use crate::internal_prelude::*;
 
 impl SpaceCreatePayload {
@@ -25,9 +23,7 @@ impl SpaceCreatePayload {
 pub struct SpacePatchPayload {
     pub space_id: SpaceId,
     pub patch: Patch,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub expected_commit_id: Option<StreamCommitId>,
+    pub expected_commit_id: StreamCommitId,
 }
 
 #[derive(Deserialize)]
@@ -35,8 +31,7 @@ pub struct SpacePatchPayload {
 struct SpacePatchPayloadWire {
     space_id: SpaceId,
     patch: Patch,
-    #[serde(default, deserialize_with = "deserialize_non_null_optional")]
-    expected_commit_id: Option<StreamCommitId>,
+    expected_commit_id: StreamCommitId,
 }
 
 impl TryFrom<SpacePatchPayloadWire> for SpacePatchPayload {
@@ -132,13 +127,20 @@ mod tests {
     #[test]
     fn space_update_requires_a_writable_metadata_patch() {
         let id = "ak:space:AYqEzQ3jW02EHkMjxFQTlyeowxPQXJE4fI6JGOnzi23t";
+        let commit = "ak:stream_commit:AQTZUQWhSCmw_2KxNPC2Qc-ZVOfu1a07t3-z34n69CW6";
         for invalid in [
             json!({"space_id": id}),
-            json!({"space_id": id, "patch": null}),
+            json!({"space_id": id, "patch": null, "expected_commit_id": commit}),
+            json!({"space_id": id, "patch": {"rank": {"$op": "set", "value": "a"}}}),
+            json!({"space_id": id, "patch": {"rank": {"$op": "set", "value": "a"}}, "expected_commit_id": null}),
         ] {
             assert!(serde_json::from_value::<SpacePatchPayload>(invalid).is_err());
         }
-        let update = json!({"space_id": id, "patch": {"rank": {"$op": "set", "value": "a"}}});
+        let update = json!({
+            "space_id": id,
+            "patch": {"rank": {"$op": "set", "value": "a"}},
+            "expected_commit_id": commit,
+        });
         let payload: SpacePatchPayload = serde_json::from_value(update.clone()).unwrap();
         assert_eq!(payload.to_value().unwrap(), update);
     }

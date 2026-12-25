@@ -20,7 +20,7 @@ pub enum AppletDeliveryDirection {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppletDeliveryAuthenticationRecord {
-    pub operation_id: ServiceOperationId,
+    pub operation: ServiceOperationId,
     pub direction: AppletDeliveryDirection,
     pub source_id: DidCoreId,
     pub destination_id: DidCoreId,
@@ -66,7 +66,7 @@ mod tests {
 
     fn record() -> AppletDeliveryAuthenticationRecord {
         serde_json::from_value(json!({
-            "operation_id": "ak.edge.applet.transaction.command.submit.v1",
+            "operation": "ak.edge.applet.transaction.command.submit.v1",
             "direction": "applet_to_arkret_inbound",
             "source_id": "ak:did_core:web:applet.example",
             "destination_id": "ak:did_core:web:station.example",
@@ -119,7 +119,7 @@ mod tests {
         let first = record();
         let digest = first.stable_digest().unwrap();
         for (field, value) in [
-            ("operation_id", json!("ak.edge.applet.read.ping.v1")),
+            ("operation", json!("ak.edge.applet.read.ping.v1")),
             ("direction", json!("node_to_applet")),
             ("source_id", json!("ak:did_core:web:another.example")),
             ("destination_id", json!("ak:did_core:web:another.example")),
@@ -162,5 +162,41 @@ mod tests {
         let mut direction = first;
         direction["direction"] = json!("peer_to_peer");
         assert!(serde_json::from_value::<AppletDeliveryAuthenticationRecord>(direction).is_err());
+    }
+
+    #[test]
+    fn matches_applet_management_source_fixture_delivery_kats() {
+        fn verify_delivery_kats(node: &serde_json::Value, count: &mut usize) {
+            match node {
+                serde_json::Value::Object(map) => {
+                    if let (Some(raw_record), Some(expected_digest)) = (
+                        map.get("record"),
+                        map.get("stable_digest").and_then(serde_json::Value::as_str),
+                    ) {
+                        let parsed: AppletDeliveryAuthenticationRecord =
+                            serde_json::from_value(raw_record.clone()).unwrap();
+                        assert_eq!(parsed.stable_digest().unwrap().as_str(), expected_digest);
+                        *count += 1;
+                    }
+                    for child in map.values() {
+                        verify_delivery_kats(child, count);
+                    }
+                }
+                serde_json::Value::Array(items) => {
+                    for item in items {
+                        verify_delivery_kats(item, count);
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../../arkret/spec/v1/artifacts/fixtures/applet-management-source-fixture.json"
+        ))
+        .unwrap();
+        let mut checked = 0;
+        verify_delivery_kats(&fixture, &mut checked);
+        assert_eq!(checked, 5);
     }
 }

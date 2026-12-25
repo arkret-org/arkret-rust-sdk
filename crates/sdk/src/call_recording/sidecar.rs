@@ -48,7 +48,9 @@ impl<'a> SidecarCaptureOriginal<'a> {
         keys: &dyn RealmAuthorityKeyDirectory,
     ) -> Result<&'a CommittedEventFullView, WireError> {
         let snapshot = current.value().map_err(protocol)?;
-        let basis = snapshot.visible_stream_heads.iter()
+        let basis = snapshot
+            .visible_stream_heads
+            .iter()
             .find(|head| &head.stream_ref == current.request())
             .ok_or_else(|| protocol("missing private stream head"))?;
         let (creation, _) = snapshot.sidecar_history_definition()?;

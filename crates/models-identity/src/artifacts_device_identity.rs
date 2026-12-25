@@ -97,7 +97,10 @@ pub fn identity_receipt_proof_binding_bytes(
     if let Some(audience) = &proof.audience {
         object.insert("audience".to_owned(), serde_json::to_value(audience)?);
     }
-    arkret_wire::native_signing_bytes(IDENTITY_RECEIPT_PROOF_BINDING_CONTEXT, &Value::Object(object))
+    arkret_wire::native_signing_bytes(
+        IDENTITY_RECEIPT_PROOF_BINDING_CONTEXT,
+        &Value::Object(object),
+    )
 }
 
 impl IdentityReceipt {
@@ -255,8 +258,14 @@ mod tests {
         .unwrap();
         receipt.signature.payload_digest = Some(receipt.payload_digest().unwrap());
         receipt.validate_proof_binding().unwrap();
-        let binding: Value =
-            serde_json::from_slice(receipt.proof_binding_bytes().unwrap().strip_prefix(b"ak.identity_receipt_proof.v1\n").unwrap()).unwrap();
+        let binding: Value = serde_json::from_slice(
+            receipt
+                .proof_binding_bytes()
+                .unwrap()
+                .strip_prefix(b"ak.identity_receipt_proof.v1\n")
+                .unwrap(),
+        )
+        .unwrap();
         assert_eq!(binding["context"], IDENTITY_RECEIPT_PROOF_BINDING_CONTEXT);
         assert_eq!(binding["registry_id"], receipt.registry_id.as_str());
         assert_eq!(binding["subject_did"], receipt.subject_did.as_str());

@@ -4,6 +4,8 @@ use super::*;
 pub enum SearchProfileRef {
     #[serde(rename = "ak.profile.search.client_index.v1")]
     ClientIndex,
+    #[serde(rename = "ak.profile.search.authorized_plaintext.v1")]
+    AuthorizedPlaintext,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -55,7 +57,7 @@ impl SearchPolicy {
 pub struct EncryptedShardRef {
     pub shard_key: String,
     pub blob_ref: BlobRef,
-    pub format_id: String,
+    pub format_name: String,
     pub key_base64url: String,
     pub nonce_base64url: String,
 }
@@ -63,17 +65,19 @@ pub struct EncryptedShardRef {
 impl std::fmt::Debug for EncryptedShardRef {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("EncryptedShardRef")
-            .field("format_id", &self.format_id)
+            .field("format_name", &self.format_name)
             .finish_non_exhaustive()
     }
 }
 
 impl EncryptedShardRef {
     pub fn validate(&self) -> Result<()> {
-        if !self.format_id.starts_with(|c: char| c.is_ascii_lowercase())
-            || self.format_id.len() > 64
+        if !self
+            .format_name
+            .starts_with(|c: char| c.is_ascii_lowercase())
+            || self.format_name.len() > 64
             || !self
-                .format_id
+                .format_name
                 .bytes()
                 .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(&c))
             || arkret_canonical::base64url_decode(&self.key_base64url)?.len() != 32
@@ -145,7 +149,7 @@ impl EncryptedIndexManifest {
 #[serde(deny_unknown_fields)]
 pub struct FileTransferRecord {
     pub kind: String,
-    pub transfer_id: String,
+    pub transfer_handle: String,
     pub blob_ref: String,
     #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
     pub blob_size_bytes: u64,
@@ -182,7 +186,7 @@ impl FileTransferRecord {
                 "unsafe file-transfer byte count".into(),
             ));
         }
-        validate_file_transfer_id(&self.transfer_id)?;
+        validate_file_transfer_id(&self.transfer_handle)?;
         validate_blob_ref(&self.blob_ref)?;
         validate_media_type(&self.media_type)?;
         if let Some(filename) = &self.filename {
@@ -228,7 +232,7 @@ impl FileTransferRecord {
         FileTransferAad {
             schema: SchemaId::FILE_TRANSFER_V1.to_owned(),
             purpose: "file_transfer".to_owned(),
-            transfer_id: self.transfer_id.clone(),
+            transfer_handle: self.transfer_handle.clone(),
             origin_device_id: self.origin_device_id.clone(),
             created_at: self.created_at.clone(),
         }

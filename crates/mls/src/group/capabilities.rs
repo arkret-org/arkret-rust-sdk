@@ -260,7 +260,7 @@ pub(in super::super) fn validate_leaf_capability_floor(
 ) -> Result<()> {
     crate::identity::require_leaf_signing_key(leaf.signature_key().as_slice())?;
     let actor = crate::identity::decode_leaf_credential(leaf.credential().serialized_content())?;
-    if actor.as_account_id().is_some() != crate::identity::endpoint_bundle_id(leaf)?.is_some() {
+    if actor.as_account_id().is_some() != crate::identity::endpoint_bundle_ref(leaf)?.is_some() {
         return Err(Error::Protocol(
             "MLS LeafNode endpoint authorization differs from actor role".into(),
         ));

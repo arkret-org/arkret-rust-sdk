@@ -15,7 +15,7 @@ pub struct ShardBinding<'a> {
     pub scope: &'a ScopeRef,
     pub generation: u64,
     pub shard_key: &'a str,
-    pub format_id: &'a str,
+    pub format_name: &'a str,
 }
 
 pub struct SealedShard {
@@ -29,10 +29,12 @@ impl ShardBinding<'_> {
         self.account.validate()?;
         self.scope.validate_chat()?;
         if !(16..=128).contains(&self.shard_key.chars().count())
-            || self.format_id.len() > 64
-            || !self.format_id.starts_with(|c: char| c.is_ascii_lowercase())
+            || self.format_name.len() > 64
             || !self
-                .format_id
+                .format_name
+                .starts_with(|c: char| c.is_ascii_lowercase())
+            || !self
+                .format_name
                 .bytes()
                 .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(&c))
         {
@@ -46,7 +48,7 @@ impl ShardBinding<'_> {
             self.scope,
             self.generation,
             self.shard_key,
-            self.format_id,
+            self.format_name,
         ))?)
     }
 
@@ -125,7 +127,7 @@ mod tests {
             scope: &scope,
             generation: m["index_generation"].as_u64().unwrap(),
             shard_key: row["shard_key"].as_str().unwrap(),
-            format_id: row["format_id"].as_str().unwrap(),
+            format_name: row["format_name"].as_str().unwrap(),
         };
         let blob = serde_json::from_value(row["blob_ref"].clone()).unwrap();
         let bytes = kat["ciphertext_hex"].as_str().unwrap();

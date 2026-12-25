@@ -19,7 +19,7 @@ pub struct CaptureDekBinding {
     pub capture_kind: RecordingCaptureKind,
     pub scope_ref: ScopeRef,
     pub call_id: CallId,
-    pub focus_id: String,
+    pub focus_handle: String,
     pub recording_id: CallRecordingId,
     pub start_event_id: EventId,
     pub start_commit_id: StreamCommitId,
@@ -32,8 +32,8 @@ impl CaptureDekBinding {
     /// Include these exact bytes in the authenticated delivery together with
     /// the sealed value, sender identity and original authorization deadline.
     pub fn associated_data(&self) -> Result<Vec<u8>> {
-        if self.focus_id.trim().is_empty()
-            || self.focus_id.chars().any(char::is_control)
+        if self.focus_handle.trim().is_empty()
+            || self.focus_handle.chars().any(char::is_control)
             || !(1..=9_007_199_254_740_991).contains(&self.policy_revision)
             || self.scope_ref.validate_chat().is_err()
         {
@@ -81,7 +81,7 @@ mod tests {
                 arkret_wire::RealmId::new(format!("ak:realm:{suffix}")).unwrap(),
             ),
             call_id: CallId::new(format!("ak:call:{suffix}")).unwrap(),
-            focus_id: "focus-1".into(),
+            focus_handle: "focus-1".into(),
             recording_id: CallRecordingId::new("segment-1").unwrap(),
             start_event_id: EventId::new(format!("ak:event:{suffix}")).unwrap(),
             start_commit_id: StreamCommitId::new(format!("ak:stream_commit:{suffix}")).unwrap(),
@@ -89,7 +89,7 @@ mod tests {
             mls_epoch: 0,
         };
         // Independent RFC 9180 fixture with fixed test-only ephemeral bytes [6; 32].
-        let sealed = "9bLW5g-Ud-MQwpgtqqbJE2wQihd3xZR-RI-jfWgXRVdss3WIZEmWY3muzCPNy7Djm8t6rCZx_iw_Sw9llfTniXsg6aA5jShcm0yVsQ-Rw-c";
+        let sealed = "9bLW5g-Ud-MQwpgtqqbJE2wQihd3xZR-RI-jfWgXRVdss3WIZEmWY3muzCPNy7Djm8t6rCZx_iw_Sw9llfTniRIjn3EshPPeKI59KFzjtlk";
         assert_eq!(*binding.open(&[5; 32], sealed).unwrap(), [7; 32]);
         let random = binding
             .seal(&hpke::x25519_public_key(&[5; 32]).unwrap(), &[8; 32])
@@ -103,7 +103,7 @@ mod tests {
         other.policy_revision += 1;
         assert!(other.open(&[5; 32], sealed).is_err());
         other = binding.clone();
-        other.focus_id.push('2');
+        other.focus_handle.push('2');
         assert!(other.open(&[5; 32], sealed).is_err());
     }
 }

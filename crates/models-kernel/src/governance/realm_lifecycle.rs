@@ -337,12 +337,40 @@ where
     Ok(refs)
 }
 
+/// Materialized `realm_tombstone` value (`current-state.schema.json#/$defs/realm_tombstone_value`).
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RealmTombstoneValue {
+    pub reason: String,
+    pub successor_realm_id: RealmId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub replacement_event_id: Option<ObjectRef>,
+}
+
 impl RealmTombstonePayload {
-    pub fn new(successor_realm_id: RealmId, reason: impl Into<String>) -> Self {
+    pub fn new(
+        expected_lifecycle_commit_id: Option<arkret_wire::StreamCommitId>,
+        successor_realm_id: RealmId,
+        reason: impl Into<String>,
+    ) -> Self {
         Self {
+            expected_lifecycle_commit_id,
             reason: reason.into(),
             successor_realm_id,
             replacement_event_id: None,
+        }
+    }
+
+    pub fn to_current_value(&self) -> RealmTombstoneValue {
+        RealmTombstoneValue {
+            reason: self.reason.clone(),
+            successor_realm_id: self.successor_realm_id.clone(),
+            replacement_event_id: self.replacement_event_id.clone(),
         }
     }
 
@@ -352,10 +380,14 @@ impl RealmTombstonePayload {
     }
 }
 
-impl ObjectLifecyclePayload {
-    pub fn new(target_ref: impl Into<ObjectRef>) -> Self {
+impl StrandStateTransitionPayload {
+    pub fn new(
+        strand_id: arkret_wire::StrandId,
+        expected_commit_id: arkret_wire::StreamCommitId,
+    ) -> Self {
         Self {
-            target_ref: target_ref.into(),
+            strand_id,
+            expected_commit_id,
             reason: None,
         }
     }
@@ -367,22 +399,24 @@ impl ObjectLifecyclePayload {
 
     pub fn to_value(&self) -> Result<Value> {
         serde_json::to_value(self).map_err(|err| {
-            WireError::Protocol(format!("object lifecycle payload serialize: {err}"))
+            WireError::Protocol(format!("strand state transition payload serialize: {err}"))
         })
     }
 }
 
 #[cfg(test)]
-mod object_lifecycle_tests {
+mod strand_state_transition_tests {
     use serde_json::json;
 
-    use super::ObjectLifecyclePayload;
+    use super::StrandStateTransitionPayload;
 
     #[test]
-    fn lifecycle_state_is_derived_from_event_kind() {
-        let target_ref = "ak:strand:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-        let payload: ObjectLifecyclePayload = serde_json::from_value(json!({
-            "target_ref": target_ref,
+    fn strand_state_transition_requires_strand_id_and_expected_commit_id() {
+        let strand_id = "ak:strand:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB";
+        let expected_commit_id = "ak:stream_commit:AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC";
+        let payload: StrandStateTransitionPayload = serde_json::from_value(json!({
+            "strand_id": strand_id,
+            "expected_commit_id": expected_commit_id,
             "reason": "archived by owner"
         }))
         .unwrap();
@@ -390,14 +424,22 @@ mod object_lifecycle_tests {
         assert_eq!(
             payload.to_value().unwrap(),
             json!({
-                "target_ref": target_ref,
+                "strand_id": strand_id,
+                "expected_commit_id": expected_commit_id,
                 "reason": "archived by owner"
             })
         );
         assert!(
-            serde_json::from_value::<ObjectLifecyclePayload>(json!({
-                "target_ref": target_ref,
-                "target_state": "active"
+            serde_json::from_value::<StrandStateTransitionPayload>(json!({
+                "strand_id": strand_id,
+                "reason": "archived by owner"
+            }))
+            .is_err()
+        );
+        assert!(
+            serde_json::from_value::<StrandStateTransitionPayload>(json!({
+                "target_ref": strand_id,
+                "expected_commit_id": expected_commit_id
             }))
             .is_err()
         );

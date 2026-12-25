@@ -250,7 +250,7 @@ pub struct RequestAcceptanceReceiptCore {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub initial_contact_round_id: Option<Hash>,
+    pub initial_contact_round_digest: Option<Hash>,
     pub revision: u64,
     #[serde(
         default,
@@ -370,7 +370,7 @@ impl RequestAcceptanceReceipt {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactNextPrepareInput {
-    pub contact_round_id: Hash,
+    pub contact_round_digest: Hash,
     /// Next holder operation revision in the direction lifetime.
     pub revision: u64,
     /// Current accepted lineage head, used as the next Event predecessor.
@@ -401,13 +401,13 @@ pub struct ContactCurrentProof {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub initial_contact_round_id: Option<Hash>,
+    pub initial_contact_round_digest: Option<Hash>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub contact_round_id: Option<Hash>,
+    pub contact_round_digest: Option<Hash>,
     pub issuer_id: DidCoreId,
     #[serde(rename = "head_event_id")]
     pub head_event_ref: EventId,
@@ -437,13 +437,13 @@ struct UnsignedContactCurrentProof {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    initial_contact_round_id: Option<Hash>,
+    initial_contact_round_digest: Option<Hash>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    contact_round_id: Option<Hash>,
+    contact_round_digest: Option<Hash>,
     issuer_id: DidCoreId,
     #[serde(rename = "head_event_id")]
     head_event_ref: EventId,
@@ -467,8 +467,8 @@ impl ContactCurrentProof {
         trust_domain_id: arkret_wire::TrustDomainId,
         holder: ContactPeer,
         peer: ContactPeer,
-        initial_contact_round_id: Option<Hash>,
-        contact_round_id: Option<Hash>,
+        initial_contact_round_digest: Option<Hash>,
+        contact_round_digest: Option<Hash>,
         issuer_id: DidCoreId,
         head_event_ref: EventId,
         revision: u64,
@@ -482,8 +482,8 @@ impl ContactCurrentProof {
             trust_domain_id,
             holder,
             peer,
-            initial_contact_round_id,
-            contact_round_id,
+            initial_contact_round_digest,
+            contact_round_digest,
             issuer_id,
             head_event_ref,
             revision,
@@ -501,8 +501,8 @@ impl ContactCurrentProof {
             trust_domain_id: unsigned.trust_domain_id,
             holder: unsigned.holder,
             peer: unsigned.peer,
-            initial_contact_round_id: unsigned.initial_contact_round_id,
-            contact_round_id: unsigned.contact_round_id,
+            initial_contact_round_digest: unsigned.initial_contact_round_digest,
+            contact_round_digest: unsigned.contact_round_digest,
             issuer_id: unsigned.issuer_id,
             head_event_ref: unsigned.head_event_ref,
             revision: unsigned.revision,
@@ -520,8 +520,8 @@ impl ContactCurrentProof {
                 trust_domain_id: self.trust_domain_id.clone(),
                 holder: self.holder.clone(),
                 peer: self.peer.clone(),
-                initial_contact_round_id: self.initial_contact_round_id.clone(),
-                contact_round_id: self.contact_round_id.clone(),
+                initial_contact_round_digest: self.initial_contact_round_digest.clone(),
+                contact_round_digest: self.contact_round_digest.clone(),
                 issuer_id: self.issuer_id.clone(),
                 head_event_ref: self.head_event_ref.clone(),
                 revision: self.revision,
@@ -626,7 +626,7 @@ pub struct NormalResponseAcceptanceReceipt {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub initial_contact_round_id: Option<Hash>,
+    pub initial_contact_round_digest: Option<Hash>,
     pub revision: u64,
     #[serde(
         default,
@@ -635,7 +635,7 @@ pub struct NormalResponseAcceptanceReceipt {
     )]
     #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: Option<EventId>,
-    pub contact_round_id: Hash,
+    pub contact_round_digest: Hash,
     pub request_receipt: RequestAcceptanceReceipt,
     #[serde(rename = "response_event_id")]
     pub response_event_ref: EventId,
@@ -655,7 +655,7 @@ struct UnsignedNormalResponseAcceptanceReceipt {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    initial_contact_round_id: Option<Hash>,
+    initial_contact_round_digest: Option<Hash>,
     revision: u64,
     #[serde(
         default,
@@ -664,7 +664,7 @@ struct UnsignedNormalResponseAcceptanceReceipt {
     )]
     #[serde(rename = "predecessor_event_id")]
     predecessor_event_ref: Option<EventId>,
-    contact_round_id: Hash,
+    contact_round_digest: Hash,
     request_receipt: RequestAcceptanceReceipt,
     #[serde(rename = "response_event_id")]
     response_event_ref: EventId,
@@ -678,10 +678,10 @@ impl NormalResponseAcceptanceReceipt {
     #[allow(clippy::too_many_arguments)]
     pub fn sign_with(
         trust_domain_id: arkret_wire::TrustDomainId,
-        initial_contact_round_id: Option<Hash>,
+        initial_contact_round_digest: Option<Hash>,
         revision: u64,
         predecessor_event_ref: Option<EventId>,
-        contact_round_id: Hash,
+        contact_round_digest: Hash,
         request_receipt: RequestAcceptanceReceipt,
         response_event_ref: EventId,
         producer_signer: ContactProducerSigner,
@@ -691,10 +691,10 @@ impl NormalResponseAcceptanceReceipt {
     ) -> arkret_wire::Result<Self> {
         let unsigned = UnsignedNormalResponseAcceptanceReceipt {
             trust_domain_id,
-            initial_contact_round_id,
+            initial_contact_round_digest,
             revision,
             predecessor_event_ref,
-            contact_round_id,
+            contact_round_digest,
             request_receipt,
             response_event_ref,
             producer_signer,
@@ -708,10 +708,10 @@ impl NormalResponseAcceptanceReceipt {
         validate_contact_signature(&signature)?;
         Ok(Self {
             trust_domain_id: unsigned.trust_domain_id,
-            initial_contact_round_id: unsigned.initial_contact_round_id,
+            initial_contact_round_digest: unsigned.initial_contact_round_digest,
             revision: unsigned.revision,
             predecessor_event_ref: unsigned.predecessor_event_ref,
-            contact_round_id: unsigned.contact_round_id,
+            contact_round_digest: unsigned.contact_round_digest,
             request_receipt: unsigned.request_receipt,
             response_event_ref: unsigned.response_event_ref,
             producer_signer: unsigned.producer_signer,
@@ -725,10 +725,10 @@ impl NormalResponseAcceptanceReceipt {
             "ak.contact.normal_response_acceptance_receipt.v1",
             &UnsignedNormalResponseAcceptanceReceipt {
                 trust_domain_id: self.trust_domain_id.clone(),
-                initial_contact_round_id: self.initial_contact_round_id.clone(),
+                initial_contact_round_digest: self.initial_contact_round_digest.clone(),
                 revision: self.revision,
                 predecessor_event_ref: self.predecessor_event_ref.clone(),
-                contact_round_id: self.contact_round_id.clone(),
+                contact_round_digest: self.contact_round_digest.clone(),
                 request_receipt: self.request_receipt.clone(),
                 response_event_ref: self.response_event_ref.clone(),
                 producer_signer: self.producer_signer.clone(),

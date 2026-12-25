@@ -41,7 +41,7 @@ impl PublicationAuthorityContext {
             scope_ref: scope_ref.clone(),
             authority_set_policy: AuthoritySetPolicy {
                 schema: SchemaId::AUTHORITY_SET_POLICY_V1.to_owned(),
-                authority_set_id: AuthoritySetId::RECOVERY_IDENTITY_REANCHOR_V1.to_owned(),
+                authority_set: AuthoritySetId::RECOVERY_IDENTITY_REANCHOR_V1.to_owned(),
                 policy_kind: AuthoritySetPolicyKind::PrincipalControl,
                 scope_ref,
                 source_commit_id: basis.clone(),
@@ -58,27 +58,27 @@ impl PublicationAuthorityContext {
         let policy = &self.authority_set_policy;
         if &self.authority_commit_id != basis
             || &policy.source_commit_id != basis
-            || policy.authority_set_id != AuthoritySetId::RECOVERY_IDENTITY_REANCHOR_V1
+            || policy.authority_set != AuthoritySetId::RECOVERY_IDENTITY_REANCHOR_V1
             || policy.policy_kind != AuthoritySetPolicyKind::PrincipalControl
             || !matches!(self.scope_ref, ScopeRef::Realm { .. })
             || self.scope_ref != policy.scope_ref
             || policy
                 .authorization_rules
                 .windows(2)
-                .any(|p| p[0].rule_id >= p[1].rule_id)
+                .any(|p| p[0].rule_key >= p[1].rule_key)
             || policy.authorization_rules.iter().any(|rule| {
                 rule.allowed_actions != self.allowed_actions
                     || !matches!(
-                        rule.rule_id.as_str(),
+                        rule.rule_key.as_str(),
                         "did_root"
                             | "trusted_recovery_service"
                             | "device_quorum"
                             | "recovery_unlock"
                     )
-                    || (rule.rule_id == "device_quorum"
+                    || (rule.rule_key == "device_quorum"
                         && (rule.issuer_role != AuthoritySetIssuerRole::AcceptedDevice
                             || rule.min_signature_count < 2))
-                    || (rule.rule_id != "device_quorum"
+                    || (rule.rule_key != "device_quorum"
                         && (rule.issuer_role != AuthoritySetIssuerRole::IdentityRecovery
                             || rule.min_signature_count != 1))
                     || rule.issuers.windows(2).any(|p| {
@@ -146,7 +146,7 @@ fn authorization_rules(
             continue;
         }
         rules.push(AuthoritySetAuthorizationRule {
-            rule_id: method.kind_str().to_owned(),
+            rule_key: method.kind_str().to_owned(),
             issuer_role: role,
             allowed_actions: vec![arkret_wire::event_kind_str::DEVICE_REANCHOR.to_owned()],
             issuers: methods
@@ -158,6 +158,6 @@ fn authorization_rules(
             min_signature_count,
         });
     }
-    rules.sort_by(|a, b| a.rule_id.as_bytes().cmp(b.rule_id.as_bytes()));
+    rules.sort_by(|a, b| a.rule_key.as_bytes().cmp(b.rule_key.as_bytes()));
     rules
 }

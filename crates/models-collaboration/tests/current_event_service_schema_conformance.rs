@@ -66,12 +66,12 @@ fn delivery_status_response_matches_the_published_closed_fragment() {
         json!({
             "targets": [
                 {
-                    "target_id": "A_frozen_target_0001",
+                    "delivery_target_key": "A_frozen_target_0001",
                     "status": "delivered",
                     "service_id": "ak:did_core:web:station.example"
                 },
                 {
-                    "target_id": "B_frozen_target_0002",
+                    "delivery_target_key": "B_frozen_target_0002",
                     "status": "pending_delivery"
                 }
             ]

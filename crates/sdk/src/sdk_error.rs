@@ -156,12 +156,7 @@ impl Error {
 
     #[must_use]
     pub fn is_invalid_cursor(&self) -> bool {
-        matches!(
-            self.error_code(),
-            Some(
-                ErrorCode::StreamResyncRequired
-            )
-        )
+        matches!(self.error_code(), Some(ErrorCode::StreamResyncRequired))
     }
 }
 

@@ -66,8 +66,9 @@ pub enum PollReplyMessageRef {
     Event(EventId),
 }
 
-/// Known reply-context fields remain typed; the schema permits extension fields.
+/// Closed reply-context counterpart (`content-block-poll.schema.json#/$defs/reply_context`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PollReplyContext {
     #[serde(
         default,
@@ -87,22 +88,10 @@ pub struct PollReplyContext {
         skip_serializing_if = "Option::is_none"
     )]
     pub excerpt: Option<String>,
-    #[serde(flatten)]
-    pub extensions: BTreeMap<String, Value>,
 }
 
 impl PollReplyContext {
     fn validate(&self) -> ContentBlockValidationResult<()> {
-        if self.extensions.keys().any(|key| {
-            matches!(
-                key.as_str(),
-                "type" | "message_ref" | "sender_actor_id" | "excerpt"
-            )
-        }) {
-            return Err(ContentBlockValidationError::new(
-                "invalid Poll reply-context extension",
-            ));
-        }
         Ok(())
     }
 }
@@ -144,9 +133,9 @@ impl PollBlock {
         }
         let mut ids = std::collections::BTreeSet::new();
         for answer in &self.poll.answers {
-            if !valid_answer_id(&answer.id) || !ids.insert(&answer.id) {
+            if !valid_answer_id(&answer.option_key) || !ids.insert(&answer.option_key) {
                 return Err(ContentBlockValidationError::new(
-                    "invalid or duplicate Poll answer id",
+                    "invalid or duplicate Poll answer option_key",
                 ));
             }
             validate_nested_content_block(

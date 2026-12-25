@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 
 #[cfg(test)]
 use arkret_canonical::base64url::base64url_encode;
-use arkret_canonical::canonical::{ContentHasher, DigestSuite, canonical_json_bytes, digest_suite};
+use arkret_canonical::canonical::{ContentHasher, DigestSuite, canonical_json_bytes};
 use arkret_models_crypto::{
     AttachmentContentKeyContext, AttachmentContentKeySalt, ContentEndpoint, EncryptedAttachment,
     EncryptedAttachmentGroupStateRef, EncryptedAttachmentKeyRef,
@@ -308,8 +308,9 @@ impl StreamEncryptor {
                 "plaintext stream is incomplete",
             ));
         }
+        let (suite, digest) = self.hasher.finish_bytes();
         typed_envelope(AttachmentEnvelopeFields {
-            blob_ref: format!("ak:blob:{}", self.hasher.finish()),
+            blob_ref: arkret_wire::BlobRef::from_digest(suite, digest).into_string(),
             encrypted: true,
             scheme: SCHEME_STREAM.into(),
             encryption_algorithm: ALG_STREAM_XCHACHA.into(),
@@ -473,7 +474,7 @@ struct StreamContext {
     size_bytes: u64,
     segment_bytes: u32,
     segment_count: u32,
-    expected_digest: String,
+    expected_digest: [u8; 32],
 }
 
 impl StreamContext {
@@ -521,11 +522,9 @@ impl StreamContext {
         }
         let epoch = state.epoch;
 
-        let expected_digest = env
-            .blob_ref
-            .strip_prefix("ak:blob:")
-            .ok_or_else(|| protocol("schema_violation", "blob_ref is not content-addressed"))?
-            .to_owned();
+        let parsed_blob_ref = arkret_wire::BlobRef::new(&env.blob_ref)
+            .map_err(|_| protocol("schema_violation", "blob_ref is not content-addressed"))?;
+        let (_, expected_digest) = parsed_blob_ref.suite_and_digest();
 
         Ok(Self {
             cipher: cipher_from_key(content_key)?,
@@ -581,18 +580,15 @@ impl StreamDecryptor {
         resolver: &impl AttachmentGroupStateEpochResolver,
     ) -> Result<Self> {
         let env = envelope_fields(env)?;
-        let suite = env
-            .blob_ref
-            .strip_prefix("ak:blob:")
-            .and_then(|value| value.split_once(':'))
-            .ok_or_else(|| protocol("schema_violation", "missing content digest suite"))?
-            .0;
+        let parsed_blob_ref = arkret_wire::BlobRef::new(&env.blob_ref)
+            .map_err(|_| protocol("schema_violation", "missing content digest suite"))?;
+        let suite = parsed_blob_ref.digest_suite_code().digest_suite();
         Ok(Self {
             ctx: StreamContext::new(&env, content_key, resolver)?,
             next_index: 0,
             seen_last: false,
             failure: None,
-            hasher: ContentHasher::new(digest_suite(suite)?),
+            hasher: ContentHasher::new(suite),
         })
     }
 
@@ -740,14 +736,11 @@ impl StreamDecryptor {
             ));
         }
         // §3.3.6 (7): recompute the concatenated ciphertext digest.
-        let actual = self.hasher.finish();
+        let (_, actual) = self.hasher.finish_bytes();
         if actual != self.ctx.expected_digest {
             return Err(protocol(
                 "digest_mismatch",
-                &format!(
-                    "recomputed {actual} != envelope {}",
-                    self.ctx.expected_digest
-                ),
+                "recomputed ciphertext digest differs from envelope blob_ref",
             ));
         }
         Ok(())

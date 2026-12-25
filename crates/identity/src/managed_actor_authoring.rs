@@ -15,7 +15,11 @@ pub fn author_realm_actor_create<S: EventSigner + ?Sized>(
     service_signer: &S,
 ) -> crate::Result<Event> {
     crate::verify_realm_actor_creation_identity(&candidate, created_at, created_at)?;
-    let realm_id = candidate.creation_scope.realm_id().ok_or_else(|| crate::IdentityError::Protocol("missing Realm".into()))?.clone();
+    let realm_id = candidate
+        .creation_scope
+        .realm_id()
+        .ok_or_else(|| crate::IdentityError::Protocol("missing Realm".into()))?
+        .clone();
     let intent = TypedEventDraft::<event_spec::RealmActorCreate>::new(
         ScopeRef::RealmControl { realm_id },
         ActorId::service(candidate.service_id.clone()),

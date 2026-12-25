@@ -78,7 +78,7 @@ impl VerifiedContactDirection {
     pub fn peer(&self) -> &ContactPeer {
         &self.peer
     }
-    pub fn contact_round_id(&self) -> &Hash {
+    pub fn contact_round_digest(&self) -> &Hash {
         &self.round
     }
     pub fn head_event_id(&self) -> &EventId {
@@ -163,7 +163,7 @@ impl VerifiedContactTerminalFence {
     pub fn event_id(&self) -> &EventId {
         &self.event_id
     }
-    pub fn contact_round_id(&self) -> &Hash {
+    pub fn contact_round_digest(&self) -> &Hash {
         &self.round
     }
 }
@@ -372,7 +372,7 @@ fn verify_current_identity(
     proof.validate_shape().map_err(invalid)?;
     if proof.holder != *holder
         || proof.peer != *peer
-        || proof.contact_round_id.as_ref() != round
+        || proof.contact_round_digest.as_ref() != round
         || !arkret_wire::ProtocolTimeToleranceScenario::ContactCurrent
             .accepts_at(proof.issued_at, observed_at)
         || !arkret_wire::ProtocolTimeToleranceScenario::ContactCurrent
@@ -415,7 +415,7 @@ pub fn authenticate_contact_event_carrier(
         let request: ContactRequestedPayload = payload(operation.event())?;
         let digest = Hash::new(
             arkret_canonical::domain_prefixed_canonical_sha256(
-                "ak.contact.introduction-evidence.v1",
+                "ak.contact.introduction_evidence.v1",
                 introduction_evidence,
             )
             .map_err(invalid)?,
@@ -460,7 +460,7 @@ pub fn authenticate_contact_event_carrier(
             proof,
             operation.holder(),
             operation.peer(),
-            proof.contact_round_id.as_ref(),
+            proof.contact_round_digest.as_ref(),
             observed_at,
             resolver,
         )?;
@@ -480,7 +480,7 @@ pub fn authenticate_contact_event_carrier(
             lineage,
         } => Some(VerifiedContactTerminalFence {
             round: lineage
-                .contact_round_id
+                .contact_round_digest
                 .clone()
                 .ok_or_else(|| invalid("tombstone round missing"))?,
             holder: operation.holder().clone(),

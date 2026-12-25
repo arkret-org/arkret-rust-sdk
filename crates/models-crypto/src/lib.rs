@@ -22,6 +22,7 @@ pub mod high_risk_authority_proof;
 mod generated {
     pub mod high_risk_authority_proof;
 }
+pub mod account_content_backup;
 pub mod http_bodies;
 pub mod key_backup;
 pub mod key_backup_operations;
@@ -32,12 +33,12 @@ pub mod mls_payloads;
 pub mod mls_records;
 pub mod mls_store_ports;
 pub mod protected_payload;
-pub mod account_content_backup;
 pub mod realm_owner_transfer;
 pub mod recovery_policy;
 pub mod recovery_session;
 pub mod security_transaction;
 
+pub use account_content_backup::*;
 pub use account_data::*;
 pub use artifacts_keys::*;
 pub use authority_set_policy::*;
@@ -56,7 +57,6 @@ pub use mls_payloads::*;
 pub use mls_records::*;
 pub use mls_store_ports::*;
 pub use protected_payload::*;
-pub use account_content_backup::*;
 pub use realm_owner_transfer::*;
 pub use recovery_policy::*;
 pub use recovery_session::*;

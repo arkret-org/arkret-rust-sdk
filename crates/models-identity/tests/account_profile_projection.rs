@@ -1,6 +1,4 @@
-use arkret_models_identity::{
-    AccountMaterializedProfile, ActorProfile, ActorProfileDefinition,
-};
+use arkret_models_identity::{AccountMaterializedProfile, ActorProfile, ActorProfileDefinition};
 use arkret_schema_conformance::default_spec_artifacts_dir;
 use serde_json::{Value, json};
 

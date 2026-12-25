@@ -34,12 +34,14 @@ impl ExactModerationTargetRef {
             Regex::new(concat!(
                 r"^((?:ak:realm:[A-Za-z0-9_-]{44}|",
                 r"ak:(space|actor_profile|strand|message|relation|event|grant|invite|realm_invite_link|call|report):[A-Za-z0-9_-]{44}|",
-                r"ak:(policy|blob):[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})|",
-                r"ak:blob:(sha256|blake3):[0-9a-f]{64}|did:[^\s]+|(sha256|blake3):[0-9a-f]{64})$"
+                r"ak:policy:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})|",
+                r"ak:blob:[A-Za-z0-9_-]{44}|did:[^\s]+|(sha256|blake3):[0-9a-f]{64})$"
             ))
             .expect("formal object_ref regex is valid")
         });
-        if !pattern.is_match(&value) {
+        if !pattern.is_match(&value)
+            || (value.starts_with("ak:blob:") && arkret_wire::BlobRef::new(&value).is_err())
+        {
             return Err(WireError::Protocol(
                 "exact-current moderation target_ref is not a formal object_ref".to_owned(),
             ));

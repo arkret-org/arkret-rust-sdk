@@ -48,7 +48,7 @@ fn founding_device_descriptor() -> FoundingDeviceDescriptor {
         .unwrap(),
         device_key_algorithm: FoundingDeviceKeyAlgorithm::Ed25519,
         device_key_purpose: FoundingDeviceKeyPurpose::EventSigningAndMlsIdentity,
-        hpke_key: NonEmptyString::new("z6LSDeviceHpkeKey").unwrap(),
+        hpke_key: NonEmptyString::new("z6LSqJx82hap7xzqc4dRzHR7HFy2WCH8Nh7MtyLHwxcxwcTm").unwrap(),
         hpke_key_algorithm: FoundingDeviceHpkeKeyAlgorithm::X25519,
         algorithms: vec![NonEmptyString::new("ak.hpke_x25519_aead_chacha20poly1305.v1").unwrap()],
         founding_authorize_payload_digest: Hash::new(format!("sha256:{}", "b".repeat(64))).unwrap(),

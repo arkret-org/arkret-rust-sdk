@@ -62,7 +62,7 @@ impl fmt::Display for NotificationIdentity {
 /// This is the identity recomputation every recipient owes an account-subscribe
 /// ordinary notification row: the preimage is the registered
 /// `notification.schema.json#/$defs/projection_preimage`, the domain separator
-/// is `ak.notification-projection.v1` followed by LF, the body is RFC 8785 JCS,
+/// is `ak.notification_projection.identity.v1` followed by LF, the body is RFC 8785 JCS,
 /// and the token is the SHA-256 suite byte `0x01` followed by the complete
 /// 32-byte digest, base64url without padding.
 pub fn derive_notification_projection_id(
@@ -85,7 +85,7 @@ pub fn derive_notification_projection_id(
         source_event_id,
         notification_kind,
     };
-    let mut bytes = b"ak.notification-projection.v1\n".to_vec();
+    let mut bytes = b"ak.notification_projection.identity.v1\n".to_vec();
     bytes.extend_from_slice(&canonical::canonical_json_bytes(&preimage)?);
     Ok(NotificationProjectionId::from_projection_digest(
         canonical::sha256_bytes(bytes),

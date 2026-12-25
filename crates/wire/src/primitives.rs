@@ -115,11 +115,16 @@ impl RealmActorId {
     }
 
     pub fn from_creation(realm_id: RealmId, event_id: &EventId) -> Self {
-        Self(RealmActorComponents { realm_id, bot_id: BotId::from_event_id(event_id) })
+        Self(RealmActorComponents {
+            realm_id,
+            bot_id: BotId::from_event_id(event_id),
+        })
     }
 
     pub fn validate(&self) -> Result<()> {
-        BotId::new(self.bot_id.as_str()).map(|_| ()).map_err(Into::into)
+        BotId::new(self.bot_id.as_str())
+            .map(|_| ())
+            .map_err(Into::into)
     }
 
     pub fn canonical_bytes(&self) -> Result<Vec<u8>> {
@@ -236,8 +241,9 @@ impl ActorId {
     }
 
     pub fn require_signing_principal_id(&self) -> Result<&DidCoreId> {
-        self.signing_principal_id()
-            .ok_or_else(|| WireError::Protocol("actor has no independent signing principal".to_owned()))
+        self.signing_principal_id().ok_or_else(|| {
+            WireError::Protocol("actor has no independent signing principal".to_owned())
+        })
     }
 
     /// A fixed identity route, if the identity carries one. Realm actors must

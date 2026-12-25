@@ -251,7 +251,7 @@
     "calendar-event.schema.json#/$defs/occurrence_override/properties/status": "crate::objects::productivity::CalendarOccurrenceOverrideStatus",
     "event-payload.schema.json#/$defs/reaction_remove_payload": "crate::events_payloads::reaction::ReactionRemovePayload",
     "event-payload.schema.json#/$defs/call_state_payload/properties/moderation_delta/oneOf/2/properties/media": "crate::events_payloads::call::CallModeratedTrackMedia",
-    "common-ids.schema.json#/$defs/endpoint_id": "arkret_wire::EndpointId",
+    "common-ids.schema.json#/$defs/endpoint": "arkret_wire::EndpointId",
     "event-payload.schema.json#/$defs/chat_scope_ref": "arkret_wire::ScopeRef",
     "content-encryption.schema.json#/$defs/scope_cleanup/oneOf/1": "crate::content_history::ContentRetiredScopeCleanup",
     "content-encryption.schema.json#/$defs/recovery_chat_commit_ref": "arkret_wire::CommittedEventRef",
@@ -427,8 +427,8 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "freshness_profile_id": {
-                "name": "freshness_profile_id",
+              "freshness_profile": {
+                "name": "freshness_profile",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -918,7 +918,7 @@
               },
               "expected_commit_id": {
                 "name": "expected_commit_id",
-                "type": "Option<Option<arkret_wire::StreamCommitId>>",
+                "type": "arkret_wire::StreamCommitId",
                 "attributes": [],
                 "visibility": "pub"
               }
@@ -943,8 +943,8 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "approval_id": {
-                "name": "approval_id",
+              "approval_handle": {
+                "name": "approval_handle",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -952,7 +952,7 @@
               "request_id": {
                 "name": "request_id",
                 "visibility": "pub",
-                "type": "Option<String>",
+                "type": "Option<arkret_wire::RequestId>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
@@ -1012,8 +1012,8 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "rejection_id": {
-                "name": "rejection_id",
+              "rejection_handle": {
+                "name": "rejection_handle",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -1021,7 +1021,7 @@
               "request_id": {
                 "name": "request_id",
                 "visibility": "pub",
-                "type": "String",
+                "type": "arkret_wire::RequestId",
                 "attributes": []
               },
               "agent_id": {
@@ -1064,11 +1064,11 @@
               "request_id": {
                 "name": "request_id",
                 "visibility": "pub",
-                "type": "String",
+                "type": "arkret_wire::RequestId",
                 "attributes": []
               },
-              "draft_id": {
-                "name": "draft_id",
+              "draft_handle": {
+                "name": "draft_handle",
                 "visibility": "pub",
                 "type": "Option<String>",
                 "attributes": [
@@ -1128,6 +1128,12 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
+              "expected_commit_id": {
+                "name": "expected_commit_id",
+                "visibility": "pub",
+                "type": "StreamCommitId",
+                "attributes": []
+              },
               "expected_status": {
                 "name": "expected_status",
                 "visibility": "pub",
@@ -1341,6 +1347,12 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
+              "expected_commit_id": {
+                "name": "expected_commit_id",
+                "visibility": "pub",
+                "type": "StreamCommitId",
+                "attributes": []
+              },
               "status_changed_at": {
                 "name": "status_changed_at",
                 "visibility": "pub",
@@ -1372,6 +1384,12 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
+              "expected_commit_id": {
+                "name": "expected_commit_id",
+                "visibility": "pub",
+                "type": "StreamCommitId",
+                "attributes": []
+              },
               "status_changed_at": {
                 "name": "status_changed_at",
                 "visibility": "pub",
@@ -1563,8 +1581,8 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
-              "operation_id": {
-                "name": "operation_id",
+              "operation": {
+                "name": "operation",
                 "visibility": "pub",
                 "type": "Option<String>",
                 "attributes": [
@@ -1920,8 +1938,8 @@
                 "type": "TrustDomainId",
                 "attributes": []
               },
-              "initial_contact_round_id": {
-                "name": "initial_contact_round_id",
+              "initial_contact_round_digest": {
+                "name": "initial_contact_round_digest",
                 "visibility": "pub",
                 "type": "Option<Hash>",
                 "attributes": [
@@ -1934,8 +1952,8 @@
                 "type": "ContactPeer",
                 "attributes": []
               },
-              "contact_round_id": {
-                "name": "contact_round_id",
+              "contact_round_digest": {
+                "name": "contact_round_digest",
                 "visibility": "pub",
                 "type": "Hash",
                 "attributes": []
@@ -1998,8 +2016,8 @@
                 "type": "TrustDomainId",
                 "attributes": []
               },
-              "initial_contact_round_id": {
-                "name": "initial_contact_round_id",
+              "initial_contact_round_digest": {
+                "name": "initial_contact_round_digest",
                 "visibility": "pub",
                 "type": "Option<Hash>",
                 "attributes": [
@@ -2072,8 +2090,8 @@
                 "type": "TrustDomainId",
                 "attributes": []
               },
-              "initial_contact_round_id": {
-                "name": "initial_contact_round_id",
+              "initial_contact_round_digest": {
+                "name": "initial_contact_round_digest",
                 "visibility": "pub",
                 "type": "Option<Hash>",
                 "attributes": [
@@ -2144,8 +2162,8 @@
                 "type": "TrustDomainId",
                 "attributes": []
               },
-              "initial_contact_round_id": {
-                "name": "initial_contact_round_id",
+              "initial_contact_round_digest": {
+                "name": "initial_contact_round_digest",
                 "visibility": "pub",
                 "type": "Hash",
                 "attributes": []
@@ -2156,8 +2174,8 @@
                 "type": "ContactPeer",
                 "attributes": []
               },
-              "contact_round_id": {
-                "name": "contact_round_id",
+              "contact_round_digest": {
+                "name": "contact_round_digest",
                 "visibility": "pub",
                 "type": "Hash",
                 "attributes": []
@@ -2265,6 +2283,12 @@
                 "type": "MessageId",
                 "attributes": []
               },
+              "expected_commit_id": {
+                "name": "expected_commit_id",
+                "visibility": "pub",
+                "type": "StreamCommitId",
+                "attributes": []
+              },
               "creation_context": {
                 "name": "creation_context",
                 "visibility": "pub",
@@ -2339,8 +2363,8 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "id": {
-                "name": "id",
+              "option_key": {
+                "name": "option_key",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -2764,15 +2788,15 @@
               "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_organization_payload`.",
               "///",
               "/// Organization-side endorsement or revocation for a Realm relationship. The",
-              "/// reducer cell subject is `(organization_id, relationship)` — `statement_id`",
+              "/// reducer cell subject is `(organization_id, relationship)` — `statement_handle`",
               "/// is audit identity, not the cell subject. Field order mirrors the spec schema",
               "/// `properties` ordering.",
               "#[derive(Clone, Debug, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "statement_id": {
-                "name": "statement_id",
+              "statement_handle": {
+                "name": "statement_handle",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -2827,16 +2851,16 @@
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
                 ]
               },
-              "supersedes_statement_id": {
-                "name": "supersedes_statement_id",
+              "supersedes_statement_handle": {
+                "name": "supersedes_statement_handle",
                 "visibility": "pub",
                 "type": "Option<String>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
-              "revokes_statement_id": {
-                "name": "revokes_statement_id",
+              "revokes_statement_handle": {
+                "name": "revokes_statement_handle",
                 "visibility": "pub",
                 "type": "Option<String>",
                 "attributes": [
@@ -4126,8 +4150,8 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "rule_id": {
-                "name": "rule_id",
+              "rule_key": {
+                "name": "rule_key",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -4541,14 +4565,20 @@
               "/// Strong type for `ak.realm.tombstone` payloads",
               "/// (`event-payload.schema.json#/$defs/realm_tombstone_payload`).",
               "///",
-              "/// Terminal lifecycle event pointing at a successor Realm. `reason` and",
-              "/// `successor_realm_id` are both required by spec; `ak.realm.lifecycle.set`",
+              "/// Terminal lifecycle event pointing at a successor Realm. `expected_lifecycle_commit_id`,",
+              "/// `reason` and `successor_realm_id` are required by spec; `ak.realm.lifecycle.set`",
               "/// archives a Realm without a successor. `additionalProperties:false`.",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
+              "expected_lifecycle_commit_id": {
+                "name": "expected_lifecycle_commit_id",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::StreamCommitId>",
+                "attributes": []
+              },
               "reason": {
                 "name": "reason",
                 "visibility": "pub",
@@ -4573,27 +4603,31 @@
           }
         },
         {
-          "name": "ObjectLifecyclePayload",
-          "schema": "event-payload.schema.json#/$defs/object_lifecycle_payload",
+          "name": "StrandStateTransitionPayload",
+          "schema": "event-payload.schema.json#/$defs/strand_state_transition_payload",
           "rust": {
-            "signature": "pub struct ObjectLifecyclePayload",
+            "signature": "pub struct StrandStateTransitionPayload",
             "attributes": [
-              "/// Strong type for `object_lifecycle_payload`",
-              "/// (`event-payload.schema.json#/$defs/object_lifecycle_payload`).",
+              "/// Strong type for `strand_state_transition_payload`",
+              "/// (`event-payload.schema.json#/$defs/strand_state_transition_payload`).",
               "///",
-              "/// Generic archive / restore / tombstone-style payload for Strand and",
-              "/// Strand lifecycle events (e.g. `ak.strand.archive` / `ak.strand.restore`). The",
-              "/// target object is single-sourced by `target_ref`. Required: `target_ref`.",
-              "/// `additionalProperties:false`.",
+              "/// Closed payload for `ak.strand.archive` and `ak.strand.restore`.",
+              "/// Required: `strand_id`, `expected_commit_id`. `additionalProperties:false`.",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "target_ref": {
-                "name": "target_ref",
+              "strand_id": {
+                "name": "strand_id",
                 "visibility": "pub",
-                "type": "ObjectRef",
+                "type": "arkret_wire::StrandId",
+                "attributes": []
+              },
+              "expected_commit_id": {
+                "name": "expected_commit_id",
+                "visibility": "pub",
+                "type": "arkret_wire::StreamCommitId",
                 "attributes": []
               },
               "reason": {
@@ -5291,10 +5325,10 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "endpoint_bundle_id": {
-                "name": "endpoint_bundle_id",
+              "endpoint_bundle_ref": {
+                "name": "endpoint_bundle_ref",
                 "visibility": "pub",
-                "type": "arkret_wire::EndpointAuthBundleId",
+                "type": "arkret_wire::EndpointBundleRef",
                 "attributes": []
               },
               "device_authorize_event_id": {
@@ -5453,18 +5487,17 @@
                 "type": "VerifiedDeviceProjection",
                 "attributes": []
               },
-              "signer_evidence_id": {
+              "signer_evidence_ref": {
                 "name": "signer_evidence_ref",
                 "visibility": "pub",
                 "type": "Option<arkret_wire::SignerEvidenceRef>",
                 "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]",
-                  "#[serde(rename = \"signer_evidence_id\")]"
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
                 ]
               },
-              "endpoint_bundle_id": {
-                "name": "endpoint_bundle_id",
-                "type": "arkret_wire::EndpointAuthBundleId",
+              "endpoint_bundle_ref": {
+                "name": "endpoint_bundle_ref",
+                "type": "arkret_wire::EndpointBundleRef",
                 "visibility": "pub",
                 "attributes": []
               }
@@ -5502,13 +5535,11 @@
                 "type": "EndpointLivenessAttestation",
                 "attributes": []
               },
-              "signer_evidence_id": {
+              "signer_evidence_ref": {
                 "name": "signer_evidence_ref",
                 "visibility": "pub",
                 "type": "arkret_wire::SignerEvidenceRef",
-                "attributes": [
-                  "#[serde(rename = \"signer_evidence_id\")]"
-                ]
+                "attributes": []
               }
             }
           }
@@ -5845,8 +5876,8 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "instance_id": {
-                "name": "instance_id",
+              "external_instance_id": {
+                "name": "external_instance_id",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -6157,8 +6188,8 @@
                 "type": "String",
                 "attributes": []
               },
-              "instance_id": {
-                "name": "instance_id",
+              "external_instance_id": {
+                "name": "external_instance_id",
                 "visibility": "pub",
                 "type": "Option<String>",
                 "attributes": [
@@ -6208,8 +6239,8 @@
                 "type": "String",
                 "attributes": []
               },
-              "authority_set_id": {
-                "name": "authority_set_id",
+              "authority_set": {
+                "name": "authority_set",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -7835,8 +7866,8 @@
                 "type": "String",
                 "attributes": []
               },
-              "exchange_id": {
-                "name": "exchange_id",
+              "exchange_handle": {
+                "name": "exchange_handle",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -7921,8 +7952,8 @@
                 "type": "AccountId",
                 "attributes": []
               },
-              "exchange_id": {
-                "name": "exchange_id",
+              "exchange_handle": {
+                "name": "exchange_handle",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -8056,8 +8087,8 @@
                 "type": "String",
                 "attributes": []
               },
-              "exchange_id": {
-                "name": "exchange_id",
+              "exchange_handle": {
+                "name": "exchange_handle",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -9140,8 +9171,8 @@
                 "attributes": [],
                 "visibility": "pub"
               },
-              "operation_id": {
-                "name": "operation_id",
+              "operation": {
+                "name": "operation",
                 "type": "String",
                 "attributes": [],
                 "visibility": "pub"
@@ -9722,8 +9753,8 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
-              "confirmed_transcript_hash": {
-                "name": "confirmed_transcript_hash",
+              "confirmed_transcript_digest": {
+                "name": "confirmed_transcript_digest",
                 "visibility": "pub",
                 "type": "Option<Hash>",
                 "attributes": [
@@ -10184,10 +10215,9 @@
               "retention": {
                 "name": "retention",
                 "visibility": "pub",
-                "type": "Option<serde_json::Map<String, serde_json::Value>>",
+                "type": "Option<crate::KeyBackupRetention>",
                 "attributes": [
-                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\"\n    )]",
-                  "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = Option<Object>)))]"
+                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\"\n    )]"
                 ]
               },
               "contents": {
@@ -10940,8 +10970,8 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
-              "action_id": {
-                "name": "action_id",
+              "policy_action_name": {
+                "name": "policy_action_name",
                 "visibility": "pub",
                 "type": "Option<arkret_wire::RealmPolicyActionId>",
                 "attributes": [
@@ -11241,8 +11271,8 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "gate_id": {
-                "name": "gate_id",
+              "gate_key": {
+                "name": "gate_key",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -11616,13 +11646,11 @@
                   "#[serde(with = \"arkret_wire::serde_helpers::canonical_timestamp\")]"
                 ]
               },
-              "endpoint_bundle_id": {
-                "name": "endpoint_bundle_id",
-                "type": "arkret_wire::EndpointAuthBundleId",
+              "endpoint_bundle_ref": {
+                "name": "endpoint_bundle_ref",
+                "type": "arkret_wire::EndpointBundleRef",
                 "visibility": "pub",
-                "attributes": [
-                  "#[serde(rename = \"endpoint_bundle_id\")]"
-                ]
+                "attributes": []
               }
             }
           }
@@ -11929,13 +11957,11 @@
                   "#[serde(rename = \"event_id\")]"
                 ]
               },
-              "endpoint_bundle_id": {
-                "name": "endpoint_bundle_id",
-                "type": "arkret_wire::EndpointAuthBundleId",
+              "endpoint_bundle_ref": {
+                "name": "endpoint_bundle_ref",
+                "type": "arkret_wire::EndpointBundleRef",
                 "visibility": "pub",
-                "attributes": [
-                  "#[serde(rename = \"endpoint_bundle_id\")]"
-                ]
+                "attributes": []
               }
             }
           }
@@ -12924,8 +12950,8 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "registration_id": {
-                "name": "registration_id",
+              "push_registration_handle": {
+                "name": "push_registration_handle",
                 "visibility": "pub",
                 "type": "PushRegistrationId",
                 "attributes": []
@@ -13624,8 +13650,8 @@
                 "type": "String",
                 "attributes": []
               },
-              "focus_id": {
-                "name": "focus_id",
+              "focus_handle": {
+                "name": "focus_handle",
                 "visibility": "pub",
                 "type": "Option<String>",
                 "attributes": [
@@ -15171,7 +15197,7 @@
               "avatar_blob_ref": {
                 "name": "avatar_blob_ref",
                 "visibility": "pub",
-                "type": "Option<arkret_wire::BlobId>",
+                "type": "Option<arkret_wire::BlobRef>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
@@ -15363,8 +15389,8 @@
                 "type": "ContentRootItemKind",
                 "attributes": []
               },
-              "secret_id": {
-                "name": "secret_id",
+              "secret_key": {
+                "name": "secret_key",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -17182,10 +17208,10 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "endpoint_bundle_id": {
-                "name": "endpoint_bundle_id",
+              "endpoint_bundle_ref": {
+                "name": "endpoint_bundle_ref",
                 "visibility": "pub",
-                "type": "EndpointAuthBundleId",
+                "type": "EndpointBundleRef",
                 "attributes": []
               },
               "bundle": {
@@ -17425,9 +17451,8 @@
     {
       "rust_type": "crates/models-collaboration/src/objects/interop.rs::ProviderDirectoryMimi",
       "schema": "mimi-interop.schema.json#/$defs/provider_directory/properties/mimi",
-      "comparison": "rust_fields_subset",
-      "reason": "ProviderDirectoryMimi is an open schema object (additionalProperties is allowed or omitted); the SDK projects documented core fields and retains the existing extension/opaque data semantics. Treating its named properties as a closed object would narrow the protocol.",
-      "category": "artifact_expression"
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs.",
+      "category": "domain_semantics"
     },
     {
       "rust_type": "crates/models-discovery/src/service_description.rs::ServiceDescribe",
@@ -17467,9 +17492,8 @@
     {
       "rust_type": "crates/models-discovery/src/service_description/profiles.rs::VerifiedProfileEntry",
       "schema": "service-describe.schema.json#/properties/verified_profiles/items",
-      "comparison": "rust_fields_subset",
-      "reason": "VerifiedProfileEntry is an open schema object (additionalProperties is allowed or omitted); the SDK projects documented core fields and retains the existing extension/opaque data semantics. Treating its named properties as a closed object would narrow the protocol.",
-      "category": "artifact_expression"
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs.",
+      "category": "domain_semantics"
     },
     {
       "rust_type": "crates/models-discovery/src/service_description/profiles.rs::PlaintextVisibility",
@@ -17597,8 +17621,8 @@
     {
       "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::ConditionSubjectSelector",
       "schema": "capability-grant.schema.json#/properties/subject/oneOf/1",
-      "category": "artifact_expression",
-      "reason": "ConditionSubjectSelector is an open schema object (additionalProperties is allowed or omitted); the SDK projects documented core fields and retains the existing extension/opaque data semantics. Treating its named properties as a closed object would narrow the protocol."
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
       "rust_type": "crates/models-collaboration/src/signal_delivery.rs::SignalAgentProductAuthority",
@@ -18292,6 +18316,18 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::HistoricalPredecessorRef",
+      "schema": "realm-genesis.schema.json#/$defs/historical_predecessor_ref",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/wire/src/applet_revoke_mode.rs::AppletFenceRef",
+      "schema": "applet-install-operations.schema.json#/$defs/applet_fence_ref",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
       "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGenesis",
       "schema": "realm-genesis.schema.json",
       "category": "domain_semantics",
@@ -18300,6 +18336,36 @@
     {
       "rust_type": "crates/models-kernel/src/events_payloads/realm/profile.rs::RealmProfile",
       "schema": "realm-profile.schema.json",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm/profile.rs::RealmProfilePayload",
+      "schema": "event-payload.schema.json#/$defs/realm_profile_payload",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::RealmTombstoneValue",
+      "schema": "current-state.schema.json#/$defs/realm_tombstone_value",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/plaintext_visibility.rs::PlaintextVisibleService",
+      "schema": "event-payload.schema.json#/$defs/realm_settings/properties/plaintext_visible_services/items",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/poll.rs::PollReplyContext",
+      "schema": "content-block-poll.schema.json#/$defs/reply_context",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/strand.rs::StrandTracksUpdatePayload",
+      "schema": "event-payload.schema.json#/$defs/strand_tracks_update_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -18651,12 +18717,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/blob.rs::Blob",
-      "schema": "blob.schema.json",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/blob.rs::BlobUploadResponseBody",
       "schema": "blob-operations.schema.json#/$defs/blob_upload_response_body",
       "category": "domain_semantics",
@@ -18683,7 +18743,6 @@
     {
       "rust_type": "crates/models-collaboration/src/objects/interop.rs::ProviderDirectory",
       "schema": "mimi-interop.schema.json#/$defs/provider_directory",
-      "comparison": "rust_fields_subset",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs.",
       "category": "domain_semantics"
     },

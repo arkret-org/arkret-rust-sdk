@@ -122,7 +122,7 @@ mod tests {
             receipt.core.trust_domain_id.clone(),
             receipt.core.holder.clone(),
             receipt.core.peer.clone(),
-            receipt.core.initial_contact_round_id.clone(),
+            receipt.core.initial_contact_round_digest.clone(),
             None,
             receipt.core.issuer_id.clone(),
             receipt.core.request_event_ref.clone(),

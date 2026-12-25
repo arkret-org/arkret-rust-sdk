@@ -1263,11 +1263,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     .unwrap();
     let event = authored.into_event();
     let fact = AccountDeviceHistoricalSignerFact {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
-            "ak:endpoint_bundle:sha256:{}",
-            "c".repeat(64)
-        ))
-        .unwrap(),
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]),
         event_id: event.event_id.clone(),
         actor,
         device_id: device,
@@ -2488,7 +2484,8 @@ mod cleanup_delivery {
                     source.attestation.verification_method.as_str(),
                     &source.attestation.signing_bytes().unwrap(),
                 )
-                .unwrap().signature;
+                .unwrap()
+                .signature;
             let a = &source.attestation;
             let proof = ContentScopeRetirementProof::Removed {
                 replacement: a.replacement.clone(),
@@ -2570,7 +2567,8 @@ mod cleanup_delivery {
                 method(self.old_did.as_str()).as_str(),
                 &proof.signing_bytes().unwrap(),
             )
-            .unwrap().signature;
+            .unwrap()
+            .signature;
             let (ContentScopeRetirementProof::Removed {
                 signature: slot, ..
             }
@@ -2586,7 +2584,8 @@ mod cleanup_delivery {
                 method(self.new_did.as_str()).as_str(),
                 &delivery.signing_bytes().unwrap(),
             )
-            .unwrap().signature;
+            .unwrap()
+            .signature;
         }
         fn verify(
             &self,
@@ -2692,7 +2691,8 @@ mod cleanup_delivery {
             old_method.as_str(),
             &proof.signing_bytes().unwrap(),
         )
-        .unwrap().signature;
+        .unwrap()
+        .signature;
         let ContentScopeRetirementProof::Removed { signature, .. } = proof else {
             unreachable!()
         };
@@ -2709,7 +2709,8 @@ mod cleanup_delivery {
             current_method.as_str(),
             &delivery.signing_bytes().unwrap(),
         )
-        .unwrap().signature;
+        .unwrap()
+        .signature;
         assert!(f.verify(now()).is_err());
         let mut wrong_delivery = Fixture::new();
         let wrong_method = method(wrong_delivery.new_did.as_str());
@@ -2719,7 +2720,8 @@ mod cleanup_delivery {
             wrong_method.as_str(),
             &delivery.signing_bytes().unwrap(),
         )
-        .unwrap().signature;
+        .unwrap()
+        .signature;
         assert!(wrong_delivery.verify(now()).is_err());
         let f = Fixture::new();
         assert!(
@@ -2926,7 +2928,8 @@ mod cleanup_delivery {
                 f.source.attestation.verification_method.as_str(),
                 &f.source.attestation.signing_bytes().unwrap(),
             )
-            .unwrap().signature;
+            .unwrap()
+            .signature;
         let old_method = method(f.old_did.as_str());
         let authorization_digest =
             Hash::new(arkret_canonical::canonical_sha256(&f.source.attestation).unwrap()).unwrap();
@@ -2942,7 +2945,8 @@ mod cleanup_delivery {
             old_method.as_str(),
             &d.signing_bytes().unwrap(),
         )
-        .unwrap().signature;
+        .unwrap()
+        .signature;
         f.current = f.original.clone();
         f.verify(now()).unwrap();
         // Genuine G0 -> G1 -> G0 history, no editing of Verified generations.
@@ -2960,7 +2964,8 @@ mod cleanup_delivery {
             old_method.as_str(),
             &proof.signing_bytes().unwrap(),
         )
-        .unwrap().signature;
+        .unwrap()
+        .signature;
         let ContentScopeRetirementProof::Removed { signature, .. } = proof else {
             unreachable!()
         };
@@ -2976,7 +2981,8 @@ mod cleanup_delivery {
             old_method.as_str(),
             &d.signing_bytes().unwrap(),
         )
-        .unwrap().signature;
+        .unwrap()
+        .signature;
         assert!(f.verify(now()).is_err());
     }
 }

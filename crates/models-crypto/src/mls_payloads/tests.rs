@@ -20,7 +20,8 @@ fn private_realm_accepts_the_standard_transition() {
         Some(event(1)),
         1,
         2,
-        0)
+        0,
+    )
     .unwrap();
     binding.validate().unwrap();
     binding.validate_realm_scope().unwrap();
@@ -33,7 +34,8 @@ fn sidecar_binding_is_closed_and_bound_by_cbor() {
         None,
         0,
         0,
-        0)
+        0,
+    )
     .unwrap();
     let encoded = binding.to_deterministic_cbor().unwrap();
     assert_eq!(

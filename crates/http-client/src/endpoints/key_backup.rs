@@ -229,10 +229,7 @@ impl Client {
         Ok(challenge)
     }
 
-    pub async fn erase_key_backup(
-        &self,
-        request: &KeysBackupsEraseRequestBody,
-    ) -> Result<()> {
+    pub async fn erase_key_backup(&self, request: &KeysBackupsEraseRequestBody) -> Result<()> {
         request.validate()?;
         let builder = self.canonical_json_body(
             self.operation_request(Operation::SelfKeysBackupCommandEraseV1)?,

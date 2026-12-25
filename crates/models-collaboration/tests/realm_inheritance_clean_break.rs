@@ -14,7 +14,7 @@ fn realm_link_kind_registry_has_seven_kinds() {
 fn parent_membership_remains_a_closed_authoring_shape_without_authority_evidence() {
     let value = json!({
         "kind": "parent_membership",
-        "gate_id": "same-station-membership",
+        "gate_key": "same-station-membership",
         "membership_source_realm_ids": [SOURCE_REALM],
         "require_min_membership": "join"
     });

@@ -490,11 +490,9 @@ impl OrganizationRegistrationReceipt {
         })?;
         object.remove("registration_receipt_id");
         object.remove("proof");
-        let digest = arkret_canonical::canonical::canonical_sha256(&claims)?;
-        Ok(format!(
-            "ak:organization_registration_receipt:{}",
-            digest.strip_prefix("sha256:").unwrap_or(&digest)
-        ))
+        let bytes = arkret_canonical::canonical::canonical_json_bytes(&claims)?;
+        let digest = arkret_canonical::sha256_bytes(&bytes);
+        Ok(arkret_wire::OrganizationRegistrationReceiptId::from_digest(digest).into_string())
     }
 
     pub fn expected_payload_digest(&self) -> Result<Hash> {
@@ -531,7 +529,10 @@ impl OrganizationRegistrationReceipt {
         if self.proof.audience.is_none() {
             compact.remove("audience");
         }
-        arkret_wire::native_signing_bytes(ProofContextId::ORGANIZATION_REGISTRATION_RECEIPT_PROOF_V1, &compact)
+        arkret_wire::native_signing_bytes(
+            ProofContextId::ORGANIZATION_REGISTRATION_RECEIPT_PROOF_V1,
+            &compact,
+        )
     }
 
     pub fn validate(&self) -> Result<()> {

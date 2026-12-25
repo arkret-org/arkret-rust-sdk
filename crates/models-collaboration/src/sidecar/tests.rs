@@ -38,9 +38,9 @@ fn exchange_control_rejects_noncanonical_sets_and_invalid_tokens() {
         .push(control.basis_event_ids[0].clone());
     assert!(control.validate_shape().is_err());
     control.basis_event_ids.pop();
-    control.exchange_id = "too-short".to_owned();
+    control.exchange_handle = "too-short".to_owned();
     assert!(control.validate_shape().is_err());
-    control.exchange_id = "opaque.exchange~=0000000001".to_owned();
+    control.exchange_handle = "opaque.exchange~=0000000001".to_owned();
     control.validate_shape().unwrap();
 }
 
@@ -122,7 +122,7 @@ fn view_state_round_trips_and_is_closed() {
 fn control_value() -> serde_json::Value {
     json!({
         "schema": "ak.schema.sidecar_exchange_control.v1",
-        "exchange_id": EXCHANGE_ID,
+        "exchange_handle": EXCHANGE_ID,
         "request_event_id": event_id(4),
         "basis_event_ids": [event_id(4), event_id(5)],
         "action": "close",
@@ -183,7 +183,7 @@ fn projection_value() -> serde_json::Value {
         "controller_account_id": account_id(),
         "realm_id": sidecar_realm_id(),
         "strand_id": strand_id(),
-        "exchange_id": EXCHANGE_ID,
+        "exchange_handle": EXCHANGE_ID,
         "source_track_ref": {
             "realm_id": realm_id(),
             "strand_id": strand_id(),
@@ -260,7 +260,7 @@ fn failed_projection_carries_no_responses() {
 fn request_binding_carries_only_its_request_context() {
     let value = json!({
         "schema": "ak.schema.sidecar_event_exchange_binding.v1",
-        "exchange_id": EXCHANGE_ID,
+        "exchange_handle": EXCHANGE_ID,
         "role": "request",
         "request_context": {
             "source_track_ref": {
@@ -314,7 +314,7 @@ fn request_binding_carries_only_its_request_context() {
 fn completion_request_needs_its_coordinator_assignment() {
     let mut value = json!({
         "schema": "ak.schema.sidecar_event_exchange_binding.v1",
-        "exchange_id": EXCHANGE_ID,
+        "exchange_handle": EXCHANGE_ID,
         "role": "user_facing_response",
         "request_event_id": event_id(4),
         "exchange_completed": true

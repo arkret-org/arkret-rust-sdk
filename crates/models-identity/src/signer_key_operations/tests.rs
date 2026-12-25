@@ -191,14 +191,14 @@ fn a_resolved_result_without_a_key_is_not_representable() {
 }
 
 #[test]
-fn historical_resolved_result_requires_bundle_id_and_registered_timestamp() {
-    let bundle_id = format!("ak:endpoint_bundle:sha256:{}", "ab".repeat(32));
+fn historical_resolved_result_requires_bundle_ref_and_registered_timestamp() {
+    let bundle_ref = arkret_wire::EndpointBundleRef::from_digest([0xab; 32]).to_string();
     let selector = historical_agent_selector(committed_ref(12, 0x11));
     let key = resolved_key(committed_ref(7, 0x22), 15);
     let value = json!({
         "selector": selector,
         "status": "resolved",
-        "endpoint_bundle_id": bundle_id,
+        "endpoint_bundle_ref": bundle_ref,
         "key": key,
         "accepted_at": "2026-09-20T00:00:00.000Z",
     });
@@ -206,15 +206,18 @@ fn historical_resolved_result_requires_bundle_id_and_registered_timestamp() {
     assert_eq!(serde_json::to_value(result).unwrap(), value);
 
     let mut legacy = value.clone();
-    legacy.as_object_mut().unwrap().remove("endpoint_bundle_id");
-    legacy["endpoint_auth_bundle_id"] = json!(bundle_id);
+    legacy
+        .as_object_mut()
+        .unwrap()
+        .remove("endpoint_bundle_ref");
+    legacy["endpoint_bundle_id"] = json!(bundle_ref);
     assert!(serde_json::from_value::<SignerKeyResolution>(legacy).is_err());
 
     let mut unbound = value.clone();
     unbound
         .as_object_mut()
         .unwrap()
-        .remove("endpoint_bundle_id");
+        .remove("endpoint_bundle_ref");
     assert!(serde_json::from_value::<SignerKeyResolution>(unbound).is_err());
 
     let mut missing = value.clone();
@@ -228,7 +231,7 @@ fn historical_resolved_result_requires_bundle_id_and_registered_timestamp() {
     let explicit_null = json!({
         "selector": historical_agent_selector(committed_ref(12, 0x11)),
         "status": "resolved",
-        "endpoint_bundle_id": bundle_id,
+        "endpoint_bundle_ref": bundle_ref,
         "key": resolved_key(committed_ref(7, 0x22), 15),
         "accepted_at": null,
     });
@@ -237,7 +240,7 @@ fn historical_resolved_result_requires_bundle_id_and_registered_timestamp() {
     let current_with_timestamp = json!({
         "selector": device_selector(),
         "status": "resolved",
-        "endpoint_bundle_id": bundle_id,
+        "endpoint_bundle_ref": bundle_ref,
         "key": resolved_key(committed_ref(7, 0x22), 15),
         "accepted_at": "2026-09-20T00:00:00.000Z",
     });
@@ -282,11 +285,7 @@ fn historical_target_and_authorization_are_independent_complete_coordinates() {
     let target = committed_ref(12, 0x11);
     let authorization = committed_ref(7, 0x22);
     let result = SignerKeyResolution::HistoricalResolved {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
-            "ak:endpoint_bundle:sha256:{}",
-            "ac".repeat(32)
-        ))
-        .unwrap(),
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xac; 32]),
         selector: historical_agent_selector(target),
         key: resolved_key(authorization, 15),
         accepted_at: accepted_at(),
@@ -341,11 +340,7 @@ fn target_and_authorization_coordinates_are_validated_separately() {
         realm_id: foreign_realm,
     };
     SignerKeyResolution::HistoricalResolved {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
-            "ak:endpoint_bundle:sha256:{}",
-            "ac".repeat(32)
-        ))
-        .unwrap(),
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xac; 32]),
         selector: historical_agent_selector(committed_ref(12, 0x11)),
         key: resolved_key(foreign_authorization, 15),
         accepted_at: accepted_at(),
@@ -403,7 +398,7 @@ fn a_key_authorized_past_its_revision_is_rejected() {
 #[test]
 fn an_outcome_answers_every_exact_selector_once() {
     let request = SignerKeysQueryRequestBody {
-        known_endpoint_bundle_ids: Vec::new(),
+        known_endpoint_bundle_refs: Vec::new(),
         request_id: RequestId::new("ak:request:01904100-0000-7000-8000-000000000001").unwrap(),
         stream_ref: StreamRef::Realm {
             realm_id: realm_id(),

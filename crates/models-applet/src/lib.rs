@@ -4,6 +4,7 @@
 //! exchanges, and cross-domain exact-current reader aggregates. It depends
 //! on the underlying domain models; those data crates do not depend on it.
 
+pub mod account_content_backup;
 pub mod applet;
 pub mod applet_audit_payload;
 pub mod applet_install_plan;
@@ -12,12 +13,11 @@ pub mod applet_models;
 pub mod artifacts_applet;
 pub mod exact_current_state;
 pub mod managed_actor_resolution_update;
-pub mod account_content_backup;
 
+pub use account_content_backup::*;
 pub use applet::*;
 pub use applet_audit_payload::*;
 pub use applet_install_plan::*;
 pub use applet_models::*;
 pub use artifacts_applet::*;
 pub use managed_actor_resolution_update::*;
-pub use account_content_backup::*;

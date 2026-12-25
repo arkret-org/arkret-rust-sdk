@@ -24,7 +24,7 @@ fn human_approval_details_are_closed_and_round_trip_through_the_problem() {
             "status": 403,
             "detail": "controller approval required",
             "reason_code": "human_approval_required",
-            "approval_request_id": "approval-opaque-01",
+            "approval_request_handle": "approval-opaque-01",
         })
     );
     assert_eq!(envelope.detail, "controller approval required");
@@ -33,27 +33,27 @@ fn human_approval_details_are_closed_and_round_trip_through_the_problem() {
 #[test]
 fn human_approval_details_reject_invalid_shapes() {
     for invalid in [
-        json!({"approval_request_id": "approval-opaque-01"}),
+        json!({"approval_request_handle": "approval-opaque-01"}),
         json!({"reason_code": "human_approval_required"}),
         json!({
             "reason_code": "different_reason",
-            "approval_request_id": "approval-opaque-01",
+            "approval_request_handle": "approval-opaque-01",
         }),
         json!({
             "reason_code": "human_approval_required",
-            "approval_request_id": "",
+            "approval_request_handle": "",
         }),
         json!({
             "reason_code": "human_approval_required",
-            "approval_request_id": "contains a space",
+            "approval_request_handle": "contains a space",
         }),
         json!({
             "reason_code": "human_approval_required",
-            "approval_request_id": "a".repeat(129),
+            "approval_request_handle": "a".repeat(129),
         }),
         json!({
             "reason_code": "human_approval_required",
-            "approval_request_id": "approval-opaque-01",
+            "approval_request_handle": "approval-opaque-01",
             "captcha": "not-allowed",
         }),
     ] {
@@ -65,7 +65,7 @@ fn human_approval_details_reject_invalid_shapes() {
 fn typed_accessor_ignores_non_claim_required_details() {
     let envelope = Problem::from_code("failed_precondition", "different error")
         .with_extension("reason_code", json!("human_approval_required"))
-        .with_extension("approval_request_id", json!("approval-opaque-01"));
+        .with_extension("approval_request_handle", json!("approval-opaque-01"));
 
     assert_eq!(envelope.agent_human_approval_details().unwrap(), None);
 }

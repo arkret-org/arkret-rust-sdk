@@ -259,11 +259,12 @@ pub(super) fn deserialize_egress_private_exception_ports<'de, D: serde::Deserial
 /// claim to an auditable run.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct VerifiedProfileEntry {
-    pub profile_id: String,
+    pub profile: String,
     pub claim_kind: ConformanceVerifiedKind,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub verification_run_id: String,
+    pub verification_run_handle: String,
     pub artifact_digest: String,
     pub artifact_ref: String,
     pub verifier_id: DidCoreId,
@@ -273,9 +274,6 @@ pub struct VerifiedProfileEntry {
     #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub expires_at: Option<Timestamp>,
     pub signature: String,
-    #[serde(default, flatten)]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub extra: BTreeMap<String, Value>,
 }
 
 /// `claim_kind` discriminant for [`VerifiedProfileEntry`]. Conformance
@@ -446,7 +444,7 @@ pub struct RateLimitEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub endpoint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub operation_id: Option<String>,
+    pub operation: Option<String>,
     pub rate_limit_scope: RateLimitScope,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window_ms: Option<u64>,

@@ -17,7 +17,7 @@ fn account_binding_receipt_rejects_portable_proofs() {
         did: principal_did,
         did_version_id: "1-fixture".to_owned(),
         control_key_digest: Hash::new(format!("sha256:{}", "b".repeat(64))).unwrap(),
-        identity_creation_lease_id: "lease-fixture".to_owned(),
+        identity_creation_lease_handle: "lease-fixture".to_owned(),
         lease_fence: 1,
         operation_status: IdentityCreationOperationStatus::Accepted,
         registration_anchor_digest: Hash::new(format!("sha256:{}", "c".repeat(64))).unwrap(),
@@ -157,7 +157,7 @@ fn account_handoff_locale_is_private_typed_metadata() {
 #[test]
 fn identity_creation_lease_state_is_the_closed_onboarding_authority() {
     let mut lease = IdentityCreationLease {
-        identity_creation_lease_id: "lease-fixture".to_owned(),
+        identity_creation_lease_handle: "lease-fixture".to_owned(),
         fence: 1,
         state: IdentityCreationLeaseState::Active,
         expires_at: Timestamp::now() + jiff::SignedDuration::from_mins(15),
@@ -176,7 +176,7 @@ fn identity_creation_lease_state_is_the_closed_onboarding_authority() {
 #[test]
 fn pcr_acceptance_removes_the_provisional_abandonment_goal() {
     let lease = IdentityCreationLease {
-        identity_creation_lease_id: "lease-fixture".to_owned(),
+        identity_creation_lease_handle: "lease-fixture".to_owned(),
         fence: 1,
         state: IdentityCreationLeaseState::PcrAccepted,
         expires_at: Timestamp::now() + jiff::SignedDuration::from_mins(15),

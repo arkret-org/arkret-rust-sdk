@@ -21,7 +21,8 @@ fn native(base: &str) -> (Client, Arc<Source>) {
         actor_id: ActorId::realm(
             arkret_wire::RealmActorId::new(
                 RealmId::from_event_id(&event),
-                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
+                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB")
+                    .unwrap(),
             )
             .unwrap(),
         ),

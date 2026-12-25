@@ -57,9 +57,7 @@ pub use calendar::{RsvpAuthoring, RsvpResponseBranch};
 pub use content_coverage::pcr_public_blob_dependencies;
 #[cfg(feature = "extension")]
 pub use content_envelopes::content_block_plaintext;
-pub use content_envelopes::{
-    EventContentEnvelope, EventContentEnvelopesExt,
-};
+pub use content_envelopes::{EventContentEnvelope, EventContentEnvelopesExt};
 #[cfg(feature = "extension")]
 pub use content_history::{
     HistoryContentSelection, event_plain_content_blocks, history_attachment_slots,

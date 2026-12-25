@@ -131,7 +131,9 @@ impl UnsignedKeyBackupActiveSeries {
             ));
         }
         if previous_series_ids.len() > 64
-            || previous_series_ids.windows(2).any(|w| w[0].as_str() >= w[1].as_str())
+            || previous_series_ids
+                .windows(2)
+                .any(|w| w[0].as_str() >= w[1].as_str())
         {
             return Err(WireError::Protocol(
                 "at most 64 strictly increasing previous active-series ids are allowed".to_owned(),
@@ -384,7 +386,12 @@ pub fn validate_key_backup_active_series_record(
     {
         return Err(KeyBackupActiveSeriesTransitionError::ActiveInPrevious);
     }
-    if record.previous_series_ids.len() > 64 || record.previous_series_ids.windows(2).any(|w| w[0].as_str() >= w[1].as_str()) {
+    if record.previous_series_ids.len() > 64
+        || record
+            .previous_series_ids
+            .windows(2)
+            .any(|w| w[0].as_str() >= w[1].as_str())
+    {
         return Err(KeyBackupActiveSeriesTransitionError::PreviousSeriesDuplicate);
     }
     Ok(())
@@ -444,12 +451,15 @@ mod tests {
     #[test]
     fn previous_series_must_be_strictly_sorted() {
         let mut payload = record();
-        let id = |n: u64| BackupSeriesId::new(format!("ak:backup_series:01997c77-7ac0-7000-8000-{n:012}")).unwrap();
+        let id = |n: u64| {
+            BackupSeriesId::new(format!("ak:backup_series:01997c77-7ac0-7000-8000-{n:012}"))
+                .unwrap()
+        };
         payload.previous_series_ids = (2..67).map(id).collect();
         assert!(validate_key_backup_active_series_record(&payload).is_err());
-        payload.previous_series_ids = vec![id(3),id(2)];
+        payload.previous_series_ids = vec![id(3), id(2)];
         assert!(validate_key_backup_active_series_record(&payload).is_err());
-        payload.previous_series_ids = vec![id(2),id(2)];
+        payload.previous_series_ids = vec![id(2), id(2)];
         assert!(validate_key_backup_active_series_record(&payload).is_err());
     }
 

@@ -63,7 +63,10 @@ fn pending_and_dispatching_bind_one_executor_and_one_content_token() {
     assert!(encoded.get("candidate_message_id").is_none());
     serde_json::from_value::<PersonalProductivityValue>(encoded.clone()).unwrap();
     let mut missing = encoded.clone();
-    missing.as_object_mut().unwrap().remove("candidate_event_id");
+    missing
+        .as_object_mut()
+        .unwrap()
+        .remove("candidate_event_id");
     reject(missing);
     for value in [Value::Null, encoded["candidate_event_id"].clone()] {
         let mut bad = input.clone();

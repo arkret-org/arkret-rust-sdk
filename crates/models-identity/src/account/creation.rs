@@ -84,7 +84,7 @@ impl IdentityCreationRecoveryKeyState {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IdentityCreationLease {
-    pub identity_creation_lease_id: String,
+    pub identity_creation_lease_handle: String,
     pub fence: u64,
 
     pub state: IdentityCreationLeaseState,
@@ -97,7 +97,7 @@ pub struct IdentityCreationLease {
 
 impl IdentityCreationLease {
     pub fn validate(&self) -> Result<()> {
-        if self.identity_creation_lease_id.is_empty() || self.fence == 0 {
+        if self.identity_creation_lease_handle.is_empty() || self.fence == 0 {
             return Err(WireError::Protocol(
                 "identity creation lease identity or fence is invalid".to_owned(),
             ));
@@ -322,7 +322,7 @@ impl AccountOnboardingState {
 #[serde(deny_unknown_fields)]
 pub struct IdentityAbandonmentRequestBody {
     pub request_id: RequestId,
-    pub identity_creation_lease_id: String,
+    pub identity_creation_lease_handle: String,
     pub lease_fence: u64,
     pub principal_id: DidCoreId,
     pub did_version_id: String,
@@ -330,7 +330,7 @@ pub struct IdentityAbandonmentRequestBody {
 
 impl IdentityAbandonmentRequestBody {
     pub fn validate(&self) -> Result<()> {
-        if self.identity_creation_lease_id.is_empty()
+        if self.identity_creation_lease_handle.is_empty()
             || self.lease_fence == 0
             || self.did_version_id.is_empty()
         {
@@ -585,7 +585,7 @@ pub struct AccountRegistrationControlProof {
     pub founding_authorize_payload_digest: Hash,
     pub initial_session_request_digest: Hash,
     pub genesis_unit_kinds: [PcrGenesisUnitKind; 3],
-    pub identity_creation_lease_id: String,
+    pub identity_creation_lease_handle: String,
     pub lease_fence: u64,
     pub dpop_jkt: String,
     pub audience_id: DidCoreId,

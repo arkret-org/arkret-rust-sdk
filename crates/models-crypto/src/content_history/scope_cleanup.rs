@@ -21,14 +21,10 @@ pub struct ContentRecoveryScopeCleanupAuthorizationUnsigned<'a> {
     pub expires_at: arkret_canonical::Timestamp,
 }
 
-fn validate_signature_shape(
-    signature: &arkret_wire::Base64UrlString,
-) -> Result<()> {
+fn validate_signature_shape(signature: &arkret_wire::Base64UrlString) -> Result<()> {
     let bytes = base64url_decode(signature.as_str())
         .map_err(|error| WireError::Protocol(error.to_string()))?;
-        if bytes.len() != 64
-        || base64url_encode(&bytes) != signature.as_str()
-    {
+    if bytes.len() != 64 || base64url_encode(&bytes) != signature.as_str() {
         return protocol("expected a canonical Ed25519 signature");
     }
     Ok(())

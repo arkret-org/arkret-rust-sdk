@@ -50,7 +50,7 @@ pub const SIGNAL_AEAD_PURPOSE: &str = "ak.signal.v1";
 /// Taken from the generated exporter-label registry rather than spelled out
 /// here: the label is a wire-breaking domain separator, so it must have
 /// exactly one source.
-pub const SIGNAL_EXPORTER_LABEL: &str = ExporterLabelId::SIGNAL_V1;
+pub const SIGNAL_EXPORTER_LABEL: &str = ExporterLabelId::SIGNAL_KEY_V1;
 
 /// Canonical envelope size bound.
 pub const MAX_SIGNAL_ENVELOPE_BYTES: usize = 64 * 1024;

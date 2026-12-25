@@ -90,9 +90,7 @@ impl ActorProfileUpdatePayload {
             ));
         }
         self.validate_paths()?;
-        if let Some(expected) = &self.expected_commit_id
-            && (expected.is_none() || expected.as_ref() != revision)
-        {
+        if Some(&self.expected_commit_id) != revision {
             return Err(WireError::Protocol(
                 "expected_commit_id does not match the current Actor Profile".to_owned(),
             ));
@@ -188,36 +186,45 @@ mod tests {
     #[test]
     fn account_profile_updates_preserve_other_public_fields() {
         let mut current = created();
+        let commit_id =
+            StreamCommitId::new("ak:stream_commit:AQTZUQWhSCmw_2KxNPC2Qc-ZVOfu1a07t3-z34n69CW6")
+                .unwrap();
         for slot in [json!("Updated"), json!({"$op":"set","value":"Revised"})] {
             let payload: ActorProfileUpdatePayload = serde_json::from_value(json!({
-                "actor_profile_id":current.id,"patch":{"profile_fields.biography":slot}
+                "actor_profile_id": current.id,
+                "patch": {"profile_fields.biography": slot},
+                "expected_commit_id": commit_id,
             }))
             .unwrap();
             payload.validate_for_account_self_service().unwrap();
             current = payload
-                .apply(
+                .apply_at(
                     &event(
                         "ak.actor_profile.update",
                         serde_json::to_value(&payload).unwrap(),
                         "2026-04-26T00:01:00.000Z",
                     ),
                     &current,
+                    Some(&commit_id),
                 )
                 .unwrap();
         }
         let display: ActorProfileUpdatePayload = serde_json::from_value(json!({
-            "actor_profile_id":current.id,"patch":{"display_name":"Public update"}
+            "actor_profile_id": current.id,
+            "patch": {"display_name": "Public update"},
+            "expected_commit_id": commit_id,
         }))
         .unwrap();
         display.validate_for_account_self_service().unwrap();
         let next = display
-            .apply(
+            .apply_at(
                 &event(
                     "ak.actor_profile.update",
                     serde_json::to_value(&display).unwrap(),
                     "2026-04-26T00:02:00.000Z",
                 ),
                 &current,
+                Some(&commit_id),
             )
             .unwrap();
         assert_eq!(next.display_name, "Public update");
@@ -239,11 +246,7 @@ mod tests {
             "2026-04-26T00:01:00.000Z",
         );
         let next = payload
-            .apply_at(
-                &update,
-                &current,
-                payload.expected_commit_id.as_ref().unwrap().as_ref(),
-            )
+            .apply_at(&update, &current, Some(&payload.expected_commit_id))
             .unwrap();
         assert_eq!(next.display_name, "Alice C.");
         assert!(next.profile_fields.is_empty());
@@ -254,6 +257,24 @@ mod tests {
     #[test]
     fn update_rejects_locked_paths_foreign_targets_and_stale_digests() {
         let current = created();
+        let current_commit =
+            StreamCommitId::new("ak:stream_commit:AQTZUQWhSCmw_2KxNPC2Qc-ZVOfu1a07t3-z34n69CW6")
+                .unwrap();
+        assert!(
+            serde_json::from_value::<ActorProfileUpdatePayload>(json!({
+                "actor_profile_id": current.id,
+                "patch": {"display_name": "Alice C."},
+            }))
+            .is_err()
+        );
+        assert!(
+            serde_json::from_value::<ActorProfileUpdatePayload>(json!({
+                "actor_profile_id": current.id,
+                "patch": {"display_name": "Alice C."},
+                "expected_commit_id": null,
+            }))
+            .is_err()
+        );
         for patch in [
             json!({"principal_id": "ak:did_core:web:mallory.example"}),
             json!({"actor_kind": "agent"}),
@@ -263,7 +284,8 @@ mod tests {
         ] {
             let Ok(payload) = serde_json::from_value::<ActorProfileUpdatePayload>(json!({
                 "actor_profile_id": current.id,
-                "patch": patch
+                "patch": patch,
+                "expected_commit_id": current_commit,
             })) else {
                 continue;
             };
@@ -272,7 +294,12 @@ mod tests {
                 serde_json::to_value(&payload).unwrap(),
                 "2026-04-26T00:01:00.000Z",
             );
-            assert!(payload.apply(&update, &current).is_err(), "{patch}");
+            assert!(
+                payload
+                    .apply_at(&update, &current, Some(&current_commit))
+                    .is_err(),
+                "{patch}"
+            );
         }
         let stale: ActorProfileUpdatePayload = serde_json::from_value(json!({
             "actor_profile_id": current.id,
@@ -285,13 +312,22 @@ mod tests {
             serde_json::to_value(&stale).unwrap(),
             "2026-04-26T00:01:00.000Z",
         );
-        assert!(stale.apply(&update, &current).is_err());
+        assert!(
+            stale
+                .apply_at(&update, &current, Some(&current_commit))
+                .is_err()
+        );
         let foreign: ActorProfileUpdatePayload = serde_json::from_value(json!({
             "actor_profile_id": "ak:actor_profile:AWxu9WEa6ZSBa79XtJFqrj3WsshthqPPUDPk-cMq5gZM",
-            "patch": {"display_name": "Alice C."}
+            "patch": {"display_name": "Alice C."},
+            "expected_commit_id": current_commit,
         }))
         .unwrap();
-        assert!(foreign.apply(&update, &current).is_err());
+        assert!(
+            foreign
+                .apply_at(&update, &current, Some(&current_commit))
+                .is_err()
+        );
     }
 }
 

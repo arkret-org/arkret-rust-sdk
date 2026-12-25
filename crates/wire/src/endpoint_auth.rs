@@ -310,44 +310,77 @@ impl ResolutionMethodHistoryEvidence {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct EndpointAuthBundleId(String);
+pub struct EndpointBundleRef(String);
 
-impl EndpointAuthBundleId {
+impl EndpointBundleRef {
     pub const ID_KIND: &'static str = "endpoint_bundle";
+    pub const KIND_PREFIX: &'static str = "ak:endpoint_bundle:";
+
     pub fn new(value: impl Into<String>) -> Result<Self> {
         let value = value.into();
-        if !value
-            .strip_prefix("ak:endpoint_bundle:sha256:")
-            .is_some_and(|s| {
-                s.len() == 64
-                    && s.bytes()
-                        .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
-            })
-        {
-            return Err(invalid("invalid endpoint_bundle_id"));
+        if !matches!(
+            arkret_identifiers::decode_digest_token(&value, Self::KIND_PREFIX),
+            Some((arkret_identifiers::DigestSuiteCode::Sha256, _))
+        ) {
+            return Err(invalid("invalid endpoint_bundle_ref"));
         }
         Ok(Self(value))
     }
+
+    pub fn from_digest(digest: [u8; 32]) -> Self {
+        Self(arkret_identifiers::encode_digest_token(
+            Self::KIND_PREFIX,
+            arkret_identifiers::DigestSuiteCode::Sha256,
+            digest,
+        ))
+    }
+
+    pub fn from_sha256_bytes(bytes: &[u8]) -> Self {
+        Self::from_digest(arkret_canonical::sha256_bytes(bytes))
+    }
+
+    pub fn digest_bytes(&self) -> [u8; 32] {
+        let (_, digest) = arkret_identifiers::decode_digest_token(&self.0, Self::KIND_PREFIX)
+            .expect("validated endpoint_bundle_ref");
+        digest
+    }
+
+    pub fn content_digest(&self) -> Result<Hash> {
+        let mut hex = String::with_capacity("sha256:".len() + 64);
+        hex.push_str("sha256:");
+        for byte in self.digest_bytes() {
+            use std::fmt::Write as _;
+            let _ = write!(&mut hex, "{byte:02x}");
+        }
+        Ok(Hash::new(hex)?)
+    }
+
     pub fn as_str(&self) -> &str {
         &self.0
     }
 }
 
-impl TryFrom<String> for EndpointAuthBundleId {
+impl AsRef<str> for EndpointBundleRef {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl TryFrom<String> for EndpointBundleRef {
     type Error = WireError;
     fn try_from(value: String) -> Result<Self> {
         Self::new(value)
     }
 }
 
-impl std::str::FromStr for EndpointAuthBundleId {
+impl std::str::FromStr for EndpointBundleRef {
     type Err = WireError;
     fn from_str(value: &str) -> Result<Self> {
         Self::new(value)
     }
 }
 
-impl std::fmt::Display for EndpointAuthBundleId {
+impl std::fmt::Display for EndpointBundleRef {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
@@ -601,16 +634,16 @@ impl EndpointRecoveryPolicyCore {
 /// The caller selects the authenticated cache at the same authority cut.
 pub fn validate_endpoint_auth_dictionary<'a>(
     rows: &[EndpointAuthBundleEntry],
-    required: impl IntoIterator<Item = &'a EndpointAuthBundleId>,
+    required: impl IntoIterator<Item = &'a EndpointBundleRef>,
 ) -> Result<()> {
     let expected = required.into_iter().collect::<BTreeSet<_>>();
     if rows
         .iter()
-        .map(|entry| &entry.endpoint_bundle_id)
+        .map(|entry| &entry.endpoint_bundle_ref)
         .ne(expected)
     {
         return Err(invalid(
-            "endpoint bundle dictionary differs from required uncached IDs",
+            "endpoint bundle dictionary differs from required uncached refs",
         ));
     }
     for row in rows {

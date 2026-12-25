@@ -26,7 +26,6 @@ fn space_schema_accepts_a_folder() {
     registry.validate_value(SchemaId::SPACE_V1, &space).unwrap();
 }
 
-
 #[test]
 fn protocol_schema_registry_publishes_core_json_schemas() {
     let registry = schema_registry_from_configured_spec_artifacts().unwrap();

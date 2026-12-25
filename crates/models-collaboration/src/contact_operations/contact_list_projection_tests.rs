@@ -8,8 +8,9 @@ const BINDING_EVENT: &str = "ak:event:Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 const REQUEST_EVENT: &str = "ak:event:Abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const RESPONSE_EVENT: &str = "ak:event:Accccccccccccccccccccccccccccccccccccccccccc";
 const ROUND: &str = "sha256:1111111111111111111111111111111111111111111111111111111111111111";
-const AVATAR: &str =
-    "ak:blob:sha256:2222222222222222222222222222222222222222222222222222222222222222";
+fn avatar_blob_ref() -> arkret_wire::BlobRef {
+    arkret_wire::BlobRef::from_sha256([0x22; 32])
+}
 
 fn human_peer() -> Value {
     json!({
@@ -40,7 +41,7 @@ fn accepted_row() -> Value {
         "request_event_id": REQUEST_EVENT,
         "response_event_id": RESPONSE_EVENT,
         "next_prepare_input": {
-            "contact_round_id": ROUND,
+            "contact_round_digest": ROUND,
             "revision": 2,
             "predecessor_event_id": RESPONSE_EVENT
         },
@@ -62,7 +63,7 @@ fn accepted_row() -> Value {
             },
             "display_name": "Scheduler",
             "agent_slug": "scheduler",
-            "avatar_blob_ref": AVATAR,
+            "avatar_blob_ref": avatar_blob_ref(),
             "direct_conversation": direct_conversation()
         }]
     })

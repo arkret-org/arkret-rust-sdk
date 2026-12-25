@@ -175,63 +175,68 @@ fn request_and_projection_agree_on_the_optional_source_event_and_its_track() {
     let strand = StrandId::from_event_id(&event(3));
     let track = json!({"realm_id":RealmId::from_event_id(&event(1)), "strand_id":strand, "track_name":"main"});
     let hlc = "0198ff000000-0001-0a0b0c0d";
-    let exchange_id = "exchange-fixture-0000001";
+    let exchange_handle = "exchange-fixture-0000001";
     let order = "order-1";
     let mut bad_track = track.clone();
     bad_track["track_name"] = json!("not valid");
     for (id, order_key, mut context, valid) in [
-        (exchange_id, order, json!({}), true),
-        (exchange_id, order, json!({"source_track_ref":track}), true),
+        (exchange_handle, order, json!({}), true),
         (
-            exchange_id,
+            exchange_handle,
+            order,
+            json!({"source_track_ref":track}),
+            true,
+        ),
+        (
+            exchange_handle,
             order,
             json!({"source_track_ref":track,"source_event_id":event(6)}),
             true,
         ),
         (
-            exchange_id,
+            exchange_handle,
             order,
             json!({"source_event_id":event(6)}),
             false,
         ),
         (
-            exchange_id,
+            exchange_handle,
             order,
             json!({"source_track_ref":Value::Null}),
             false,
         ),
         (
-            exchange_id,
+            exchange_handle,
             order,
             json!({"source_track_ref":bad_track}),
             false,
         ),
         (
-            exchange_id,
+            exchange_handle,
             order,
             json!({"source_track_ref":track,"source_event_id":Value::Null}),
             false,
         ),
         (
-            exchange_id,
+            exchange_handle,
             order,
             json!({"source_track_ref":track,"source_checkpoint_anchor_id":event(6)}),
             false,
         ),
         ("too-short", order, json!({}), false),
-        (exchange_id, "invalid order key", json!({}), false),
+        (exchange_handle, "invalid order key", json!({}), false),
     ] {
         context["source_hlc"] = json!(hlc);
         context["client_order_key"] = json!(order_key);
         context["addressed_agent_ids"] = json!([agent]);
         let binding = json!({
             "schema":"ak.schema.sidecar_event_exchange_binding.v1",
-            "exchange_id":id,
+            "exchange_handle":id,
             "role":"request", "request_context":context
         });
         let mut projection = json!({
             "schema":"ak.schema.sidecar_exchange_projection.v1",
-            "exchange_id":binding["exchange_id"],
+            "exchange_handle":binding["exchange_handle"],
             "controller_account_id":active["controller_account_id"],
             "realm_id":RealmId::from_event_id(&event(2)),
             "strand_id":strand, "coordinator_agent_id":agent,

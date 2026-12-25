@@ -140,22 +140,22 @@ pub enum SessionGrantReplayProblemError {
 /// needs out-of-band controller approval.
 ///
 /// The fields are private so callers cannot construct a value with a different
-/// reason code or an empty approval request id.
+/// reason code or an empty approval request handle.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AgentHumanApprovalProblemExtensions {
     reason_code: &'static str,
-    approval_request_id: crate::OpaqueLocalId,
+    approval_request_handle: crate::OpaqueLocalId,
 }
 
 impl AgentHumanApprovalProblemExtensions {
     pub fn new(
-        approval_request_id: impl Into<String>,
+        approval_request_handle: impl Into<String>,
     ) -> StdResult<Self, AgentHumanApprovalProblemError> {
-        let approval_request_id = crate::OpaqueLocalId::new(approval_request_id)
-            .map_err(AgentHumanApprovalProblemError::InvalidApprovalRequestId)?;
+        let approval_request_handle = crate::OpaqueLocalId::new(approval_request_handle)
+            .map_err(AgentHumanApprovalProblemError::InvalidApprovalRequestHandle)?;
         Ok(Self {
             reason_code: crate::ReasonCode::HUMAN_APPROVAL_REQUIRED,
-            approval_request_id,
+            approval_request_handle,
         })
     }
 
@@ -163,8 +163,8 @@ impl AgentHumanApprovalProblemExtensions {
         self.reason_code
     }
 
-    pub fn approval_request_id(&self) -> &str {
-        self.approval_request_id.as_str()
+    pub fn approval_request_handle(&self) -> &str {
+        self.approval_request_handle.as_str()
     }
 
     fn into_wire_details(self) -> BTreeMap<String, Value> {
@@ -174,8 +174,8 @@ impl AgentHumanApprovalProblemExtensions {
                 Value::String(self.reason_code.to_owned()),
             ),
             (
-                "approval_request_id".to_owned(),
-                Value::String(self.approval_request_id.into_string()),
+                "approval_request_handle".to_owned(),
+                Value::String(self.approval_request_handle.into_string()),
             ),
         ])
     }
@@ -190,7 +190,7 @@ impl<'de> Deserialize<'de> for AgentHumanApprovalProblemExtensions {
         #[serde(deny_unknown_fields)]
         struct AgentHumanApprovalDetailsWire {
             reason_code: String,
-            approval_request_id: String,
+            approval_request_handle: String,
         }
 
         let wire = AgentHumanApprovalDetailsWire::deserialize(deserializer)?;
@@ -200,14 +200,14 @@ impl<'de> Deserialize<'de> for AgentHumanApprovalProblemExtensions {
                 crate::ReasonCode::HUMAN_APPROVAL_REQUIRED
             )));
         }
-        Self::new(wire.approval_request_id).map_err(serde::de::Error::custom)
+        Self::new(wire.approval_request_handle).map_err(serde::de::Error::custom)
     }
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum AgentHumanApprovalProblemError {
-    #[error("invalid approval_request_id: {0}")]
-    InvalidApprovalRequestId(&'static str),
+    #[error("invalid approval_request_handle: {0}")]
+    InvalidApprovalRequestHandle(&'static str),
     #[error("invalid agent human-approval error details: {0}")]
     InvalidDetails(#[from] serde_json::Error),
 }
@@ -372,7 +372,8 @@ impl salvo_oapi::ToSchema for Problem {
         let string = || Object::new().schema_type(BasicType::String);
         Object::new()
             .property("type", string())
-            .property("recovery_class", string()).required("recovery_class")
+            .property("recovery_class", string())
+            .required("recovery_class")
             .property("title", string())
             .property("status", Object::new().schema_type(BasicType::Integer))
             .property("detail", string())
@@ -526,15 +527,27 @@ impl Problem {
                 return Err(invalid());
             }
         }
-        let selector = self.extensions.get("reason_code").and_then(Value::as_str)
-            .filter(|reason| crate::error_codes::problem_projection(reason).is_some()).unwrap_or(code);
-        let (base, _, class) = crate::error_codes::problem_projection(selector).ok_or_else(invalid)?;
+        let selector = self
+            .extensions
+            .get("reason_code")
+            .and_then(Value::as_str)
+            .filter(|reason| crate::error_codes::problem_projection(reason).is_some())
+            .unwrap_or(code);
+        let (base, _, class) =
+            crate::error_codes::problem_projection(selector).ok_or_else(invalid)?;
         if base.as_str() != code || class != self.recovery_class {
             return Err(invalid());
         }
-        if ["type", "title", "status", "detail", "instance", "recovery_class"]
-            .iter()
-            .any(|key| self.extensions.contains_key(*key))
+        if [
+            "type",
+            "title",
+            "status",
+            "detail",
+            "instance",
+            "recovery_class",
+        ]
+        .iter()
+        .any(|key| self.extensions.contains_key(*key))
         {
             return Err(invalid());
         }
@@ -564,15 +577,20 @@ impl Problem {
 
     fn from_members(code: String, status: u16, detail: String) -> Self {
         let mut extensions = BTreeMap::new();
-        let (problem_type, title, recovery_class) = match crate::error_codes::problem_projection(&code) {
-            Some((base, _, class)) => {
-                if base.as_str() != code {
-                    extensions.insert("reason_code".to_owned(), Value::String(code));
+        let (problem_type, title, recovery_class) =
+            match crate::error_codes::problem_projection(&code) {
+                Some((base, _, class)) => {
+                    if base.as_str() != code {
+                        extensions.insert("reason_code".to_owned(), Value::String(code));
+                    }
+                    (base.type_uri().to_owned(), base.title().to_owned(), class)
                 }
-                (base.type_uri().to_owned(), base.title().to_owned(), class)
-            }
-            None => (format!("{PROBLEM_TYPE_BASE}{code}"), problem_title(&code), RecoveryClass::FailTerminalNoRetry),
-        };
+                None => (
+                    format!("{PROBLEM_TYPE_BASE}{code}"),
+                    problem_title(&code),
+                    RecoveryClass::FailTerminalNoRetry,
+                ),
+            };
         Self {
             problem_type,
             title,
@@ -593,9 +611,13 @@ impl Problem {
     /// A former domain code is usable only under its registered base error.
     /// Additional operation-specific reasons never replace the base category.
     pub fn diagnostic_code(&self) -> &str {
-        self.extensions.get("reason_code").and_then(Value::as_str)
-            .filter(|reason| crate::error_codes::problem_projection(reason)
-                .is_some_and(|(base, _, _)| base.as_str() == self.code()))
+        self.extensions
+            .get("reason_code")
+            .and_then(Value::as_str)
+            .filter(|reason| {
+                crate::error_codes::problem_projection(reason)
+                    .is_some_and(|(base, ..)| base.as_str() == self.code())
+            })
             .unwrap_or_else(|| self.code())
     }
 
@@ -625,8 +647,10 @@ impl Problem {
     pub fn with_extension(mut self, key: impl Into<String>, value: Value) -> Self {
         let key = key.into();
         if key == "reason_code" {
-            let selector = value.as_str().and_then(crate::error_codes::problem_projection)
-                .filter(|(base, _, _)| base.as_str() == self.code())
+            let selector = value
+                .as_str()
+                .and_then(crate::error_codes::problem_projection)
+                .filter(|(base, ..)| base.as_str() == self.code())
                 .or_else(|| crate::error_codes::problem_projection(self.code()));
             if let Some((_, _, class)) = selector {
                 self.recovery_class = class;
@@ -647,7 +671,8 @@ impl Problem {
     /// the compatibility envelope used before it was removed.
     pub fn from_code(code: impl Into<String>, detail: impl Into<String>) -> Self {
         let code = code.into();
-        let status = crate::error_codes::problem_projection(&code).map_or(500, |(_, status, _)| status);
+        let status =
+            crate::error_codes::problem_projection(&code).map_or(500, |(_, status, _)| status);
         Self::new(code, status, detail)
     }
 
@@ -674,7 +699,9 @@ impl Problem {
     }
 
     fn with_extensions(mut self, extensions: BTreeMap<String, Value>) -> Self {
-        for (key, value) in extensions { self = self.with_extension(key, value); }
+        for (key, value) in extensions {
+            self = self.with_extension(key, value);
+        }
         self
     }
 
@@ -695,7 +722,9 @@ impl Problem {
     pub fn account_revision_stale_details(
         &self,
     ) -> crate::Result<Option<AccountRevisionStaleProblemExtensions>> {
-        if self.extensions.get("reason_code").and_then(Value::as_str) != Some(crate::ReasonCode::REVISION_STALE) {
+        if self.extensions.get("reason_code").and_then(Value::as_str)
+            != Some(crate::ReasonCode::REVISION_STALE)
+        {
             return Ok(None);
         }
         if self.status != 409 {
@@ -782,7 +811,9 @@ impl Problem {
         &self,
     ) -> StdResult<Option<SessionGrantReplayExpiredProblemExtensions>, SessionGrantReplayProblemError>
     {
-        if self.extensions.get("reason_code").and_then(Value::as_str) != Some(crate::ReasonCode::SESSION_GRANT_REPLAY_EXPIRED) {
+        if self.extensions.get("reason_code").and_then(Value::as_str)
+            != Some(crate::ReasonCode::SESSION_GRANT_REPLAY_EXPIRED)
+        {
             return Ok(None);
         }
         self.decode_extensions()
@@ -798,7 +829,9 @@ impl Problem {
         Option<SessionGrantReplayTerminalProblemExtensions>,
         SessionGrantReplayProblemError,
     > {
-        if self.extensions.get("reason_code").and_then(Value::as_str) != Some(crate::ReasonCode::SESSION_GRANT_REPLAY_TERMINAL) {
+        if self.extensions.get("reason_code").and_then(Value::as_str)
+            != Some(crate::ReasonCode::SESSION_GRANT_REPLAY_TERMINAL)
+        {
             return Ok(None);
         }
         self.decode_extensions()

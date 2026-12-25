@@ -35,7 +35,7 @@ impl AppletPackage {
     /// [`sign`](Self::sign) before publishing.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
-        package_id: impl Into<String>,
+        package_handle: impl Into<String>,
         applet_id: AppletId,
         service_id: DidCoreId,
         service_did: Did,
@@ -49,7 +49,7 @@ impl AppletPackage {
             .expect("full service DID yields a valid key ref");
         Self {
             schema: SchemaId::APPLET_PACKAGE_V1.to_owned(),
-            package_id: package_id.into(),
+            package_handle: package_handle.into(),
             applet_id,
             service_id,
             controller_principal_id,
@@ -118,7 +118,7 @@ impl AppletPackage {
 
     /// Package identity is independent of both the derived epoch and the outer proof.
     pub fn compute_package_digest(&self) -> Result<Hash> {
-        self.validate_package_id()?;
+        self.validate_package_handle()?;
         let mut bare = self.projection()?;
         let fields = bare.as_object_mut().expect("package object");
         for name in ["proof", "package_digest", "registration_epoch"] {
@@ -143,7 +143,7 @@ impl AppletPackage {
         signer: &S,
         verification_method: &DidUrl,
     ) -> Result<()> {
-        self.validate_package_id()?;
+        self.validate_package_handle()?;
         if signer.verification_method_id() != verification_method {
             return Err(WireError::Protocol(
                 "package signer does not match verification method".into(),
@@ -198,13 +198,13 @@ impl AppletPackage {
         self.validate_wire()
     }
 
-    pub(super) fn validate_package_id(&self) -> Result<()> {
-        arkret_wire::validate_bounded_non_typed_identifier(&self.package_id, 256)
+    pub(super) fn validate_package_handle(&self) -> Result<()> {
+        arkret_wire::validate_bounded_non_typed_identifier(&self.package_handle, 256)
             .map_err(|reason| WireError::Protocol(reason.into()))
     }
 
     pub fn validate_wire(&self) -> Result<()> {
-        self.validate_package_id()?;
+        self.validate_package_handle()?;
         if self.schema != SchemaId::APPLET_PACKAGE_V1 {
             return Err(WireError::Protocol(
                 "applet package schema mismatch".to_owned(),

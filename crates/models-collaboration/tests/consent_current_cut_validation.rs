@@ -43,7 +43,10 @@ fn fixtures() -> (ConsentCurrentReadRequestBody, Value, Timestamp) {
 
 fn without_proof(mut value: Value) -> Value {
     value.as_object_mut().unwrap().remove("proof");
-    value.as_object_mut().unwrap().remove("governance_generation");
+    value
+        .as_object_mut()
+        .unwrap()
+        .remove("governance_generation");
     value
 }
 

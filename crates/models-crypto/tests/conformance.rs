@@ -55,7 +55,7 @@ fn encoding_vector(vector_id: &str) -> serde_json::Value {
         .as_array()
         .unwrap()
         .iter()
-        .find(|vector| vector["vector_id"] == vector_id)
+        .find(|vector| vector["vector"] == vector_id)
         .unwrap_or_else(|| panic!("encoding fixture missing {vector_id}"))
         .clone()
 }
@@ -124,8 +124,8 @@ fn mls_commit_payload_matches_registered_event_schema() {
         0,
         &commit,
         binding,
-        arkret_wire::BlobRef::new(format!("ak:blob:sha256:{}", "11".repeat(32))).unwrap(),
-        arkret_wire::BlobRef::new(format!("ak:blob:sha256:{}", "22".repeat(32))).unwrap(),
+        arkret_wire::BlobRef::from_sha256([0x11; 32]),
+        arkret_wire::BlobRef::from_sha256([0x22; 32]),
     )
     .unwrap();
     let value = serde_json::to_value(&payload).unwrap();

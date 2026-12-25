@@ -69,7 +69,7 @@ impl VerifiedAgentProducer {
                 "wrong Agent capability type",
             ));
         };
-        if self.evidence.endpoint_bundle_id != entry.endpoint_bundle_id
+        if self.evidence.endpoint_bundle_ref != entry.endpoint_bundle_ref
             || entry.bundle.capability_certificates.last() != Some(cert)
             || agent_id != &self.account.principal_id
             || key_id.as_str() != payload.key_id.as_str()
@@ -205,10 +205,11 @@ impl VerifiedAgentProducer {
                     ));
                 };
             let liveness = &account_device_signer_evidence.endpoint_liveness_attestation;
-            if require_exact_bundle_id && liveness.endpoint_bundle_id != entry.endpoint_bundle_id {
+            if require_exact_bundle_id && liveness.endpoint_bundle_ref != entry.endpoint_bundle_ref
+            {
                 return Err(rejected(
                     ErrorCode::SignatureInvalid,
-                    "controller liveness endpoint_bundle_id differs from resolved EndpointAuthBundle",
+                    "controller liveness endpoint_bundle_ref differs from resolved EndpointAuthBundle",
                 ));
             }
             let covers = |t: Timestamp| t >= window_start && window_end.is_none_or(|end| t < end);

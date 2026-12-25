@@ -46,12 +46,15 @@ fn independent_slot_baselines_survive_card_edits_and_reject_competing_publicatio
     draft.validate_synthesis_update(&current).unwrap();
     current.synthesis_revision.as_mut().unwrap().commit_id = StreamCommitId::from_digest([13; 32]);
     assert!(draft.validate_synthesis_update(&current).is_err());
-    assert!(StrandPatchPayload::for_strand(strand_id.clone(), patch).is_err());
+    let strand_commit = StreamCommitId::from_digest([21; 32]);
+    assert!(
+        StrandPatchPayload::for_strand(strand_id.clone(), patch, strand_commit.clone()).is_err()
+    );
     let mut ordinary = Patch::new();
     ordinary
         .insert("metadata.title", json!("another title"))
         .unwrap();
-    let mut ordinary = StrandPatchPayload::for_strand(strand_id, ordinary).unwrap();
+    let mut ordinary = StrandPatchPayload::for_strand(strand_id, ordinary, strand_commit).unwrap();
     ordinary.expected_synthesis_commit_id = Some(None);
     assert!(ordinary.validate().is_err());
 }

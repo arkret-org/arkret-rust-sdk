@@ -1,4 +1,4 @@
-use arkret_wire::{DidCoreId, PlaintextDataClassKind};
+use arkret_wire::{DidCoreId, PlaintextDataClassKind, ServiceKind};
 use serde::{Deserialize, Serialize};
 
 /// Exposure level at
@@ -12,15 +12,12 @@ pub enum PlaintextServiceVisibility {
 }
 
 /// One declared plaintext-visible service
-/// (`realm_settings.plaintext_visible_services[]` item).
-///
-/// The spec item is `additionalProperties:true`, so this struct does NOT use
-/// `deny_unknown_fields`; the required fields are strongly typed and any future
-/// extension keys remain wire-compatible.
+/// (`event-payload.schema.json#/$defs/realm_settings/properties/plaintext_visible_services/items`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PlaintextVisibleService {
     pub service_id: DidCoreId,
-    pub service_kind: String,
+    pub service_kind: ServiceKind,
     pub purposes: Vec<String>,
     pub data_classes: Vec<PlaintextDataClassKind>,
     pub visibility: PlaintextServiceVisibility,
@@ -35,14 +32,14 @@ pub struct PlaintextVisibleService {
 impl PlaintextVisibleService {
     pub fn new(
         service_id: DidCoreId,
-        service_kind: impl Into<String>,
+        service_kind: ServiceKind,
         data_classes: Vec<PlaintextDataClassKind>,
         purposes: Vec<String>,
         visibility: PlaintextServiceVisibility,
     ) -> Self {
         Self {
             service_id,
-            service_kind: service_kind.into(),
+            service_kind,
             data_classes,
             purposes,
             visibility,

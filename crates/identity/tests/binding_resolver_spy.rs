@@ -145,7 +145,7 @@ fn spy() -> CountingDidResolver<FixtureResolver> {
 /// A `high` tier profile: 30 minutes fresh, 24 hours hard expiry.
 fn freshness_profile() -> FreshnessProfile {
     FreshnessProfile {
-        freshness_profile_id: "ak.did_freshness.spy_high.v1".to_owned(),
+        freshness_profile: "ak.did_freshness.spy_high.v1".to_owned(),
         risk_tier: DidFreshnessRiskTier::High,
         did_method_selector: vec!["*".to_owned()],
         fresh_for_ms: Some(1_800_000),
@@ -313,7 +313,7 @@ fn a_stale_binding_blocks_a_fresh_authority_call_but_not_a_low_risk_one() {
     let relaxed_spy = spy();
     let mut relaxed = request();
     relaxed.freshness = FreshnessProfile {
-        freshness_profile_id: "ak.did_freshness.spy_low.v1".to_owned(),
+        freshness_profile: "ak.did_freshness.spy_low.v1".to_owned(),
         risk_tier: DidFreshnessRiskTier::Low,
         did_method_selector: vec!["*".to_owned()],
         fresh_for_ms: Some(1_800_000),
@@ -376,7 +376,8 @@ fn a_tampered_payload_still_fails_without_falling_back_to_the_resolver() {
     let jws = sign_native_ed25519(&signing_key(), CANONICAL);
     for _ in 0..3 {
         assert!(
-            verify_native_with_binding(b"tampered", &jws, &verification_method(), &accepted).is_err(),
+            verify_native_with_binding(b"tampered", &jws, &verification_method(), &accepted)
+                .is_err(),
             "a bad signature must fail closed"
         );
     }
@@ -402,7 +403,9 @@ fn did_key_wrong_selector_and_substituted_material_never_install_a_binding() {
     )
     .unwrap();
     let wrong = DidUrl::new(format!("{}#wrong", did())).unwrap();
-    assert!(verify_native_with_document(CANONICAL, &signature, &wrong, &did(), &document()).is_err());
+    assert!(
+        verify_native_with_document(CANONICAL, &signature, &wrong, &did(), &document()).is_err()
+    );
     let mut bad_request = request();
     bad_request.verification_method = Some(wrong);
     assert!(resolve_and_verify_binding(&FixtureResolver, &store, &bad_request, now).is_err());
@@ -425,8 +428,7 @@ fn did_key_wrong_selector_and_substituted_material_never_install_a_binding() {
         }
     }
     let substituted = SubstitutedResolver.resolve_did_document(&did()).unwrap();
-    let valid_for_substitute =
-        sign_native_ed25519(&SigningKey::from_bytes(&[18; 32]), CANONICAL);
+    let valid_for_substitute = sign_native_ed25519(&SigningKey::from_bytes(&[18; 32]), CANONICAL);
     assert!(
         verify_native_with_document(
             CANONICAL,

@@ -365,12 +365,12 @@ mod tests {
             "scope_ref": {"kind": "realm", "realm_id": realm_id()},
             "authority_set_policy": {
                 "schema": "ak.schema.authority_set_policy.v1",
-                "authority_set_id": "ak.authority_set.principal_control.v1",
+                "authority_set": "ak.authority_set.principal_control.v1",
                 "policy_kind": "principal_control",
                 "scope_ref": {"kind": "realm", "realm_id": realm_id()},
                 "source_commit_id": StreamCommitId::from_digest([9; 32]),
                 "authorization_rules": [{
-                    "rule_id": "identity_recovery",
+                    "rule_key": "identity_recovery",
                     "issuer_role": "identity_recovery",
                     "allowed_actions": ["ak.device.reanchor"],
                     "issuers": [{

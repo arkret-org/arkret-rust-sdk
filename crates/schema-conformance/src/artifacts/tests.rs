@@ -43,7 +43,7 @@ fn policy_selector_branches_match_the_formal_current_state_schema() {
     let realm_action = serde_json::json!({
         "kind": "policy_action",
         "target_kind": "realm_action",
-        "action_id": "local_approval"
+        "policy_action_name": "local_approval"
     });
     let revision = serde_json::json!({
         "commit_id": arkret_wire::StreamCommitId::from_digest([0x44; 32]),
@@ -51,7 +51,7 @@ fn policy_selector_branches_match_the_formal_current_state_schema() {
     });
     let policy_value = serde_json::json!({
         "policy_kind": "access",
-        "rules": [{"rule_id":"allow_send","kind":"action","effect":"allow","actions":["ak.message.send"]}],
+        "rules": [{"rule_key":"allow_send","kind":"action","effect":"allow","actions":["ak.message.send"]}],
         "default_effect": "deny",
         "created_by": {"kind":"account","account_id": {
             "principal_id":"ak:did_core:web:alice.example",
@@ -84,10 +84,10 @@ fn policy_selector_branches_match_the_formal_current_state_schema() {
         assert_eq!(serde_json::to_value(selector).unwrap(), wire["selector"]);
     }
     for invalid in [
-        serde_json::json!({"kind":"policy_action","branch":"realm_action","action_id":"local_approval"}),
-        serde_json::json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":"ak:policy:01904100-0000-7000-8000-000000000001","action":"ak.message.send","action_id":"local_approval"}),
-        serde_json::json!({"kind":"policy_action","target_kind":"realm_action","action_id":"local_approval","policy_id":"ak:policy:01904100-0000-7000-8000-000000000001"}),
-        serde_json::json!({"kind":"policy_action","target_kind":"realm_action","action_id":"ak:policy:typed"}),
+        serde_json::json!({"kind":"policy_action","branch":"realm_action","policy_action_name":"local_approval"}),
+        serde_json::json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":"ak:policy:01904100-0000-7000-8000-000000000001","action":"ak.message.send","policy_action_name":"local_approval"}),
+        serde_json::json!({"kind":"policy_action","target_kind":"realm_action","policy_action_name":"local_approval","policy_id":"ak:policy:01904100-0000-7000-8000-000000000001"}),
+        serde_json::json!({"kind":"policy_action","target_kind":"realm_action","policy_action_name":"ak:policy:typed"}),
     ] {
         let wire = serde_json::json!({"selector":invalid,"revision":revision,"value":action_value});
         assert!(
@@ -223,19 +223,14 @@ fn agent_selectors_match_formal_complete_current_states() {
 fn active_registry_entries_missing_from_generated_coverage_fail_closed() {
     let registry = serde_json::json!({
         "schemas": [
-            {"schema_id": "ak.schema.covered.v1", "status": "active"},
-            {"schema_id": "ak.schema.injected.v1", "status": "active"},
-            {"schema_id": "ak.schema.future.v1", "status": "candidate"}
+            {"schema": "ak.schema.covered.v1", "status": "active"},
+            {"schema": "ak.schema.injected.v1", "status": "active"},
+            {"schema": "ak.schema.future.v1", "status": "candidate"}
         ]
     });
 
     assert_eq!(
-        unlisted_active_registry_values(
-            &registry,
-            "schemas",
-            "schema_id",
-            &["ak.schema.covered.v1"],
-        ),
+        unlisted_active_registry_values(&registry, "schemas", "schema", &["ak.schema.covered.v1"],),
         vec!["ak.schema.injected.v1"]
     );
 }
@@ -394,9 +389,9 @@ fn generated_operation_errors_match_configured_mapping() {
     assert_eq!(entries.len(), ServiceOperationId::ALL.len());
     for entry in entries {
         let wire = entry
-            .get("operation_id")
+            .get("operation")
             .and_then(Value::as_str)
-            .expect("mapping entry missing operation_id");
+            .expect("mapping entry missing operation");
         let operation = ServiceOperationId::from_wire(wire)
             .unwrap_or_else(|| panic!("mapping contains unknown operation {wire}"));
         let expected: Vec<&str> = entry

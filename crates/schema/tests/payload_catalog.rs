@@ -122,6 +122,7 @@ fn patch_event_family_maps_to_canonical_payloads() {
             "ak.actor_profile.realm_override",
             &json!({
                 "actor_profile_id": "ak:actor_profile:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
+                "expected_commit_id": null,
                 "patch": { "title": { "$op": "set", "value": "Roadmap" } }
             }),
         )
@@ -141,6 +142,7 @@ fn patch_event_family_maps_to_canonical_payloads() {
             "ak.strand.tracks.update",
             &json!({
                 "strand_id": "ak:strand:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
+                "expected_commit_id": "ak:stream_commit:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
                 "patch": { "tracks.synthesis.primary": { "$op": "set", "value": true } }
             }),
         )

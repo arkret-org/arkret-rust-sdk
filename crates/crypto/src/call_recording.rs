@@ -10,7 +10,7 @@
 pub mod handoff;
 
 use arkret_canonical::base64url_encode;
-use arkret_canonical::canonical::{ContentHasher, DigestSuite, canonical_json_bytes, digest_suite};
+use arkret_canonical::canonical::{ContentHasher, DigestSuite, canonical_json_bytes};
 use arkret_models_collaboration::events_payloads::call::{
     CallRecordingArtifact, CallRecordingEncryption, CallRecordingEncryptionAlgorithm,
     CallRecordingEncryptionContext, CallTranscriptArtifact, CallTranscriptEncryption,
@@ -329,7 +329,8 @@ impl<E: Serialize> CaptureStreamEncoder<E> {
         if count != self.index {
             return Err(Error::Protocol("recording stream geometry mismatch".into()));
         }
-        let blob_ref = BlobRef::new(format!("ak:blob:{}", self.hasher.finish()))?;
+        let (suite, digest) = self.hasher.finish_bytes();
+        let blob_ref = BlobRef::from_digest(suite, digest);
         Ok(CaptureStreamOutput {
             encryption: self.encryption,
             media_type: self.media_type,
@@ -353,7 +354,7 @@ pub struct CaptureStreamDecoder<E> {
     media_type: String,
     prefix: [u8; 19],
     pending: Zeroizing<Vec<u8>>,
-    expected_digest: String,
+    expected_digest: [u8; 32],
     expected_size: u64,
     plaintext_size: u64,
     count: u32,
@@ -424,14 +425,7 @@ impl<E: Serialize> CaptureStreamDecoder<E> {
         size_bytes: u64,
     ) -> Result<Self> {
         let (plaintext_size, count) = recording_stream_geometry(size_bytes, segment_bytes)?;
-        let digest = blob_ref
-            .as_str()
-            .strip_prefix("ak:blob:")
-            .ok_or_else(|| Error::Protocol("invalid recording BlobRef".into()))?;
-        let suite = digest
-            .split_once(':')
-            .ok_or_else(|| Error::Protocol("invalid recording digest".into()))?
-            .0;
+        let (suite, expected_digest) = blob_ref.suite_and_digest();
         Ok(Self {
             key,
             encryption,
@@ -439,13 +433,13 @@ impl<E: Serialize> CaptureStreamDecoder<E> {
             media_type,
             prefix,
             pending: Zeroizing::new(Vec::with_capacity(segment_bytes as usize + TAG_BYTES)),
-            expected_digest: digest.to_owned(),
+            expected_digest,
             expected_size: size_bytes,
             plaintext_size,
             count,
             next: 0,
             received: 0,
-            hasher: ContentHasher::new(digest_suite(suite)?),
+            hasher: ContentHasher::new(suite.digest_suite()),
             failed: false,
         })
     }
@@ -536,7 +530,7 @@ impl<E: Serialize> CaptureStreamDecoder<E> {
                 "recording ciphertext truncated or decoder poisoned".into(),
             ));
         }
-        if self.hasher.finish() != self.expected_digest {
+        if self.hasher.finish_bytes().1 != self.expected_digest {
             return Err(Error::Protocol("recording whole BlobRef mismatch".into()));
         }
         Ok(())

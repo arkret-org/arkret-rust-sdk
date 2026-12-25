@@ -42,7 +42,7 @@ fn the_exact_author_scope_root_and_successor_are_all_signed() {
     let mut other = intent.clone();
     other
         .payload_without_successor_acceptance
-        .expected_commit_id = Some(arkret_wire::StreamCommitId::from_digest([18;32]));
+        .expected_commit_id = Some(arkret_wire::StreamCommitId::from_digest([18; 32]));
     assert_ne!(other.digest().unwrap(), baseline_digest);
     let mut other = intent.clone();
     other.actor_id = intent

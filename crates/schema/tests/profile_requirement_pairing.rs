@@ -35,7 +35,7 @@ fn bundle(
     schema_status: Option<&str>,
 ) -> SpecArtifactBundle {
     let schemas = match schema_status {
-        Some(status) => vec![json!({"schema_id": schema_id, "status": status})],
+        Some(status) => vec![json!({"schema": schema_id, "status": status})],
         None => Vec::new(),
     };
     SpecArtifactBundle {

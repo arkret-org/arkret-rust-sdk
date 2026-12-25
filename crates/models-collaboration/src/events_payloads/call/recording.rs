@@ -90,13 +90,13 @@ pub(super) fn deserialize_recording_segment_bytes<'de, D: serde::Deserializer<'d
 }
 
 pub fn validate_recording_nonce_prefix(value: &Base64UrlString) -> Result<[u8; 19]> {
-    let bytes = arkret_canonical::base64url_decode(value.as_str())
-        .map_err(|e| WireError::Protocol(e.to_string()))?;
-    if arkret_canonical::base64url_encode(&bytes) != value.as_str() {
+    if !arkret_identifiers::is_canonical_base64url_19(value.as_str()) {
         return Err(WireError::Protocol(
-            "recording nonce_prefix is not canonical".into(),
+            "recording nonce_prefix must be canonical 19-byte Base64URL".into(),
         ));
     }
+    let bytes = arkret_canonical::base64url_decode(value.as_str())
+        .map_err(|e| WireError::Protocol(e.to_string()))?;
     bytes
         .try_into()
         .map_err(|_| WireError::Protocol("recording nonce_prefix must encode 19 octets".into()))
@@ -401,6 +401,13 @@ impl CallRecordingMetadata {
             if message.contains(ReasonCode::LEGAL_HOLD_ACTIVE) {
                 return Err(ReasonCode::LEGAL_HOLD_ACTIVE);
             }
+            return Err(ErrorCode::SCHEMA_VIOLATION);
+        }
+        if artifact
+            .deletion_audit
+            .as_ref()
+            .is_some_and(|audit| audit.status == CallRecordingDeletionStatus::Completed)
+        {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }
         if &artifact.call_id != call_id || &artifact.recording_id != recording_id {

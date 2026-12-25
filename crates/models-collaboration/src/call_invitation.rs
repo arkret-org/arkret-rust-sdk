@@ -92,8 +92,9 @@ impl CallInvitationEnvelope {
 impl CallInvitationAdmissionRequestBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
         self.invitation.validate_for_envelope(&self.envelope)?;
-        if let Some(focus_id) = &self.focus_id {
-            arkret_wire::validate_bounded_non_typed_identifier(focus_id, 64).map_err(invalid)?;
+        if let Some(focus_handle) = &self.focus_handle {
+            arkret_wire::validate_bounded_non_typed_identifier(focus_handle, 64)
+                .map_err(invalid)?;
         }
         if self.subject_actor_id.as_account_id() != Some(&self.invitation.holder_account_id)
             || (self.invitation.holder_admission_generation.is_some()
@@ -107,7 +108,7 @@ impl CallInvitationAdmissionRequestBody {
         }
         match self.admission_phase {
             CallInvitationAdmissionPhase::ProductDelivery
-                if self.focus_id.is_none() && self.desired_media.is_none() => {}
+                if self.focus_handle.is_none() && self.desired_media.is_none() => {}
             _ => return Err(invalid("call admission phase fields or media differ")),
         }
         Ok(())
@@ -125,11 +126,11 @@ pub fn valid_nonce(nonce: &str) -> bool {
 pub fn voluntary_join_signing_input_from_value(
     value: &serde_json::Value,
 ) -> arkret_wire::Result<Vec<u8>> {
-    let focus_id = value
-        .get("focus_id")
+    let focus_handle = value
+        .get("focus_handle")
         .and_then(serde_json::Value::as_str)
-        .ok_or_else(|| invalid("voluntary join focus_id is absent or not a string"))?;
-    arkret_wire::validate_bounded_non_typed_identifier(focus_id, 64).map_err(invalid)?;
+        .ok_or_else(|| invalid("voluntary join focus_handle is absent or not a string"))?;
+    arkret_wire::validate_bounded_non_typed_identifier(focus_handle, 64).map_err(invalid)?;
     let mut unsigned = value.clone();
     unsigned
         .get_mut("join_context")
@@ -298,8 +299,7 @@ impl HumanSelfConsentCurrentReadResponseBody {
         now: arkret_canonical::Timestamp,
     ) -> arkret_wire::Result<()> {
         request.validate()?;
-        if self.request_digest != canonical_request_digest(request)?
-        {
+        if self.request_digest != canonical_request_digest(request)? {
             return Err(invalid(
                 "Human self Consent current read is bound to a different request",
             ));

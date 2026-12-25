@@ -34,7 +34,7 @@ pub struct PcrGenesisAdmissionInput {
     pub idempotency_key: IdempotencyKey,
     pub registration_request_digest: Hash,
     pub account_subject: Hash,
-    pub identity_creation_lease_id: String,
+    pub identity_creation_lease_handle: String,
     pub lease_fence: u64,
     pub initial_session: arkret_models_identity::InitialSessionGrantIntent,
     pub principal_registration_anchor: PrincipalRegistrationAnchor,
@@ -117,7 +117,7 @@ impl PcrGenesisAdmissionInput {
                 $proof.validate_shape()?;
                 if self.account_authority_id != $proof.audience_id
                     || self.account_subject != $proof.account_subject
-                    || self.identity_creation_lease_id != $proof.identity_creation_lease_id
+                    || self.identity_creation_lease_handle != $proof.identity_creation_lease_handle
                     || self.lease_fence != $proof.lease_fence
                     || self.initial_session.canonical_request_digest()?
                         != $proof.initial_session_request_digest

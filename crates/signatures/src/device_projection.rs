@@ -1,7 +1,7 @@
 //! Origin-Station endpoint liveness attestation (`crypto-media/device-lifecycle.md` §8.2).
 //!
 //! `EndpointLivenessAttestation` (`ak.endpoint_liveness_attestation.v1`) is the closed
-//! 6+1 field origin-Station bare 64-byte Ed25519 signature over `(endpoint_bundle_id,
+//! 6+1 field origin-Station bare 64-byte Ed25519 signature over `(endpoint_bundle_ref,
 //! device_authorize_event_id, attested_at, expires_at, owner_transfer_acceptance_intent_digest?,
 //! verification_method)`. Both `H` at issuance and `G` at first admission enforce
 //! `0 < expires_at - attested_at <= 30000ms`, `expires_at <= min_chain_cert_expires_at`
@@ -13,8 +13,8 @@ use arkret_models_crypto::{
     DeviceAuthorizationWindow, EndpointLivenessAttestation, RecoveredEndpointDeviceProjection,
 };
 use arkret_wire::{
-    AccountId, Base64UrlString, Did, DidCoreId, DidUrl, EndpointAuthBundleEntry,
-    EndpointAuthBundleId, EventId, Hash,
+    AccountId, Base64UrlString, Did, DidCoreId, DidUrl, EndpointAuthBundleEntry, EndpointBundleRef,
+    EventId, Hash,
 };
 use ed25519_dalek::{Signer as _, SigningKey, VerifyingKey};
 
@@ -23,7 +23,7 @@ use crate::PublicKeyMaterial;
 /// Sign one closed 6+1 field [`EndpointLivenessAttestation`].
 #[allow(clippy::too_many_arguments)]
 pub fn sign_endpoint_liveness_attestation(
-    endpoint_bundle_id: EndpointAuthBundleId,
+    endpoint_bundle_ref: EndpointBundleRef,
     device_authorize_event_id: EventId,
     attested_at: Timestamp,
     expires_at: Timestamp,
@@ -33,7 +33,7 @@ pub fn sign_endpoint_liveness_attestation(
     signing_key: &SigningKey,
 ) -> arkret_wire::Result<EndpointLivenessAttestation> {
     let mut attestation = EndpointLivenessAttestation {
-        endpoint_bundle_id,
+        endpoint_bundle_ref,
         device_authorize_event_id,
         attested_at,
         expires_at,
@@ -221,8 +221,8 @@ mod tests {
         DidCoreId::new("ak:did_core:webvh:z6mkfixtureps").unwrap()
     }
 
-    fn bundle_id() -> EndpointAuthBundleId {
-        EndpointAuthBundleId::new(format!("ak:endpoint_bundle:sha256:{}", "a".repeat(64))).unwrap()
+    fn bundle_id() -> EndpointBundleRef {
+        EndpointBundleRef::from_digest([0xaa; 32])
     }
 
     fn authorize_event_id() -> EventId {

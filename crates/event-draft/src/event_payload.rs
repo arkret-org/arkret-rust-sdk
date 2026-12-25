@@ -2,7 +2,8 @@
 
 #[cfg(feature = "extension")]
 use arkret_models_applet::applet::{
-    AppletRegistrationPayload, RealmActorCreatePayload, RealmActorUpdatePayload, RealmActorStatusSetPayload,
+    AppletRegistrationPayload, RealmActorCreatePayload, RealmActorStatusSetPayload,
+    RealmActorUpdatePayload,
 };
 #[cfg(feature = "extension")]
 use arkret_models_applet::applet_audit_payload::AppletBridgeErrorPayload;
@@ -55,7 +56,7 @@ use arkret_models_kernel::governance::realm_invite_link::{
     RealmInviteLinkAcceptPayload, RealmInviteLinkCreatePayload, RealmInviteLinkRevokePayload,
 };
 use arkret_models_kernel::governance::realm_lifecycle::{
-    ObjectLifecyclePayload, RealmLifecycleSetPayload, RealmTombstonePayload,
+    RealmLifecycleSetPayload, RealmTombstonePayload, StrandStateTransitionPayload,
 };
 use arkret_wire::{Event, Result, WireError, event_spec};
 use serde::Serialize;
@@ -280,7 +281,7 @@ event_payload_accessors! {
         event_spec::RealmCreate => (as_realm_create, RealmCreatePayload, |payload: &RealmCreatePayload| payload.object.validate()),
         event_spec::RealmGovernanceStationChange => (as_realm_governance_station_change, RealmGovernanceStationChangePayload),
         event_spec::RealmAuthorityReset => (as_realm_authority_reset, RealmAuthorityResetPayload),
-        event_spec::RealmProfile => (as_realm_profile, RealmProfile),
+        event_spec::RealmProfile => (as_realm_profile, RealmProfilePayload, RealmProfilePayload::validate),
         event_spec::RealmAlias => (as_realm_alias, RealmAliasPayload),
         event_spec::RealmOrganization => (as_realm_organization, RealmOrganizationPayload, RealmOrganizationPayload::validate),
         event_spec::RealmLink => (as_realm_link, RealmLinkPayload),
@@ -289,8 +290,8 @@ event_payload_accessors! {
         event_spec::IdentityAccountabilityGrant => (as_identity_accountability_grant, AccountabilityGrantPayload),
         event_spec::MemberState => (as_member_state, MembershipPayload, MembershipPayload::validate),
         event_spec::MemberIdentityUpdate => (as_member_identity_update, MemberIdentityUpdatePayload),
-        event_spec::StrandArchive => (as_strand_archive, ObjectLifecyclePayload),
-        event_spec::StrandRestore => (as_strand_restore, ObjectLifecyclePayload),
+        event_spec::StrandArchive => (as_strand_archive, StrandStateTransitionPayload),
+        event_spec::StrandRestore => (as_strand_restore, StrandStateTransitionPayload),
         event_spec::RealmGhostCreate => (as_realm_ghost_create, RealmGhostCreatePayload, RealmGhostCreatePayload::validate),
         event_spec::RealmGhostProfileUpdate => (as_realm_ghost_profile_update, RealmGhostProfileUpdatePayload),
         event_spec::RealmGhostStatusSet => (as_realm_ghost_status_set, RealmGhostStatusSetPayload),
@@ -345,7 +346,7 @@ event_payload_accessors! {
         event_spec::StrandCreate => (as_strand_create, StrandCreatePayload, StrandCreatePayload::validate),
         event_spec::StrandUpdate => (as_strand_update, StrandPatchPayload, StrandPatchPayload::validate),
         event_spec::StrandStageSet => (as_strand_stage_set, StrandStageSetPayload),
-        event_spec::StrandTracksUpdate => (as_strand_tracks_update, StrandPatchPayload, StrandPatchPayload::validate_tracks_update),
+        event_spec::StrandTracksUpdate => (as_strand_tracks_update, StrandTracksUpdatePayload, StrandTracksUpdatePayload::validate),
         event_spec::StrandMove => (as_strand_move, StrandMovePayload, StrandMovePayload::validate),
         event_spec::StrandReorder => (as_strand_reorder, StrandReorderPayload),
         event_spec::AgentInteractionSet => (as_agent_interaction_set, AgentInteractionSetPayload),
@@ -466,6 +467,7 @@ mod tests {
     fn strand_track_configuration_excludes_content_evidence() {
         let mut payload = json!({
             "strand_id": StrandId::from_event_id(&event_id(22)),
+            "expected_commit_id": arkret_wire::StreamCommitId::from_digest([22; 32]),
             "patch": {"tracks.discussion.enabled": {"op":"set","value":true}}
         });
         let tracks = EventKind::StrandTracksUpdate;
@@ -486,7 +488,7 @@ mod tests {
         };
         let binding = json!({
             "schema": "ak.schema.sidecar_event_exchange_binding.v1",
-            "exchange_id": "exchange-fixture-0000001",
+            "exchange_handle": "exchange-fixture-0000001",
             "role": "user_facing_response",
             "request_event_id": event_id(44),
         });
@@ -498,6 +500,8 @@ mod tests {
             if kind == EventKind::MessageRevise {
                 payload.as_object_mut().unwrap().remove("strand_id");
                 payload["message_id"] = json!(MessageId::from_event_id(&event_id(2)));
+                payload["expected_commit_id"] =
+                    json!(arkret_wire::StreamCommitId::from_digest([2; 32]));
                 payload["creation_context"] = json!({
                     "strand_id": StrandId::from_event_id(&event_id(3)),
                     "created_by": event.actor_id,
@@ -524,6 +528,7 @@ mod tests {
         let message_id = MessageId::from_event_id(&event_id(1));
         revise.payload = serde_json::from_value(json!({
             "message_id": message_id,
+            "expected_commit_id": arkret_wire::StreamCommitId::from_digest([1; 32]),
             "creation_context": {
                 "strand_id": StrandId::from_event_id(&event_id(3)),
                 "created_by": revise.actor_id,

@@ -5,9 +5,7 @@ use std::fs;
 use arkret_models_collaboration::consent_operations::{
     ConsentCurrentReadRequestBody, ConsentRequestRequestBody, CurrentConsent,
 };
-use arkret_models_collaboration::events_payloads::direct_conversation::{
-    DirectConversationBindingFacts,
-};
+use arkret_models_collaboration::events_payloads::direct_conversation::DirectConversationBindingFacts;
 use arkret_models_collaboration::message_authoring::MessageAuthoringIntent;
 use arkret_models_kernel::events_payloads::consent::ConsentReplacePayload;
 use arkret_models_kernel::governance::holder_quarantine::{

@@ -88,20 +88,17 @@ pub use proof::{
     Ed25519DetachedJwsSigner, Ed25519DetachedJwsVerifier, EventProofBuilder, EventSigner,
     EventVerifier, PublicKeyMaterial, SignedPayload, SignerError, VerifierError,
     build_proof_envelope, ed25519_detached_jws_from_signature, ed25519_detached_jws_signing_input,
-    sign_ed25519_detached_jws, verify_detached_ed25519_signature,
-    verify_ed25519_payload_proof, verify_ed25519_event_binding,
+    sign_ed25519_detached_jws, verify_detached_ed25519_signature, verify_ed25519_event_binding,
     verify_ed25519_event_proof, verify_ed25519_event_proof_with_digest_suite,
-    verify_ed25519_raw_transcript_signature, verify_ed25519_signal_proof,
-    verify_event_producer_proof,
+    verify_ed25519_payload_proof, verify_ed25519_raw_transcript_signature,
+    verify_ed25519_signal_proof, verify_event_producer_proof,
 };
 #[cfg(feature = "collaboration")]
 pub use realm_organization::realm_organization_statement_sign;
 use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "collaboration")]
-pub use crate::device_authorization::{
-    verify_device_authorize_possession,
-};
+pub use crate::device_authorization::verify_device_authorize_possession;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VerificationMethodDocument {

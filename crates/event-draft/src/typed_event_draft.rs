@@ -4,10 +4,7 @@ use std::collections::BTreeMap;
 use std::marker::PhantomData;
 
 use arkret_canonical::{DigestSuite, Timestamp};
-use arkret_wire::{
-    ActorId, AppletId, AuthoredEvent, AuthorizationRef,
-    ScopeRef, SemanticRef,
-};
+use arkret_wire::{ActorId, AppletId, AuthoredEvent, AuthorizationRef, ScopeRef, SemanticRef};
 use serde_json::Value;
 
 use crate::{EventDraftError, EventIntent, EventSpec, Result};
@@ -107,14 +104,10 @@ impl<K: EventSpec> TypedEventDraft<K> {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use arkret_models_kernel::events_payloads::DeviceReanchorPayload;
-    use arkret_wire::{
-        AccountId, DidCoreId,
-        RealmId, event_spec,
-    };
+    use arkret_wire::{AccountId, DidCoreId, RealmId, event_spec};
     use serde_json::json;
 
     use super::*;
@@ -172,5 +165,4 @@ mod tests {
             payload
         );
     }
-
 }

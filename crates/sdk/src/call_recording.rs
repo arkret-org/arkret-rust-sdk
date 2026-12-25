@@ -139,7 +139,7 @@ impl BoundRecordingSource {
         fence: &RecordingEpochFence,
         start_producer: &VerifiedProducerEvent,
         start_commit: &VerifiedStreamCommit,
-        focus_id: String,
+        focus_handle: String,
         parameters: RecordingStreamParameters,
     ) -> Result<FencedRecordingWriter, WireError> {
         let installed = self.installed_epoch()?;
@@ -152,7 +152,7 @@ impl BoundRecordingSource {
             ));
         }
         fence
-            .begin_recording(group, installed, &start.event, focus_id, parameters)
+            .begin_recording(group, installed, &start.event, focus_handle, parameters)
             .map_err(protocol)
     }
 
@@ -162,7 +162,7 @@ impl BoundRecordingSource {
         fence: &RecordingEpochFence,
         start_producer: &VerifiedProducerEvent,
         start_commit: &VerifiedStreamCommit,
-        focus_id: String,
+        focus_handle: String,
         parameters: RecordingStreamParameters,
     ) -> Result<FencedTranscriptWriter, WireError> {
         let installed = self.installed_epoch()?;
@@ -175,7 +175,7 @@ impl BoundRecordingSource {
             ));
         }
         fence
-            .begin_transcript(group, installed, &start.event, focus_id, parameters)
+            .begin_transcript(group, installed, &start.event, focus_handle, parameters)
             .map_err(protocol)
     }
 }

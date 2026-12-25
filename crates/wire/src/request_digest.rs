@@ -34,8 +34,8 @@ mod tests {
     #[test]
     fn the_label_separates_two_otherwise_identical_bodies() {
         let body = serde_json::json!({"request_id": "ak:request:a"});
-        let left = framed_request_digest("ak.left-v1", &body).expect("digest");
-        let right = framed_request_digest("ak.right-v1", &body).expect("digest");
+        let left = framed_request_digest("ak.left.v1", &body).expect("digest");
+        let right = framed_request_digest("ak.right.v1", &body).expect("digest");
         assert_ne!(left, right);
     }
 

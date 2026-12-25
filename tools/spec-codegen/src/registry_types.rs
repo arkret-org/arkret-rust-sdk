@@ -573,16 +573,16 @@ fn generate_operations(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     let artifact = Artifact::load(artifacts_dir, "registry/contract-registry.json")?;
     let rows = sorted_rows(
         artifact.section_array("operation_registry", "operations")?,
-        "operation_id",
+        "operation",
     )?;
-    validate_unique(&rows, "operation_id", &["ak."])?;
+    validate_unique(&rows, "operation", &["ak."])?;
     let mut output = header(&[&artifact.source], &format!("registered={}", rows.len()));
     output.push_str("use serde::{Deserialize, Serialize};\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]\n#[repr(usize)]\npub enum ServiceOperationId {\n");
     for row in &rows {
         writeln!(
             output,
             "    {},",
-            variant(string(row, "operation_id")?, &["ak."])
+            variant(string(row, "operation")?, &["ak."])
         )?;
     }
     output.push_str("}\n\npub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[\n");
@@ -590,7 +590,7 @@ fn generate_operations(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         writeln!(
             output,
             "    ServiceOperationId::{},",
-            associated_name(string(row, "operation_id")?, &["ak."])
+            associated_name(string(row, "operation")?, &["ak."])
         )?;
     }
     output.push_str("];\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum DurableEffectKind { EventLog, ActorPrivateEvent, Branched, None }\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum DurableEventTarget { Static(&'static [&'static str]), Dynamic(&'static str), DynamicMany(&'static [&'static str]) }\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct DurableEffectDescriptor { pub kind: DurableEffectKind, pub target: Option<DurableEventTarget>, pub rationale: Option<&'static str> }\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ServiceOperationDescriptor { pub id: ServiceOperationId, pub http_method: &'static str, pub http_path: &'static str, pub body_class: Option<&'static str>, pub max_canonical_body_bytes: Option<usize>, pub success_shape_kind: &'static str, pub idempotency_mechanism: Option<&'static str>, pub retry_safe: Option<bool>, pub request_schema_ref: Option<&'static str>, pub response_schema_ref: Option<&'static str>, pub durable_effect: Option<DurableEffectDescriptor> }\n\nimpl ServiceOperationId {\n    pub const ALL: &'static [Self] = &[\n");
@@ -598,12 +598,12 @@ fn generate_operations(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         writeln!(
             output,
             "        Self::{},",
-            variant(string(row, "operation_id")?, &["ak."])
+            variant(string(row, "operation")?, &["ak."])
         )?;
     }
     output.push_str("    ];\n\n");
     for row in &rows {
-        let id = string(row, "operation_id")?;
+        let id = string(row, "operation")?;
         writeln!(
             output,
             "    pub const {}: &'static str = {};",
@@ -613,7 +613,7 @@ fn generate_operations(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     }
     output.push_str("\n    pub const fn as_str(self) -> &'static str { match self {\n");
     for row in &rows {
-        let id = string(row, "operation_id")?;
+        let id = string(row, "operation")?;
         writeln!(
             output,
             "        Self::{} => Self::{},",
@@ -624,7 +624,7 @@ fn generate_operations(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     output
         .push_str("    } }\n\n    pub fn from_wire(value: &str) -> Option<Self> { match value {\n");
     for row in &rows {
-        let id = string(row, "operation_id")?;
+        let id = string(row, "operation")?;
         writeln!(
             output,
             "        Self::{} => Some(Self::{}),",
@@ -641,7 +641,7 @@ fn generate_operations(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         writeln!(
             output,
             "    ServiceOperationDescriptor {{\n        id: ServiceOperationId::{},\n        http_method: {},\n        http_path: {},\n        body_class: {},\n        max_canonical_body_bytes: {},\n        success_shape_kind: {},\n        idempotency_mechanism: {},\n        retry_safe: {},\n        request_schema_ref: {},\n        response_schema_ref: {},\n        durable_effect: {},\n    }},",
-            variant(string(row, "operation_id")?, &["ak."]),
+            variant(string(row, "operation")?, &["ak."]),
             rust_string(method),
             rust_string(path),
             option_string(row.get("body_class").and_then(Value::as_str)),
@@ -662,14 +662,14 @@ fn generate_operations(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     let waits = artifact.section_array("operation_registry", "wait_for_bindings")?;
     let mut seen = BTreeSet::new();
     for wait in waits {
-        let operation = string(wait, "operation_id")?;
+        let operation = string(wait, "operation")?;
         let binding = string(wait, "binding_kind")?;
         if !seen.insert((operation, binding)) {
             bail!("duplicate wait-for operation/binding {operation} {binding}");
         }
         if !rows
             .iter()
-            .any(|row| row.get("operation_id").and_then(Value::as_str) == Some(operation))
+            .any(|row| row.get("operation").and_then(Value::as_str) == Some(operation))
         {
             bail!("unregistered wait-for operation {operation}");
         }
@@ -695,24 +695,24 @@ fn generate_operation_errors(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     let errors = Artifact::load(artifacts_dir, "registry/error-code-registry.json")?;
     let operation_rows = sorted_rows(
         operations.section_array("operation_registry", "operations")?,
-        "operation_id",
+        "operation",
     )?;
-    let mapping_rows = sorted_rows(mapping.array("operations")?, "operation_id")?;
-    validate_unique(&mapping_rows, "operation_id", &["ak."])?;
+    let mapping_rows = sorted_rows(mapping.array("operations")?, "operation")?;
+    validate_unique(&mapping_rows, "operation", &["ak."])?;
     let operation_ids = operation_rows
         .iter()
-        .map(|row| string(row, "operation_id").map(str::to_owned))
+        .map(|row| string(row, "operation").map(str::to_owned))
         .collect::<Result<BTreeSet<_>>>()?;
     let mapped_ids = mapping_rows
         .iter()
-        .map(|row| string(row, "operation_id").map(str::to_owned))
+        .map(|row| string(row, "operation").map(str::to_owned))
         .collect::<Result<BTreeSet<_>>>()?;
     if operation_ids != mapped_ids {
         bail!("operations-error-mapping operation set differs from operation registry");
     }
     let operation_http = operation_rows
         .iter()
-        .map(|row| Ok((string(row, "operation_id")?, string(row, "http")?)))
+        .map(|row| Ok((string(row, "operation")?, string(row, "http")?)))
         .collect::<Result<BTreeMap<_, _>>>()?;
     let top_level = active_error_rows(&sorted_rows(errors.array("codes")?, "code")?, "error code")?
         .iter()
@@ -731,7 +731,7 @@ fn generate_operation_errors(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     );
     output.push_str("use crate::{ErrorCode, ReasonCode, ServiceOperationId};\n\n#[derive(Clone, Debug, PartialEq, Eq)]\npub enum OperationSpecificError {\n    Code(ErrorCode),\n    Reason(ReasonCode),\n}\n\nimpl ServiceOperationId {\n    pub fn operation_specific_errors(self) -> &'static [OperationSpecificError] {\n        OPERATION_SPECIFIC_ERRORS[self as usize]\n    }\n}\n\npub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[\n");
     for row in &mapping_rows {
-        let operation_id = string(row, "operation_id")?;
+        let operation_id = string(row, "operation")?;
         if string(row, "http_alias")? != operation_http[operation_id] {
             bail!("{operation_id} error mapping HTTP alias differs from operation registry");
         }
@@ -783,16 +783,21 @@ fn generate_operation_errors(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         let status_ctx = row["status_context"].as_str().unwrap_or("default");
         let reason_rows = errors.array("reason_codes")?;
         let reason_entry = reason_rows.iter().find(|v| v["code"] == row["reason_code"]);
-        let status = if let Some(reason) = reason_entry.filter(|r| r.get("response_status").is_some()) {
-            reason.get("http_status_by_context").and_then(|v| v.get(status_ctx)).and_then(Value::as_u64).or_else(|| reason["response_status"].as_u64())
-        } else if status_ctx != "default" {
-            code_entry["http_status_by_context"][status_ctx]
-                .as_u64()
-                .or_else(|| code_entry["http_status"].as_u64())
-        } else {
-            code_entry["http_status"].as_u64()
-        }
-        .context("missing error status")?;
+        let status =
+            if let Some(reason) = reason_entry.filter(|r| r.get("response_status").is_some()) {
+                reason
+                    .get("http_status_by_context")
+                    .and_then(|v| v.get(status_ctx))
+                    .and_then(Value::as_u64)
+                    .or_else(|| reason["response_status"].as_u64())
+            } else if status_ctx != "default" {
+                code_entry["http_status_by_context"][status_ctx]
+                    .as_u64()
+                    .or_else(|| code_entry["http_status"].as_u64())
+            } else {
+                code_entry["http_status"].as_u64()
+            }
+            .context("missing error status")?;
         let facts = &row["visible_discriminator_fields"];
         let budget = row["max_automatic_resubmissions"]
             .as_u64()
@@ -808,11 +813,13 @@ fn generate_operation_errors(artifacts_dir: &Path) -> Result<GeneratedOutput> {
                 .map(|v| v.as_str().context("invalid input"))
                 .collect()
         };
-        let action = row["recovery_class"].as_str().context("missing recovery_class")?;
+        let action = row["recovery_class"]
+            .as_str()
+            .context("missing recovery_class")?;
         let automatic = budget == 1;
         let req_inputs = required("request_inputs")?;
         let resp_required = required("response_required")?;
-        let op_id = string(row, "operation_id")?;
+        let op_id = string(row, "operation")?;
         let mode = string(row, "client_selected_auth_mode")?;
         let reason = option_string(row["reason_code"].as_str());
         let req_kind = option_string(facts["request.kind"].as_str());
@@ -1000,7 +1007,7 @@ fn generate_security_strings(artifacts_dir: &Path) -> Result<GeneratedOutput> {
             rust_string(string(row, "hpke_info")?),
             rust_string(string(row, "hpke_aad")?),
             row["info_equals_aad"],
-            rust_string(string(row, "vector_id")?)
+            rust_string(string(row, "vector")?)
         )?;
     }
     output.push_str("];\n\n");
@@ -1062,7 +1069,7 @@ fn generate_security_strings(artifacts_dir: &Path) -> Result<GeneratedOutput> {
             rust_string(string(row, "name")?),
             rust_string(&value_as_string(field(row, "codepoint")?, "codepoint")?),
             rust_string(string(row, "status")?),
-            option_string(row.get("profile_id").and_then(Value::as_str)),
+            option_string(row.get("profile").and_then(Value::as_str)),
             option_string(row.get("rejection_error").and_then(Value::as_str))
         )?;
     }
@@ -1121,9 +1128,9 @@ fn generate_capability_discovery(artifacts_dir: &Path) -> Result<GeneratedOutput
         .iter()
         .map(|v| v.as_object().context("feature is not object"))
         .collect::<Result<Vec<_>>>()?;
-    features.sort_by_key(|row| string(row, "feature_id").unwrap());
+    features.sort_by_key(|row| string(row, "feature").unwrap());
     validate_unique(&bundles, "operation_bundle_id", &["ak.operation_bundle."])?;
-    validate_unique(&features, "feature_id", &["ak.feature."])?;
+    validate_unique(&features, "feature", &["ak.feature."])?;
     let mut output = header(
         &[&artifact.source],
         &format!(
@@ -1138,7 +1145,7 @@ fn generate_capability_discovery(artifacts_dir: &Path) -> Result<GeneratedOutput
         .pointer("/operation_registry/discovery_bootstrap_binding")
         .and_then(Value::as_object)
         .context("contract registry missing the discovery bootstrap binding")?;
-    let bootstrap_operation = variant(string(bootstrap, "operation_id")?, &["ak."]);
+    let bootstrap_operation = variant(string(bootstrap, "operation")?, &["ak."]);
     let bootstrap_kind = binding_variant(string(bootstrap, "binding_kind")?)?;
     let bundle_start = output
         .find("pub const OPERATION_BUNDLES:")
@@ -1173,7 +1180,7 @@ fn generate_capability_discovery(artifacts_dir: &Path) -> Result<GeneratedOutput
             writeln!(
                 output,
                 "        OperationBindingPair {{ operation_id: ServiceOperationId::{}, binding_kind: {} }},",
-                variant(string(member, "operation_id")?, &["ak."]),
+                variant(string(member, "operation")?, &["ak."]),
                 binding_variant(string(member, "binding_kind")?)?
             )?;
         }
@@ -1183,7 +1190,7 @@ fn generate_capability_discovery(artifacts_dir: &Path) -> Result<GeneratedOutput
     // Feature identifiers share the descriptor owner and canonical input.
     let mut feature_constants = String::from("\nimpl FeatureDescriptor {\n");
     for feature in &features {
-        let id = string(feature, "feature_id")?;
+        let id = string(feature, "feature")?;
         writeln!(
             feature_constants,
             "    pub const {}: &'static str = {};",
@@ -1207,7 +1214,7 @@ fn generate_capability_discovery(artifacts_dir: &Path) -> Result<GeneratedOutput
         writeln!(
             output,
             "    FeatureDescriptor {{ feature_id: {}, status: {status}, defined_in: {}, service_kinds: &[{service_kinds}], required_operation_pairs: &[",
-            rust_string(string(feature, "feature_id")?),
+            rust_string(string(feature, "feature")?),
             rust_string(string(feature, "defined_in")?)
         )?;
         for pair in field(feature, "required_operation_pairs")?
@@ -1218,7 +1225,7 @@ fn generate_capability_discovery(artifacts_dir: &Path) -> Result<GeneratedOutput
             writeln!(
                 output,
                 "        OperationBindingPair {{ operation_id: ServiceOperationId::{}, binding_kind: {} }},",
-                variant(string(pair, "operation_id")?, &["ak."]),
+                variant(string(pair, "operation")?, &["ak."]),
                 binding_variant(string(pair, "binding_kind")?)?
             )?;
         }
@@ -1306,11 +1313,11 @@ fn generate_profile_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     }
     let owned = rows
         .iter()
-        .map(|(id, _)| Map::from_iter([(String::from("profile_id"), Value::String(id.clone()))]))
+        .map(|(id, _)| Map::from_iter([(String::from("profile"), Value::String(id.clone()))]))
         .collect::<Vec<_>>();
     validate_unique(
         &owned.iter().collect::<Vec<_>>(),
-        "profile_id",
+        "profile",
         &["ak.profile."],
     )?;
     let mut output = header(&[&artifact.source], &format!("profile_ids={}", rows.len()));
@@ -1382,15 +1389,15 @@ fn generate_did_freshness_profiles(artifacts_dir: &Path) -> Result<GeneratedOutp
         artifacts_dir,
         "registry/did-freshness-profile-registry.json",
     )?;
-    let rows = sorted_rows(artifact.array("profiles")?, "freshness_profile_id")?;
-    validate_unique(&rows, "freshness_profile_id", &["ak.did_freshness."])?;
+    let rows = sorted_rows(artifact.array("profiles")?, "freshness_profile")?;
+    validate_unique(&rows, "freshness_profile", &["ak.did_freshness."])?;
     let mut output = header(&[&artifact.source], &format!("registered={}", rows.len()));
     output.push_str("#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]\npub enum DidFreshnessProfileId {\n");
     for row in &rows {
         writeln!(
             output,
             "    {},",
-            variant(string(row, "freshness_profile_id")?, &["ak.did_freshness."])
+            variant(string(row, "freshness_profile")?, &["ak.did_freshness."])
         )?;
     }
     output.push_str("}\n\n/// Registered risk tier of a freshness profile. Fixed by registration:\n/// a deployment declares only the numeric windows.\n#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]\n#[serde(rename_all = \"snake_case\")]\npub enum DidFreshnessRiskTier { Low, Medium, High }\n\nimpl DidFreshnessProfileId {\n    pub const ALL: &'static [Self] = &[\n");
@@ -1398,12 +1405,12 @@ fn generate_did_freshness_profiles(artifacts_dir: &Path) -> Result<GeneratedOutp
         writeln!(
             output,
             "        Self::{},",
-            variant(string(row, "freshness_profile_id")?, &["ak.did_freshness."])
+            variant(string(row, "freshness_profile")?, &["ak.did_freshness."])
         )?;
     }
     output.push_str("    ];\n\n");
     for row in &rows {
-        let id = string(row, "freshness_profile_id")?;
+        let id = string(row, "freshness_profile")?;
         writeln!(
             output,
             "    pub const {}: &'static str = {};",
@@ -1413,7 +1420,7 @@ fn generate_did_freshness_profiles(artifacts_dir: &Path) -> Result<GeneratedOutp
     }
     output.push_str("\n    pub const fn as_str(self) -> &'static str { match self {\n");
     for row in &rows {
-        let id = string(row, "freshness_profile_id")?;
+        let id = string(row, "freshness_profile")?;
         writeln!(
             output,
             "        Self::{} => Self::{},",
@@ -1434,13 +1441,13 @@ fn generate_did_freshness_profiles(artifacts_dir: &Path) -> Result<GeneratedOutp
         writeln!(
             output,
             "        Self::{} => DidFreshnessRiskTier::{tier},",
-            variant(string(row, "freshness_profile_id")?, &["ak.did_freshness."])
+            variant(string(row, "freshness_profile")?, &["ak.did_freshness."])
         )?;
     }
     output
         .push_str("    } }\n\n    pub fn from_wire(value: &str) -> Option<Self> { match value {\n");
     for row in rows {
-        let id = string(row, "freshness_profile_id")?;
+        let id = string(row, "freshness_profile")?;
         writeln!(
             output,
             "        Self::{} => Some(Self::{}),",
@@ -1571,9 +1578,9 @@ fn generate_schema_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     let artifact = Artifact::load(artifacts_dir, "registry/contract-registry.json")?;
     let rows = sorted_rows(
         artifact.section_array("schema_registry", "schemas")?,
-        "schema_id",
+        "schema",
     )?;
-    validate_unique(&rows, "schema_id", &["ak.schema.", "ak."])?;
+    validate_unique(&rows, "schema", &["ak.schema.", "ak."])?;
     let active = rows
         .iter()
         .copied()
@@ -1593,7 +1600,7 @@ fn generate_schema_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         writeln!(
             output,
             "    {},",
-            variant(string(row, "schema_id")?, &["ak.schema.", "ak."])
+            variant(string(row, "schema")?, &["ak.schema.", "ak."])
         )?;
     }
     output.push_str("}\n\nimpl SchemaId {\n    pub const ALL: &'static [Self] = &[\n");
@@ -1601,7 +1608,7 @@ fn generate_schema_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         writeln!(
             output,
             "        Self::{},",
-            variant(string(row, "schema_id")?, &["ak.schema.", "ak."])
+            variant(string(row, "schema")?, &["ak.schema.", "ak."])
         )?;
     }
     output.push_str("    ];\n\n    /// Rows the registry declares `active`; excludes `candidate` rows.\n    pub const ACTIVE: &'static [Self] = &[\n");
@@ -1609,7 +1616,7 @@ fn generate_schema_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         writeln!(
             output,
             "        Self::{},",
-            variant(string(row, "schema_id")?, &["ak.schema.", "ak."])
+            variant(string(row, "schema")?, &["ak.schema.", "ak."])
         )?;
     }
     output.push_str("    ];\n\n");
@@ -1617,7 +1624,7 @@ fn generate_schema_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         if let Some(description) = row.get("description").and_then(Value::as_str) {
             writeln!(output, "    /// {}", rustdoc(description))?;
         }
-        let id = string(row, "schema_id")?;
+        let id = string(row, "schema")?;
         writeln!(
             output,
             "    pub const {}: &'static str = {};",
@@ -1627,7 +1634,7 @@ fn generate_schema_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     }
     output.push_str("\n    pub const fn as_str(self) -> &'static str {\n        match self {\n");
     for row in &rows {
-        let id = string(row, "schema_id")?;
+        let id = string(row, "schema")?;
         writeln!(
             output,
             "            Self::{} => Self::{},",
@@ -1640,13 +1647,13 @@ fn generate_schema_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         writeln!(
             output,
             "            Self::{} => {},",
-            variant(string(row, "schema_id")?, &["ak.schema.", "ak."]),
+            variant(string(row, "schema")?, &["ak.schema.", "ak."]),
             rust_string(string(row, "file")?)
         )?;
     }
     output.push_str("        }\n    }\n\n    pub fn from_wire(value: &str) -> Option<Self> {\n        match value {\n");
     for row in &rows {
-        let id = string(row, "schema_id")?;
+        let id = string(row, "schema")?;
         writeln!(
             output,
             "            Self::{} => Some(Self::{}),",
@@ -1800,7 +1807,9 @@ fn generate_error_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     let rows = active_error_rows(&registered, "error code")?;
     let reason_rows = artifact.array("reason_codes")?;
     let contexts = rows
-        .iter().copied().chain(reason_rows.iter().copied())
+        .iter()
+        .copied()
+        .chain(reason_rows.iter().copied())
         .filter_map(|row| row.get("http_status_by_context").and_then(Value::as_object))
         .flat_map(|map| map.keys().cloned())
         .collect::<BTreeSet<_>>()
@@ -1925,26 +1934,50 @@ fn generate_error_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     );
     output.push_str("\npub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::RecoveryClass)> {\n    match selector {\n");
     for row in rows.iter().copied().chain(reason_rows.iter().copied()) {
-        let Some(class) = row.get("default_recovery_class").and_then(Value::as_str) else { continue };
+        let Some(class) = row.get("default_recovery_class").and_then(Value::as_str) else {
+            continue;
+        };
         let selector = string(row, "code")?;
-        let base = row.get("problem_code").and_then(Value::as_str).unwrap_or(selector);
-        let status = row.get("response_status").or_else(|| row.get("http_status")).and_then(Value::as_u64)
-            .or_else(|| rows.iter().find(|r| r["code"] == base).and_then(|r| r["http_status"].as_u64()))
+        let base = row
+            .get("problem_code")
+            .and_then(Value::as_str)
+            .unwrap_or(selector);
+        let status = row
+            .get("response_status")
+            .or_else(|| row.get("http_status"))
+            .and_then(Value::as_u64)
+            .or_else(|| {
+                rows.iter()
+                    .find(|r| r["code"] == base)
+                    .and_then(|r| r["http_status"].as_u64())
+            })
             .context("missing projected HTTP status")?;
-        writeln!(output, "        {selector:?} => Some((ErrorCode::{}, {status}, crate::RecoveryClass::{})),",
-            variant(base, &[]), variant(class, &[]))?;
+        writeln!(
+            output,
+            "        {selector:?} => Some((ErrorCode::{}, {status}, crate::RecoveryClass::{})),",
+            variant(base, &[]),
+            variant(class, &[])
+        )?;
     }
     output.push_str("        _ => None,\n    }\n}\n");
     output.push_str("\npub fn problem_status_in(selector: &str, context: ErrorStatusContext) -> Option<u16> {\n    match (selector, context) {\n");
     for row in rows.iter().copied().chain(reason_rows.iter().copied()) {
-        let Some(overrides) = row.get("http_status_by_context").and_then(Value::as_object) else { continue };
+        let Some(overrides) = row.get("http_status_by_context").and_then(Value::as_object) else {
+            continue;
+        };
         let selector = string(row, "code")?;
         for (context, status) in overrides {
-            writeln!(output, "        ({selector:?}, ErrorStatusContext::{}) => Some({}),",
-                variant(context, &[]), status.as_u64().context("invalid context status")?)?;
+            writeln!(
+                output,
+                "        ({selector:?}, ErrorStatusContext::{}) => Some({}),",
+                variant(context, &[]),
+                status.as_u64().context("invalid context status")?
+            )?;
         }
     }
-    output.push_str("        _ => problem_projection(selector).map(|(_, status, _)| status),\n    }\n}\n");
+    output.push_str(
+        "        _ => problem_projection(selector).map(|(_, status, _)| status),\n    }\n}\n",
+    );
     Ok(GeneratedOutput {
         relative_path: "crates/wire/src/error_codes/generated/error_code.rs".into(),
         contents: output,
@@ -2858,11 +2891,11 @@ fn generate_device_message_kinds(artifacts_dir: &Path) -> Result<GeneratedOutput
 
 fn generate_authority_set_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     let artifact = Artifact::load(artifacts_dir, "registry/authority-set-policy-registry.json")?;
-    let rows = sorted_rows(artifact.array("policies")?, "authority_set_id")?;
+    let rows = sorted_rows(artifact.array("policies")?, "authority_set")?;
     let contents = simple_string_enum(
         &artifact,
         &rows,
-        "authority_set_id",
+        "authority_set",
         &["ak.authority_set."],
         "AuthoritySetId",
         &format!("authority_sets={}", rows.len()),
@@ -3144,7 +3177,7 @@ fn generate_forbidden_wire_fields(artifacts_dir: &Path) -> Result<GeneratedOutpu
 #[derive(Debug, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ManagedDeviceRule {
-    operation_id: String,
+    operation: String,
     mode: String,
     actions: Vec<String>,
     control_rule: Option<String>,
@@ -3164,7 +3197,7 @@ fn managed_device_rules(auth: &Value) -> Result<Vec<ManagedDeviceRule>> {
     ).context("decode managed Device device_authentication.operation_scope_rules")?;
     if rules
         .iter()
-        .map(|rule| rule.operation_id.as_str())
+        .map(|rule| rule.operation.as_str())
         .collect::<Vec<_>>()
         != operations.iter().map(String::as_str).collect::<Vec<_>>()
         || operations.iter().collect::<BTreeSet<_>>().len() != operations.len()
@@ -3183,7 +3216,7 @@ fn generate_applet_managed_device_rules(artifacts_dir: &Path) -> Result<Generate
     let registered_operations = contracts
         .section_array("operation_registry", "operations")?
         .into_iter()
-        .map(|r| string(r, "operation_id"))
+        .map(|r| string(r, "operation"))
         .collect::<Result<BTreeSet<_>>>()?;
     let registered_actions = contracts
         .section_array("capability_action_registry", "actions")?
@@ -3201,7 +3234,7 @@ fn generate_applet_managed_device_rules(artifacts_dir: &Path) -> Result<Generate
     );
     output.push_str("use super::{CapabilityActionId, ServiceOperationId};\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum ManagedDeviceControl {\n    OwnExactPreviouslyDeliveredItemsAck,\n    OwnExactKeypackageRevoke,\n    OwnExactKeypackageDisposal,\n    OwnScopeBoundKeypackageUpload,\n    OwnExactDurableWelcomeReceiptConsume,\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum ManagedDeviceScopeRule {\n    AllActions(&'static [CapabilityActionId]),\n    SubmittedBusinessActions,\n    DeviceControl(ManagedDeviceControl),\n}\n\n/// Transport inventory only; every business gate remains mandatory.\npub const fn applet_managed_device_scope_rule(operation: ServiceOperationId) -> Option<ManagedDeviceScopeRule> {\n    Some(match operation {\n");
     for rule in rules {
-        if !registered_operations.contains(rule.operation_id.as_str())
+        if !registered_operations.contains(rule.operation.as_str())
             || rule
                 .actions
                 .iter()
@@ -3249,7 +3282,7 @@ fn generate_applet_managed_device_rules(artifacts_dir: &Path) -> Result<Generate
         writeln!(
             output,
             "        ServiceOperationId::{} => {value},",
-            variant(&rule.operation_id, &["ak."])
+            variant(&rule.operation, &["ak."])
         )?;
     }
     output.push_str("        _ => return None,\n    })\n}\n");

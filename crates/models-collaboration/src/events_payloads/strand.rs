@@ -8,7 +8,7 @@ use crate::internal_prelude::*;
 // `models::operation_payloads::StrandReorderPayload` (single List-Space
 // re-rank; `additionalProperties:false`).
 
-/// Shared payload for `ak.strand.update` and `ak.strand.tracks.update`.
+/// Payload for `ak.strand.update` (`event-payload.schema.json#/$defs/strand_patch_payload`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StrandPatchPayload {
@@ -26,6 +26,68 @@ pub struct StrandPatchPayload {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub expected_commit_id: Option<StreamCommitId>,
+}
+
+/// Payload for `ak.strand.tracks.update`
+/// (`event-payload.schema.json#/$defs/strand_tracks_update_payload`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StrandTracksUpdatePayload {
+    pub strand_id: StrandId,
+    pub patch: Patch,
+    pub expected_commit_id: StreamCommitId,
+}
+
+impl StrandTracksUpdatePayload {
+    pub fn new(
+        strand_id: StrandId,
+        patch: Patch,
+        expected_commit_id: StreamCommitId,
+    ) -> Result<Self> {
+        let payload = Self {
+            strand_id,
+            patch,
+            expected_commit_id,
+        };
+        payload.validate()?;
+        Ok(payload)
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        validate_track_configuration_patch(&self.patch)
+    }
+
+    pub fn to_value(&self) -> Result<Value> {
+        self.validate()?;
+        serde_json::to_value(self).map_err(|err| {
+            WireError::Protocol(format!("strand tracks update payload serialize: {err}"))
+        })
+    }
+}
+
+fn validate_track_configuration_patch(patch: &Patch) -> Result<()> {
+    patch.validate()?;
+    for (path, _) in patch.iter() {
+        let mut parts = path.split('.');
+        let valid = parts.next() == Some("tracks")
+            && matches!(parts.next(), Some("discussion" | "synthesis"))
+            && match parts.next() {
+                Some("enabled" | "primary" | "profile") => parts.next().is_none(),
+                Some("metadata") => parts.all(|s| {
+                    s.len() <= 64
+                        && s.starts_with(|c: char| c.is_ascii_lowercase())
+                        && s.bytes()
+                            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+                }),
+                _ => false,
+            };
+        if !valid {
+            return Err(WireError::Protocol(
+                "invalid track configuration path".into(),
+            ));
+        }
+    }
+    Ok(())
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -203,6 +265,11 @@ impl StrandPatchPayload {
                     .into(),
             ));
         }
+        if self.writes_non_synthesis() && self.expected_commit_id.is_none() {
+            return Err(WireError::Protocol(
+                "Strand update requires expected_commit_id".into(),
+            ));
+        }
         for (path, op) in self
             .patch
             .iter()
@@ -262,38 +329,31 @@ impl StrandPatchPayload {
     }
 
     pub fn validate_tracks_update(&self) -> Result<()> {
-        self.patch.validate()?;
         if self.expected_synthesis_commit_id.is_some() {
             return Err(WireError::Protocol(
                 "content evidence on a track configuration update".into(),
             ));
         }
-        for (path, _) in self.patch.iter() {
-            let mut parts = path.split('.');
-            let valid = parts.next() == Some("tracks")
-                && matches!(parts.next(), Some("discussion" | "synthesis"))
-                && match parts.next() {
-                    Some("enabled" | "primary" | "profile") => parts.next().is_none(),
-                    Some("metadata") => parts.all(|s| {
-                        s.len() <= 64
-                            && s.starts_with(|c: char| c.is_ascii_lowercase())
-                            && s.bytes()
-                                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
-                    }),
-                    _ => false,
-                };
-            if !valid {
-                return Err(WireError::Protocol(
-                    "invalid track configuration path".into(),
-                ));
-            }
+        if self.expected_commit_id.is_none() {
+            return Err(WireError::Protocol(
+                "track configuration update requires expected_commit_id".into(),
+            ));
         }
-        Ok(())
+        validate_track_configuration_patch(&self.patch)
     }
 
     pub fn writes_synthesis(&self) -> bool {
         self.patch.iter().any(|(path, _)| {
             matches!(
+                path.as_str(),
+                "tracks.synthesis.content" | "tracks.synthesis.encrypted_content"
+            )
+        })
+    }
+
+    pub fn writes_non_synthesis(&self) -> bool {
+        self.patch.iter().any(|(path, _)| {
+            !matches!(
                 path.as_str(),
                 "tracks.synthesis.content" | "tracks.synthesis.encrypted_content"
             )
@@ -340,11 +400,15 @@ impl StrandPatchPayload {
         Ok(())
     }
 
-    pub fn for_strand(strand_id: StrandId, patch: Patch) -> Result<Self> {
+    pub fn for_strand(
+        strand_id: StrandId,
+        patch: Patch,
+        expected_commit_id: StreamCommitId,
+    ) -> Result<Self> {
         let payload = Self {
             strand_id,
             patch,
-            expected_commit_id: None,
+            expected_commit_id: Some(expected_commit_id),
             expected_synthesis_commit_id: None,
         };
         payload.validate()?;

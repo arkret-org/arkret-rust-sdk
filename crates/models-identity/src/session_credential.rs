@@ -205,7 +205,7 @@ pub struct SessionGrantMetadata {
     pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    pub session_id: String,
+    pub session_chain_handle: String,
     pub session_public_key: CanonicalSessionPublicJwk,
     pub cnf_jkt: String,
     pub credential_class: SessionGrantCredentialClass,
@@ -246,7 +246,7 @@ struct RawSessionGrantMetadata {
     not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     expires_at: Timestamp,
-    session_id: String,
+    session_chain_handle: String,
     session_public_key: CanonicalSessionPublicJwk,
     cnf_jkt: String,
     credential_class: SessionGrantCredentialClass,
@@ -288,7 +288,7 @@ impl TryFrom<RawSessionGrantMetadata> for SessionGrantMetadata {
             session_anchor_at: raw.session_anchor_at,
             not_before: raw.not_before,
             expires_at: raw.expires_at,
-            session_id: raw.session_id,
+            session_chain_handle: raw.session_chain_handle,
             session_public_key: raw.session_public_key,
             cnf_jkt: raw.cnf_jkt,
             credential_class: raw.credential_class,
@@ -455,13 +455,12 @@ impl SessionGrantMetadata {
                 "session grant scopes must be nonempty, sorted and unique",
             ));
         }
-        arkret_wire::validate_bounded_non_typed_identifier(&self.session_id, 256).map_err(
-            |_| {
+        arkret_wire::validate_bounded_non_typed_identifier(&self.session_chain_handle, 256)
+            .map_err(|_| {
                 invalid(
-                    "session grant session_id must be a bounded independent non-typed coordinate",
+                    "session grant session_chain_handle must be a bounded independent non-typed coordinate",
                 )
-            },
-        )?;
+            })?;
         if self.session_anchor_at > self.not_before
             || (self.credential_class == SessionGrantCredentialClass::RecoverySession
                 && self.session_anchor_at != self.not_before)
@@ -827,7 +826,7 @@ mod tests {
                 .is_err()
         );
         let mut changed = first.clone();
-        changed.session_id = "another-independently-issued-chain".into();
+        changed.session_chain_handle = "another-independently-issued-chain".into();
         changed.validate().unwrap();
         assert_eq!(changed.id, first.id);
     }

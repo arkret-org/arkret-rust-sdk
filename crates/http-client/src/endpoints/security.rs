@@ -2,8 +2,8 @@
 
 use arkret_identity::VerifiedSubmission;
 use arkret_models_crypto::{
-    RecoveryTransactionCompletion, SecurityTransaction,
-    SecurityTransactionCreateRequestBody, SecurityTransactionCreateResponseBody,
+    RecoveryTransactionCompletion, SecurityTransaction, SecurityTransactionCreateRequestBody,
+    SecurityTransactionCreateResponseBody,
 };
 use arkret_models_identity::{
     IssueRecoveryCompletionGrantResponseBody, RecoveryCompletionGrantRequestBody,
@@ -27,10 +27,14 @@ impl Client {
             )
             .await?;
         approval.validate_structural()?;
-        if approval.account_id != request.account_id || approval.revoke_event_id != request.revoke_event_id
+        if approval.account_id != request.account_id
+            || approval.revoke_event_id != request.revoke_event_id
             || approval.device_generation != request.device_generation
-            || approval.authorizing_device_id != request.authorizing_device_id {
-            return Err(Error::Protocol("device revoke approval binding mismatch".into()));
+            || approval.authorizing_device_id != request.authorizing_device_id
+        {
+            return Err(Error::Protocol(
+                "device revoke approval binding mismatch".into(),
+            ));
         }
         Ok(approval)
     }

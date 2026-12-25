@@ -354,24 +354,24 @@ pub struct SignerKeysQueryRequestBody {
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "known_bundle_ids"
+        deserialize_with = "known_bundle_refs"
     )]
-    pub known_endpoint_bundle_ids: Vec<arkret_wire::EndpointAuthBundleId>,
+    pub known_endpoint_bundle_refs: Vec<arkret_wire::EndpointBundleRef>,
     /// Supplied by the authenticated invocation, never on the wire.
     #[serde(skip)]
     pub recipient_actor_id: Option<ActorId>,
 }
 
-fn known_bundle_ids<'de, D: serde::Deserializer<'de>>(
+fn known_bundle_refs<'de, D: serde::Deserializer<'de>>(
     d: D,
-) -> std::result::Result<Vec<arkret_wire::EndpointAuthBundleId>, D::Error> {
-    let ids = Vec::<arkret_wire::EndpointAuthBundleId>::deserialize(d)?;
-    if ids.is_empty() || ids.iter().collect::<BTreeSet<_>>().len() != ids.len() {
+) -> std::result::Result<Vec<arkret_wire::EndpointBundleRef>, D::Error> {
+    let refs = Vec::<arkret_wire::EndpointBundleRef>::deserialize(d)?;
+    if refs.is_empty() || refs.iter().collect::<BTreeSet<_>>().len() != refs.len() {
         return Err(serde::de::Error::custom(
-            "cached endpoint bundle IDs must be nonempty and unique",
+            "cached endpoint bundle refs must be nonempty and unique",
         ));
     }
-    Ok(ids)
+    Ok(refs)
 }
 
 impl SignerKeysQueryRequestBody {
@@ -383,15 +383,15 @@ impl SignerKeysQueryRequestBody {
             &self.stream_ref,
         )?;
         if self
-            .known_endpoint_bundle_ids
+            .known_endpoint_bundle_refs
             .iter()
             .collect::<BTreeSet<_>>()
             .len()
-            != self.known_endpoint_bundle_ids.len()
+            != self.known_endpoint_bundle_refs.len()
         {
             return Err(self_signer_error(
                 ErrorCode::SchemaViolation,
-                "duplicate known endpoint bundle ID",
+                "duplicate known endpoint bundle ref",
             ));
         }
         if self.queries.is_empty() || self.queries.len() > MAX_SIGNER_KEY_QUERIES {

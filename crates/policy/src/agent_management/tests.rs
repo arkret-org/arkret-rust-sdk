@@ -69,7 +69,7 @@ fn rule(
     effect: &str,
     priority: i64,
 ) -> serde_json::Value {
-    let mut value = json!({"rule_id":format!("{effect}_{}", priority.to_string().replace('-', "neg_")),"kind":"agent","effect":effect,"priority":priority,
+    let mut value = json!({"rule_key":format!("{effect}_{}", priority.to_string().replace('-', "neg_")),"kind":"agent","effect":effect,"priority":priority,
         "agent_target":target,"agent_operations":operations});
     if effect == "require_review" {
         value["agent_operations"] = json!(["join", "publish"]);
@@ -448,7 +448,7 @@ fn malformed_or_duplicate_policy_sets_cannot_be_partial_current() {
 #[test]
 fn unsupported_non_agent_rule_is_not_silently_ignored() {
     let f = Fixture::new();
-    let policy=f.policy(json!([{"rule_id":"unimplemented","kind":"action","effect":"deny","actions":["ak.message.create"]}]),PolicyEffect::Allow,1);
+    let policy=f.policy(json!([{"rule_key":"unimplemented","kind":"action","effect":"deny","actions":["ak.message.create"]}]),PolicyEffect::Allow,1);
     assert_eq!(
         evaluate_agent_management(Some(&[policy]), &f.context(AgentPolicyOperation::Execute)),
         Err(AgentManagementError::UnsupportedRule)

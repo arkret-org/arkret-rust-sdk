@@ -57,7 +57,7 @@ fn policy_outcome() -> Value {
     value["current_state"]["value"] = json!({
         "realm_id":value["effective_stream_head"]["stream_ref"]["realm_id"],
         "policy_kind":"agent", "default_effect":"deny",
-        "rules":[{"rule_id":"owned_join", "kind":"agent", "effect":"allow",
+        "rules":[{"rule_key":"owned_join", "kind":"agent", "effect":"allow",
             "agent_target":{"kind":"all"}, "agent_operations":["join"]}],
         "created_by":{"kind":"service", "service_id":"ak:did_core:web:policy.example"},
         "created_at":"2026-09-16T00:00:00.000Z"

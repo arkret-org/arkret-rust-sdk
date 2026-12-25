@@ -151,7 +151,7 @@ fn agent_proof_signing_bytes_cover_every_member_but_the_signature() {
     assert!(transcript.contains("\"proof_kind\":\"agent_key_proof\""));
     assert!(!transcript.contains("\"signature\""));
     let mut other = proof;
-    other.signature = "B".repeat(86);
+    other.signature = "Q".repeat(86);
     assert_eq!(other.canonical_signing_bytes().unwrap(), bytes);
 }
 

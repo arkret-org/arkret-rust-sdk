@@ -5,7 +5,7 @@
 //! never a fourth branch of that type. The origin retains this complete root;
 //! client `keys/query` rows carry only its content address.
 
-use arkret_canonical::canonical::{canonical_json_bytes, sha256_hex};
+use arkret_canonical::canonical::canonical_json_bytes;
 use arkret_models_crypto::RecoveredEndpointDeviceProjection;
 use arkret_wire::{AccountId, DeviceId, EndpointAuthBundleEntry, SignerEvidenceRef, WireError};
 use serde::{Deserialize, Serialize};
@@ -122,7 +122,7 @@ impl AccountDeviceSignerEvidence {
     /// valid preimage.
     pub fn signer_evidence_ref(&self) -> arkret_wire::Result<SignerEvidenceRef> {
         let bytes = canonical_json_bytes(self)?;
-        SignerEvidenceRef::new(format!("ak:signer_evidence:sha256:{}", sha256_hex(bytes)))
+        Ok(SignerEvidenceRef::from_sha256_bytes(&bytes))
     }
 
     pub fn matches_ref(&self, reported: &SignerEvidenceRef) -> arkret_wire::Result<bool> {
@@ -239,11 +239,7 @@ mod tests {
         let device_id = DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000001").unwrap();
         let root = AccountDeviceSignerEvidence {
             endpoint_liveness_attestation: EndpointLivenessAttestation {
-                endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
-                    "ak:endpoint_bundle:sha256:{}",
-                    "b".repeat(64)
-                ))
-                .unwrap(),
+                endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xbb; 32]),
                 device_authorize_event_id: EventId::new(
                     "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
                 )
@@ -283,10 +279,12 @@ mod tests {
         root.validate_binding(&account_id, &device_id).unwrap();
         let reference = root.signer_evidence_ref().unwrap();
         let bytes = canonical_json_bytes(&root).unwrap();
-        let digest = Sha256::digest(bytes);
-        let lowercase_hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
-        let expected = format!("ak:signer_evidence:sha256:{lowercase_hex}");
-        assert_eq!(serde_json::to_value(&reference).unwrap(), json!(expected));
+        let digest: [u8; 32] = Sha256::digest(bytes).into();
+        let expected = SignerEvidenceRef::from_digest(digest);
+        assert_eq!(
+            serde_json::to_value(&reference).unwrap(),
+            json!(expected.as_str())
+        );
         assert!(root.matches_ref(&reference).unwrap());
 
         let mut changed = root.clone();

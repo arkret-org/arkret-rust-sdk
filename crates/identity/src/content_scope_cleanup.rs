@@ -50,9 +50,7 @@ fn verify_signature(
     signature: &arkret_wire::Base64UrlString,
     input: &[u8],
 ) -> Result<[u8; 32]> {
-    if resolution.service_kind != "station"
-        || &resolution.service_id != owner
-    {
+    if resolution.service_kind != "station" || &resolution.service_id != owner {
         return Err(invalid("original Station or method differs"));
     }
     let document =

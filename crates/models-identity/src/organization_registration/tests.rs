@@ -71,7 +71,8 @@ fn challenge_rejects_expiry_and_excessive_lifetime() {
     let request = challenge_request();
     let now = "2026-07-27T12:00:00Z".parse::<Timestamp>().unwrap();
     let base = OrganizationRegistrationChallenge {
-        challenge_id: format!("ak:organization_registration_challenge:{}", "a".repeat(64)),
+        challenge_id: arkret_wire::OrganizationRegistrationChallengeId::from_bytes([0xaa; 32])
+            .into_string(),
         organization_id: request.organization_id.clone(),
         organization_did: request.organization_did.clone(),
         purpose: ProofContextId::ORGANIZATION_REGISTRATION_CONTROL_PROOF_V1.to_owned(),
@@ -122,7 +123,8 @@ fn bound_ensure() -> (
     let request = challenge_request();
     let created_at = "2026-07-27T12:00:00Z".parse::<Timestamp>().unwrap();
     let challenge = OrganizationRegistrationChallenge {
-        challenge_id: format!("ak:organization_registration_challenge:{}", "a".repeat(64)),
+        challenge_id: arkret_wire::OrganizationRegistrationChallengeId::from_bytes([0xaa; 32])
+            .into_string(),
         organization_id: request.organization_id.clone(),
         organization_did: request.organization_did.clone(),
         purpose: ProofContextId::ORGANIZATION_REGISTRATION_CONTROL_PROOF_V1.to_owned(),

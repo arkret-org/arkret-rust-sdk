@@ -133,7 +133,7 @@ impl AccountabilityGrantPayload {
     }
 
     pub fn payload_digest(&self) -> Result<Hash> {
-        let mut input = b"ak.accountability-grant-v1\n".to_vec();
+        let mut input = b"ak.accountability_grant.payload.v1\n".to_vec();
         input.extend(self.canonical_payload_without_proof()?);
         Ok(Hash::new(canonical::sha256_digest(&input))?)
     }
@@ -184,7 +184,10 @@ impl AccountabilityGrantPayload {
         if let Some(audience) = &self.proof.audience {
             binding.insert("audience".to_owned(), serde_json::to_value(audience)?);
         }
-        arkret_wire::native_signing_bytes(ProofContextId::ACCOUNTABILITY_GRANT_PROOF_V1, &Value::Object(binding))
+        arkret_wire::native_signing_bytes(
+            ProofContextId::ACCOUNTABILITY_GRANT_PROOF_V1,
+            &Value::Object(binding),
+        )
     }
 
     /// Admission-time shape checks that need no accepted state: the closed

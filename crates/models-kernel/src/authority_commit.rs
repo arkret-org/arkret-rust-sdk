@@ -481,8 +481,8 @@ impl RealmDeviceHistoricalSignerFact {
                         &g.ghost_create_commit_ref.event_id,
                     )
                 || origin.get("protocol").and_then(|v| v.as_str()) != Some(g.protocol.as_str())
-                || origin.get("instance_id").and_then(|v| v.as_str())
-                    != Some(g.instance_id.as_str())
+                || origin.get("external_instance_id").and_then(|v| v.as_str())
+                    != Some(g.external_instance_id.as_str())
             {
                 return Err(invalid());
             }
@@ -730,10 +730,10 @@ impl ProjectHeadFreshnessUnsigned {
 }
 
 impl HistoricalProducerSignerFact {
-    pub fn user_bundle_id(&self) -> Option<&arkret_wire::EndpointAuthBundleId> {
+    pub fn user_bundle_ref(&self) -> Option<&arkret_wire::EndpointBundleRef> {
         match self {
-            Self::AccountDevice(f) => Some(&f.endpoint_bundle_id),
-            Self::AgentRuntime(f) => Some(&f.endpoint_bundle_id),
+            Self::AccountDevice(f) => Some(&f.endpoint_bundle_ref),
+            Self::AgentRuntime(f) => Some(&f.endpoint_bundle_ref),
             _ => None,
         }
     }

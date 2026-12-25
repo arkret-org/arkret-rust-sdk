@@ -49,7 +49,6 @@ impl<T: ProtocolCreateObject> ObjectCreatePayload<T> {
     }
 }
 
-// `object_lifecycle_payload` now has a strong type:
-// `models::operation_payloads::ObjectLifecyclePayload` (generic Strand /
-// Strand archive/restore shape, single-sourced by `target_ref`;
-// `additionalProperties:false`).
+// Strand archive/restore payloads now use the dedicated closed type
+// `models::operation_payloads::StrandStateTransitionPayload` (`strand_id`,
+// `expected_commit_id`, optional `reason`; `additionalProperties: false`).

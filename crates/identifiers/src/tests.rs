@@ -81,30 +81,40 @@ fn trust_domain_id_validates_scope() {
 }
 
 #[test]
-fn service_registration_receipt_id_requires_lowercase_sha256_hex() {
+fn service_and_organization_registration_receipt_ids_require_sha256_tagged_tokens() {
+    let sha_receipt = ServiceRegistrationReceiptId::from_digest([0xaa; 32]);
+    assert!(ServiceRegistrationReceiptId::new(sha_receipt.as_str()).is_ok());
+    assert_eq!(sha_receipt.digest_bytes(), [0xaa; 32]);
+
+    let org_receipt = OrganizationRegistrationReceiptId::from_digest([0xbb; 32]);
+    assert!(OrganizationRegistrationReceiptId::new(org_receipt.as_str()).is_ok());
+    assert_eq!(org_receipt.digest_bytes(), [0xbb; 32]);
+
+    let mut blake3_token = [0xaa_u8; 33];
+    blake3_token[0] = DigestSuiteCode::Blake3.as_u8();
+    assert!(
+        ServiceRegistrationReceiptId::new(encode_digest_token(
+            ServiceRegistrationReceiptId::KIND_PREFIX,
+            blake3_token,
+        ))
+        .is_err()
+    );
+    assert!(
+        OrganizationRegistrationReceiptId::new(encode_digest_token(
+            OrganizationRegistrationReceiptId::KIND_PREFIX,
+            blake3_token,
+        ))
+        .is_err()
+    );
+
     let digest64 = "a".repeat(64);
     assert!(
         ServiceRegistrationReceiptId::new(format!("ak:service_registration_receipt:{digest64}"))
-            .is_ok()
+            .is_err()
     );
     assert!(
-        ServiceRegistrationReceiptId::new(format!(
-            "ak:service_registration_receipt:{}",
-            "A".repeat(64)
-        ))
-        .is_err()
-    );
-    assert!(
-        ServiceRegistrationReceiptId::new(format!(
-            "ak:service_registration_receipt:{}",
-            "a".repeat(63)
-        ))
-        .is_err()
-    );
-    // The suffix is a bare digest, not an algorithm-prefixed `Hash`.
-    assert!(
-        ServiceRegistrationReceiptId::new(format!(
-            "ak:service_registration_receipt:sha256:{digest64}"
+        OrganizationRegistrationReceiptId::new(format!(
+            "ak:organization_registration_receipt:{digest64}"
         ))
         .is_err()
     );
@@ -126,15 +136,44 @@ fn special_form_id_kinds_are_declared_once_by_their_own_type() {
 
     let digest64 = "a".repeat(64);
     assert_eq!(BlobRef::ID_KIND, "blob");
-    assert!(BlobRef::new(format!("ak:blob:sha256:{digest64}")).is_ok());
-    assert!(BlobRef::new(format!("ak:blob:blake3:{digest64}")).is_ok());
+    let sha_blob = BlobRef::from_sha256([0x11; 32]);
+    let blake3_blob = BlobRef::from_blake3([0x22; 32]);
+    assert!(BlobRef::new(sha_blob.as_str()).is_ok());
+    assert!(BlobRef::new(blake3_blob.as_str()).is_ok());
+    assert_eq!(
+        sha_blob.suite_and_digest(),
+        (DigestSuiteCode::Sha256, [0x11; 32])
+    );
+    assert_eq!(
+        blake3_blob.suite_and_digest(),
+        (DigestSuiteCode::Blake3, [0x22; 32])
+    );
+    assert!(BlobRef::new(format!("ak:blob:sha256:{digest64}")).is_err());
+    assert!(BlobRef::new(format!("ak:blob:blake3:{digest64}")).is_err());
     assert!(BlobRef::new(format!("sha256:{digest64}")).is_err());
     assert!(BlobRef::new("ak:blob:01904100-0000-7000-8000-000000000001").is_err());
+    assert!(BlobRef::new("ak:blob_record:01904100-0000-7000-8000-000000000001").is_err());
     let empty_blob = BlobRef::from_bytes(b"");
     assert_eq!(
         empty_blob.as_str(),
-        "ak:blob:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        encode_digest_token(
+            "ak:blob:",
+            [
+                0x01, 0xe3, 0xb0, 0xc4, 0x42, 0x98, 0xfc, 0x1c, 0x14, 0x9a, 0xfb, 0xf4, 0xc8, 0x99,
+                0x6f, 0xb9, 0x24, 0x27, 0xae, 0x41, 0xe4, 0x64, 0x9b, 0x93, 0x4c, 0xa4, 0x95, 0x99,
+                0x1b, 0x78, 0x52, 0xb8, 0x55,
+            ],
+        )
     );
+    assert!(empty_blob.matches_bytes(b""));
+    assert!(!empty_blob.matches_bytes(b"non-empty"));
+    assert_eq!(
+        BlobRef::from_content_digest(&empty_blob.content_digest()).unwrap(),
+        empty_blob
+    );
+    let empty_blake3 = BlobRef::from_blake3_bytes(b"");
+    assert!(empty_blake3.matches_bytes(b""));
+    assert!(!empty_blake3.matches_bytes(b"non-empty"));
     assert_eq!(empty_blob.as_str().parse::<BlobRef>().unwrap(), empty_blob);
     assert_eq!(Cursor::ID_KIND, "cursor");
     assert!(Cursor::new("ak:cursor:b3RoZXI").is_ok());
@@ -149,12 +188,31 @@ fn special_form_id_kinds_are_declared_once_by_their_own_type() {
         assert!(Cursor::new(token).is_err());
     }
     assert_eq!(
+        OrganizationRegistrationChallengeId::ID_KIND,
+        "organization_registration_challenge"
+    );
+    let challenge = OrganizationRegistrationChallengeId::from_bytes([0x5a; 32]);
+    assert!(OrganizationRegistrationChallengeId::new(challenge.as_str()).is_ok());
+    assert_eq!(challenge.challenge_bytes(), [0x5a; 32]);
+    assert_eq!(
+        OrganizationRegistrationReceiptId::ID_KIND,
+        "organization_registration_receipt"
+    );
+    assert!(
+        OrganizationRegistrationReceiptId::new(
+            OrganizationRegistrationReceiptId::from_digest([0x33; 32]).as_str()
+        )
+        .is_ok()
+    );
+    assert_eq!(
         ServiceRegistrationReceiptId::ID_KIND,
         "service_registration_receipt"
     );
     assert!(
-        ServiceRegistrationReceiptId::new(format!("ak:service_registration_receipt:{digest64}"))
-            .is_ok()
+        ServiceRegistrationReceiptId::new(
+            ServiceRegistrationReceiptId::from_digest([0x44; 32]).as_str()
+        )
+        .is_ok()
     );
     assert_eq!(TrustDomainId::ID_KIND, "trust_domain");
     assert!(TrustDomainId::new("ak:trust_domain:example.net").is_ok());
@@ -186,12 +244,12 @@ fn active_id_kind_wrappers_accept_their_registered_wire_forms() {
     assert_id!(RecoverySessionId, "ak:recovery_session:");
     assert_id!(AppletId, "ak:applet:");
     assert_id!(BackupId, "ak:backup:");
-    assert_id!(BlobId, "ak:blob:");
     assert_id!(BlockId, "ak:block:");
     assert_id!(CallId, "ak:call:");
     assert_id!(ConsentId, "ak:consent:");
     assert_id!(DeviceId, "ak:device:");
     assert_id!(DeviceMessageId, "ak:device_message:");
+    assert_id!(DevicePairingRequestId, "ak:device_pairing_request:");
     assert_id!(EventId, "ak:event:");
     assert_id!(StrandId, "ak:strand:");
     assert_id!(GrantId, "ak:grant:");
@@ -291,7 +349,119 @@ fn hash_and_content_addressed_ids_accept_registry_algorithms() {
     assert!(Hash::new(format!("blake3:{digest64}")).is_ok());
     assert!(Hash::new(format!("sha3_256:{digest64}")).is_err());
     assert!(Hash::new(format!("sha512:{digest128}")).is_err());
-    assert!(BlobRef::new(format!("ak:blob:sha3_256:{digest64}")).is_err());
+    let mut unsupported_suite = [0_u8; 33];
+    unsupported_suite[0] = 0x03;
+    assert!(BlobRef::new(encode_digest_token("ak:blob:", unsupported_suite)).is_err());
+}
+
+#[test]
+fn suite_tagged_digest_tokens_accept_all_64_terminal_sextets_and_separate_content_binding() {
+    const BASE64URL_ALPHABET: &[u8; 64] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+    let prefix_43 = format!("AQ{}", "A".repeat(41));
+    let mut matching_zero_digest = 0usize;
+
+    for (expected_last_byte, &terminal) in BASE64URL_ALPHABET.iter().enumerate() {
+        let token = format!("{prefix_43}{}", terminal as char);
+        let blob = BlobRef::new(format!("ak:blob:{token}")).expect("valid 33-octet BlobRef");
+        assert_eq!(blob.as_str(), format!("ak:blob:{token}"));
+        let (suite, digest) = blob.suite_and_digest();
+        assert_eq!(suite, DigestSuiteCode::Sha256);
+        assert!(digest[..31].iter().all(|&byte| byte == 0));
+        assert_eq!(usize::from(digest[31]), expected_last_byte);
+        if digest == [0_u8; 32] {
+            matching_zero_digest += 1;
+            assert_eq!(terminal, b'A');
+        }
+
+        let svc_receipt =
+            ServiceRegistrationReceiptId::new(format!("ak:service_registration_receipt:{token}"))
+                .expect("valid 33-octet ServiceRegistrationReceiptId");
+        assert_eq!(
+            usize::from(svc_receipt.digest_bytes()[31]),
+            expected_last_byte
+        );
+
+        let org_receipt = OrganizationRegistrationReceiptId::new(format!(
+            "ak:organization_registration_receipt:{token}"
+        ))
+        .expect("valid 33-octet OrganizationRegistrationReceiptId");
+        assert_eq!(
+            usize::from(org_receipt.digest_bytes()[31]),
+            expected_last_byte
+        );
+
+        let event_id = EventId::new(format!("ak:event:{token}")).expect("valid 33-octet EventId");
+        assert_eq!(usize::from(event_id.digest_bytes()[31]), expected_last_byte);
+    }
+    assert_eq!(matching_zero_digest, 1);
+
+    // Structural rejection matrix on 33-octet tokens: wrong lengths, padding,
+    // out-of-alphabet characters, non-zero high nibble, suite 0x00, and unknown suites.
+    for invalid_payload in [
+        "A".repeat(43),
+        "A".repeat(45),
+        String::new(),
+        format!("AQ{}==", "A".repeat(40)),
+        format!("AQ{}+", "A".repeat(41)),
+        format!("AQ{}/", "A".repeat(41)),
+        format!("AQ{} ", "A".repeat(41)),
+        "A".repeat(44), // suite 0x00
+    ] {
+        assert!(
+            BlobRef::new(format!("ak:blob:{invalid_payload}")).is_err(),
+            "accepted invalid BlobRef payload: {invalid_payload}"
+        );
+    }
+    for bad_header in [0x00_u8, 0x03, 0x0f, 0x11, 0x21, 0xf1] {
+        let mut raw = [0_u8; 33];
+        raw[0] = bad_header;
+        let encoded = encode_digest_token("ak:blob:", raw);
+        assert!(
+            BlobRef::new(&encoded).is_err(),
+            "accepted bad header 0x{bad_header:02x}"
+        );
+    }
+}
+
+#[test]
+fn fixed_width_base64url_carriers_reject_nonzero_pad_bits() {
+    const BASE64URL_ALPHABET: &[u8; 64] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const VALID_32_TERMINALS: &[u8] = b"AEIMQUYcgkosw048";
+    const VALID_19_TERMINALS: &[u8] = b"AQgw";
+
+    let head_42 = "A".repeat(42);
+    for &terminal in BASE64URL_ALPHABET {
+        let candidate = format!("{head_42}{}", terminal as char);
+        let challenge = format!("ak:organization_registration_challenge:{candidate}");
+        let expected_valid = VALID_32_TERMINALS.contains(&terminal);
+        assert_eq!(
+            is_canonical_base64url_32(&candidate),
+            expected_valid,
+            "32-byte terminal {}",
+            terminal as char
+        );
+        assert_eq!(
+            OrganizationRegistrationChallengeId::new(&challenge).is_ok(),
+            expected_valid,
+            "challenge id terminal {}",
+            terminal as char
+        );
+    }
+
+    let head_25 = "A".repeat(25);
+    for &terminal in BASE64URL_ALPHABET {
+        let candidate = format!("{head_25}{}", terminal as char);
+        let expected_valid = VALID_19_TERMINALS.contains(&terminal);
+        assert_eq!(
+            is_canonical_base64url_19(&candidate),
+            expected_valid,
+            "19-byte terminal {}",
+            terminal as char
+        );
+    }
 }
 
 #[test]
@@ -563,5 +733,145 @@ fn web_origin_requires_canonical_origin_tuple() {
         "https://example.com/#fragment",
     ] {
         assert!(WebOrigin::new(invalid).is_err(), "{invalid} must fail");
+    }
+}
+
+#[test]
+fn matches_shared_tagged_digest_terminal_sextet_fixture() {
+    fn decode_hex_33(hex: &str) -> [u8; 33] {
+        assert_eq!(hex.len(), 66);
+        let mut out = [0_u8; 33];
+        for (idx, slot) in out.iter_mut().enumerate() {
+            *slot = u8::from_str_radix(&hex[idx * 2..idx * 2 + 2], 16).unwrap();
+        }
+        out
+    }
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../arkret/spec/v1/artifacts/fixtures/tagged-digest-terminal-sextet-fixture.json"
+    ))
+    .unwrap();
+
+    let cases = fixture["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 65);
+    for case in cases {
+        let case_id = case["case_id"].as_str().unwrap();
+        let token = case["token"].as_str().unwrap();
+        let terminal_char = case["terminal_char"].as_str().unwrap();
+        assert!(token.ends_with(terminal_char), "{case_id}");
+        assert_eq!(
+            case["canonical_reencoded_token"].as_str().unwrap(),
+            token,
+            "{case_id}"
+        );
+        let expected_bytes = decode_hex_33(case["expected_decoded_33_bytes_hex"].as_str().unwrap());
+        let expected_suite = case["expected_suite_wire_code"].as_u64().unwrap() as u8;
+        let expected_last = case["expected_last_digest_octet"].as_u64().unwrap() as u8;
+
+        if let Some(typed_event_id) = case
+            .get("typed_event_id")
+            .and_then(serde_json::Value::as_str)
+        {
+            let event_id = EventId::new(typed_event_id).expect(case_id);
+            assert_eq!(event_id.token_bytes(), expected_bytes, "{case_id}");
+            assert_eq!(
+                event_id.digest_suite_code().as_u8(),
+                expected_suite,
+                "{case_id}"
+            );
+            assert_eq!(event_id.digest_bytes()[31], expected_last, "{case_id}");
+            let zero_valid = case["zero_digest_binding_valid"].as_bool().unwrap();
+            assert_eq!(
+                event_id.digest_bytes() == [0_u8; 32],
+                zero_valid,
+                "{case_id}"
+            );
+        }
+
+        if let Some(typed_blob_ref) = case
+            .get("typed_blob_ref")
+            .and_then(serde_json::Value::as_str)
+        {
+            let blob_ref = BlobRef::new(typed_blob_ref).expect(case_id);
+            let (suite, digest) = blob_ref.suite_and_digest();
+            assert_eq!(suite.as_u8(), expected_suite, "{case_id}");
+            assert_eq!(digest, expected_bytes[1..], "{case_id}");
+            assert_eq!(digest[31], expected_last, "{case_id}");
+        }
+    }
+
+    let negative_cases = fixture["negative_cases"].as_array().unwrap();
+    assert_eq!(negative_cases.len(), 13);
+    for case in negative_cases {
+        let case_id = case["case_id"].as_str().unwrap();
+        let carrier_kind = case["carrier_kind"].as_str().unwrap();
+        let input = case["input"].as_str().unwrap();
+        match carrier_kind {
+            "suite_tagged_33_byte" => {
+                if input.starts_with("ak:event:") {
+                    assert!(EventId::new(input).is_err(), "{case_id}");
+                } else if input.starts_with("ak:blob:") {
+                    assert!(BlobRef::new(input).is_err(), "{case_id}");
+                } else if input.starts_with("ak:signer_evidence:") {
+                    assert!(
+                        !decode_digest_token(input, "ak:signer_evidence:")
+                            .is_some_and(|token| token[0] == DigestSuiteCode::Sha256.as_u8()),
+                        "{case_id}"
+                    );
+                } else {
+                    panic!("unexpected suite_tagged_33_byte prefix in {case_id}: {input}");
+                }
+            }
+            "raw_32_byte_base64url" => {
+                let peer = case["canonical_peer"].as_str().unwrap();
+                assert!(is_canonical_base64url_32(peer), "{case_id}");
+                assert!(!is_canonical_base64url_32(input), "{case_id}");
+            }
+            "organization_registration_challenge_32_byte" => {
+                let peer = case["canonical_peer"].as_str().unwrap();
+                assert!(
+                    OrganizationRegistrationChallengeId::new(peer).is_ok(),
+                    "{case_id}"
+                );
+                assert!(
+                    OrganizationRegistrationChallengeId::new(input).is_err(),
+                    "{case_id}"
+                );
+            }
+            "raw_64_byte_base64url" => {
+                let peer = case["canonical_peer"].as_str().unwrap();
+                assert!(
+                    arkret_canonical::serde_helpers::signature_64::valid(peer),
+                    "{case_id}"
+                );
+                assert!(
+                    !arkret_canonical::serde_helpers::signature_64::valid(input),
+                    "{case_id}"
+                );
+            }
+            "raw_19_byte_base64url" => {
+                let peer = case["canonical_peer"].as_str().unwrap();
+                assert!(is_canonical_base64url_19(peer), "{case_id}");
+                assert!(!is_canonical_base64url_19(input), "{case_id}");
+            }
+            other => panic!("unexpected carrier_kind {other} in {case_id}"),
+        }
+    }
+}
+
+#[test]
+fn x25519_multikey_enforces_exact_48_char_34_byte_multicodec_layout() {
+    assert!(is_x25519_multikey(
+        "z6LSqJx82hap7xzqc4dRzHR7HFy2WCH8Nh7MtyLHwxcxwcTm"
+    ));
+    for invalid in [
+        "",
+        "z6LSDeviceHpkeKey",
+        "z6LSqJx82hap7xzqc4dRzHR7HFy2WCH8Nh7MtyLHwxcxwcTm1",
+        "z6LSqJx82hap7xzqc4dRzHR7HFy2WCH8Nh7MtyLHwxcxwcT",
+        "z6LSqJx82hap7xzqc4dRzHR7HFy2WCH8Nh7MtyLHwxcxwcT0",
+        "z6MkvMW3tjuvW6PqYiX8dLRNwZWyGhxe3biRDjA4ZPiBaFaJ",
+    ] {
+        assert!(!is_x25519_multikey(invalid), "{invalid} must be rejected");
     }
 }

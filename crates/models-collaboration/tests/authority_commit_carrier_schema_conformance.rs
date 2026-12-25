@@ -415,7 +415,10 @@ fn committed_replication_outcomes_are_same_order_rows_without_echo() {
     );
     let mut echoed = outcome.clone();
     echoed["submission_kind"] = json!("committed_replication");
-    assert_rejected_by_schema_and_dto::<PeerAuthoritySubmitResponseBody>("#/$defs/peer_submit_response_body", &echoed);
+    assert_rejected_by_schema_and_dto::<PeerAuthoritySubmitResponseBody>(
+        "#/$defs/peer_submit_response_body",
+        &echoed,
+    );
     let parsed: PeerAuthoritySubmitResponseBody = serde_json::from_value(outcome).unwrap();
     let three: PeerAuthoritySubmitRequestBody =
         serde_json::from_value(replication_request(3)).unwrap();
@@ -430,8 +433,7 @@ fn committed_replication_outcomes_are_same_order_rows_without_echo() {
         json!({"status": "stored", "reason_code": "dependency_missing"}),
         json!({"status": "accepted"}),
     ] {
-        let value =
-            json!({"replication_outcomes": [row]});
+        let value = json!({"replication_outcomes": [row]});
         assert_rejected_by_schema_and_dto::<PeerAuthoritySubmitResponseBody>(fragment, &value);
     }
     let empty = json!({"replication_outcomes": []});
@@ -472,11 +474,7 @@ fn evidence_and_resolution() -> (
     (
         ForwardAccountDeviceSignerEvidence {
             endpoint_liveness_attestation: EndpointLivenessAttestation {
-                endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
-                    "ak:endpoint_bundle:sha256:{}",
-                    "c".repeat(64)
-                ))
-                .unwrap(),
+                endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]),
                 device_authorize_event_id: EventId::new(
                     "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
                 )
@@ -997,11 +995,7 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
     let mut authorization = pending.pcr_cut;
     authorization.event_id = replacement.authorization_event_ref.clone();
     let fact = AccountDeviceHistoricalSignerFact {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
-            "ak:endpoint_bundle:sha256:{}",
-            "c".repeat(64)
-        ))
-        .unwrap(),
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]),
         event_id: event.event_id.clone(),
         actor: controller,
         device_id: match replacement.endpoint {

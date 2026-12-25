@@ -179,7 +179,7 @@ pub enum SidecarExchangeAction {
 
 impl SidecarExchangeControl {
     pub fn validate_shape(&self) -> Result<()> {
-        validate_exchange_token(&self.exchange_id, 22)?;
+        validate_exchange_token(&self.exchange_handle, 22)?;
         if self
             .basis_event_ids
             .windows(2)
@@ -298,7 +298,7 @@ impl SidecarExchangeProjection {
                 "agent sidecar exchange projection schema is invalid".to_owned(),
             ));
         }
-        validate_exchange_token(&self.exchange_id, 22)?;
+        validate_exchange_token(&self.exchange_handle, 22)?;
         validate_exchange_source(
             &self.client_order_key,
             self.source_track_ref.as_ref(),
@@ -386,7 +386,7 @@ pub enum SidecarExchangeRole {
 
 impl SidecarEventExchangeBinding {
     pub fn validate_shape(&self) -> Result<()> {
-        validate_exchange_token(&self.exchange_id, 22)?;
+        validate_exchange_token(&self.exchange_handle, 22)?;
         if let Some(context) = &self.request_context {
             validate_exchange_source(
                 &context.client_order_key,

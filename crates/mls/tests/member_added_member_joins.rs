@@ -23,11 +23,7 @@ fn fresh_external_candidate_survives_restart_and_requires_exact_acceptance() {
     use arkret_wire::{Base64UrlString, BlobRef, MlsGroupValue, NonEmptyString};
 
     fn blob(bytes: &[u8]) -> BlobRef {
-        BlobRef::new(format!(
-            "ak:blob:{}",
-            arkret_canonical::canonical::sha256_digest(bytes)
-        ))
-        .unwrap()
+        BlobRef::from_bytes(bytes)
     }
     fn key(seed: u8) -> Base64UrlString {
         Base64UrlString::new(arkret_canonical::base64url_encode(
@@ -577,8 +573,8 @@ fn accepted(
         0,
         &add.commit,
         binding,
-        arkret_wire::BlobRef::new(format!("ak:blob:sha256:{}", "11".repeat(32))).unwrap(),
-        arkret_wire::BlobRef::new(format!("ak:blob:sha256:{}", "22".repeat(32))).unwrap(),
+        arkret_wire::BlobRef::from_sha256([0x11; 32]),
+        arkret_wire::BlobRef::from_sha256([0x22; 32]),
     )
     .unwrap();
     let serde_json::Value::Object(payload) = serde_json::to_value(payload).unwrap() else {

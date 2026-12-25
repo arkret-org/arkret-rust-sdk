@@ -19,12 +19,10 @@ use crate::{Error, Result};
 #[cfg(feature = "backup")]
 mod backup_draft;
 #[cfg(feature = "backup")]
-pub use backup_draft::{
-    ContentRootBackupAuthor, ContentRootBackupDraft,
-};
+pub use backup_draft::{ContentRootBackupAuthor, ContentRootBackupDraft};
 
-pub const CONTENT_ROOT_LABEL: &str = "ak.epoch-content-root-v1";
-pub const CONTENT_KEY_LABEL: &str = "ak.content-v1";
+pub const CONTENT_ROOT_LABEL: &str = "ak.content.epoch_root.v1";
+pub const CONTENT_KEY_LABEL: &str = "ak.content.key.v1";
 const ZERO_NONCE: [u8; 12] = [0; 12];
 
 const AGENT_MANIFEST_INFO: &[u8] = b"ak.self.mls.content_recovery.command.stage_manifest.v1";
@@ -173,7 +171,7 @@ pub fn derive_attachment_content_key(
     let context_hash = Sha256::digest(canonical_json_bytes(context)?);
     let bytes = Zeroizing::new(crate::mls_exporter::mls_expand_with_label(
         root.expose(),
-        "ak.blob-content-key-v1",
+        "ak.blob.content_key.v1",
         &context_hash,
         32,
     )?);

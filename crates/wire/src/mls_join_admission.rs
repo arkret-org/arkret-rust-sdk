@@ -74,12 +74,11 @@ pub struct KeyPackageClaimAttestation {
     )]
     pub leaf_allocation_digest: Option<Hash>,
     #[serde(
-        rename = "endpoint_bundle_id",
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
     )]
-    pub endpoint_bundle_id: Option<crate::EndpointAuthBundleId>,
+    pub endpoint_bundle_ref: Option<crate::EndpointBundleRef>,
     pub signature: KeyOperationSignature,
 }
 
@@ -373,7 +372,7 @@ impl MlsLeafAllocation {
 #[serde(deny_unknown_fields)]
 pub struct MlsJoinKeypackageGrant {
     #[serde(deserialize_with = "crate::deserialize_bounded_non_typed_identifier")]
-    pub admission_id: String,
+    pub admission_token: String,
     #[serde(rename = "join_event_id")]
     pub join_event_ref: EventId,
     pub join_event_envelope_digest: Hash,
@@ -395,8 +394,8 @@ impl MlsJoinKeypackageGrant {
             || !matches!(self.target.endpoint, EndpointId::Device { .. })
             || self.signature.kid.as_str() != self.target.verification_method.as_str()
             || self.issued_at >= self.expires_at
-            || !Uuid::parse_str(&self.admission_id)
-                .is_ok_and(|id| id.to_string() == self.admission_id)
+            || !Uuid::parse_str(&self.admission_token)
+                .is_ok_and(|id| id.to_string() == self.admission_token)
         {
             return Err(WireError::Protocol(
                 "invalid single-use membership grant".into(),

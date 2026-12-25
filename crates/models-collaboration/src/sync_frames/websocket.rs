@@ -12,7 +12,7 @@
 //! cursor, an events frame keeps its own per-subscription cursor and
 //! `realm_id`, and durable stream continuity is always
 //! [`arkret_wire::StreamRef`] plus `stream_position`. Nothing on this
-//! rail expresses a Realm-global position, and `channel_id` is a per-connection
+//! rail expresses a Realm-global position, and `channel_key` is a per-connection
 //! multiplexing handle with no protocol meaning outside the socket.
 
 use std::collections::BTreeSet;
@@ -20,8 +20,8 @@ use std::collections::BTreeSet;
 use arkret_canonical::Timestamp;
 use arkret_wire::cursor::validate_stream_cursor;
 use arkret_wire::websocket_binding::{
-    WEBSOCKET_HARD_MAX_FRAME_BYTES, WebSocketCloseCode, validate_websocket_channel_id,
-    validate_websocket_opaque_id, validate_websocket_ping_id, validate_websocket_session_grant,
+    WEBSOCKET_HARD_MAX_FRAME_BYTES, WebSocketCloseCode, validate_websocket_channel_key,
+    validate_websocket_opaque_id, validate_websocket_ping_nonce, validate_websocket_session_grant,
 };
 use arkret_wire::{
     ActorId, Result, StreamRef, WebSocketOperationId, WebSocketTransportError, WireError,
@@ -51,7 +51,7 @@ pub struct WebSocketFrameIngress {
 pub enum WebSocketClientIngress {
     Frame(WebSocketClientFrame),
     SelectorRefused {
-        channel_id: String,
+        channel_key: String,
         error: WebSocketTransportError,
     },
 }
@@ -262,27 +262,27 @@ impl WebSocketFrameIngress {
             if object.keys().any(|key| {
                 !matches!(
                     key.as_str(),
-                    "kind" | "channel_id" | "operation_id" | "parameters"
+                    "kind" | "channel_key" | "operation" | "parameters"
                 )
             }) {
                 return Err(protocol("open has an unknown field"));
             }
-            let channel_id = object
-                .get("channel_id")
+            let channel_key = object
+                .get("channel_key")
                 .and_then(serde_json::Value::as_str)
-                .ok_or_else(|| protocol("open requires channel_id"))?;
-            validate_websocket_channel_id(channel_id)
-                .map_err(|_| protocol("invalid channel_id"))?;
+                .ok_or_else(|| protocol("open requires channel_key"))?;
+            validate_websocket_channel_key(channel_key)
+                .map_err(|_| protocol("invalid channel_key"))?;
             let refusal = |code| {
                 Ok(WebSocketClientIngress::SelectorRefused {
-                    channel_id: channel_id.to_owned(),
+                    channel_key: channel_key.to_owned(),
                     error: WebSocketTransportError::new(
                         code,
                         "operation selector is not available for this channel",
                     ),
                 })
             };
-            let Some(selector) = object.get("operation_id") else {
+            let Some(selector) = object.get("operation") else {
                 return refusal(arkret_wire::ErrorCode::InvalidRequest);
             };
             let selector = selector
@@ -343,7 +343,7 @@ impl WebSocketFrameIngress {
         };
         let mut frame: WebSocketServerFrame =
             serde_json::from_value(value.clone()).map_err(protocol)?;
-        if let Some(operation) = frame.channel_id().and_then(operation_for) {
+        if let Some(operation) = frame.channel_key().and_then(operation_for) {
             let payload = value
                 .get("payload")
                 .cloned()
@@ -580,7 +580,7 @@ impl WebSocketEventsOpenParameters {
 #[serde(deny_unknown_fields)]
 pub struct WebSocketSignalOpenParameters {}
 
-/// The `parameters` member, selected by the channel's `operation_id`.
+/// The `parameters` member, selected by the channel's `operation`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum WebSocketOpenParameters {
@@ -591,18 +591,18 @@ pub enum WebSocketOpenParameters {
 
 impl WebSocketOpenParameters {
     /// Decode the `parameters` member of an `open` frame under the shape its
-    /// sibling `operation_id` selects.
+    /// sibling `operation` selects.
     ///
     /// The three shapes overlap on the wire -- `{}` satisfies the Signal shape
     /// and equally the all-optional branch of the account shape -- so the
     /// operation is the only discriminator, exactly as
-    /// `websocket-frame.schema.json` pins one `operation_id` const per `open`
+    /// `websocket-frame.schema.json` pins one `operation` const per `open`
     /// branch.
     pub fn from_value_for(
-        operation_id: WebSocketOperationId,
+        operation: WebSocketOperationId,
         value: serde_json::Value,
     ) -> serde_json::Result<Self> {
-        Ok(match operation_id {
+        Ok(match operation {
             WebSocketOperationId::AccountStreamSubscribe => {
                 Self::Account(serde_json::from_value(value)?)
             }
@@ -617,8 +617,8 @@ impl WebSocketOpenParameters {
 
     /// Parameters and operation must agree: opening the events channel with
     /// account parameters would authorize one thing and deliver another.
-    pub fn validate_for(&self, operation_id: WebSocketOperationId) -> Result<()> {
-        match (self, operation_id) {
+    pub fn validate_for(&self, operation: WebSocketOperationId) -> Result<()> {
+        match (self, operation) {
             (Self::Account(parameters), WebSocketOperationId::AccountStreamSubscribe) => {
                 parameters.validate()
             }
@@ -778,7 +778,7 @@ impl WebSocketConnectionDrainPayload {
 /// They are the server's authoritative budget; a client that ignores them is
 /// closed rather than throttled, so they are carried as required members.
 // Field declaration order is byte-for-byte the `properties` order of
-// `websocket-frame.schema.json#/$defs/welcome` after `connection_id`.
+// `websocket-frame.schema.json#/$defs/welcome` after `connection_nonce`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WebSocketConnectionLimits {

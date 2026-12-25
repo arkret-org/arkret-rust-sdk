@@ -58,7 +58,7 @@ impl ContactVerificationDevice {
 #[serde(deny_unknown_fields)]
 pub struct ContactVerificationRequest {
     pub realm_id: RealmId,
-    pub contact_round_id: Hash,
+    pub contact_round_digest: Hash,
     pub reader: ContactVerificationDevice,
     pub peer: ContactVerificationDevice,
     pub challenge: Base64UrlString,
@@ -70,7 +70,7 @@ impl ContactVerificationRequest {
         self.reader.validate()?;
         self.peer.validate()?;
         if self.reader.account_id == self.peer.account_id
-            || !self.contact_round_id.as_str().starts_with("sha256:")
+            || !self.contact_round_digest.as_str().starts_with("sha256:")
         {
             return Err(invalid());
         }

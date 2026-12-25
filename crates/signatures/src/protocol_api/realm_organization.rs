@@ -78,7 +78,7 @@ mod tests {
 
     fn payload() -> RealmOrganizationPayload {
         RealmOrganizationPayload {
-            statement_id: "org-stmt-1".to_owned(),
+            statement_handle: "org-stmt-1".to_owned(),
             organization_id: org_principal(),
             relationship: RealmOrganizationRelationship::Owner,
             status: RealmOrganizationStatus::Active,
@@ -89,8 +89,8 @@ mod tests {
             issued_at: now(),
             not_before: None,
             expires_at: None,
-            supersedes_statement_id: None,
-            revokes_statement_id: None,
+            supersedes_statement_handle: None,
+            revokes_statement_handle: None,
             stream_commit_ref: None,
             organization_policy_ref: None,
             authorization: RealmOrganizationAuthorization {
@@ -160,7 +160,7 @@ mod tests {
         let original = payload();
         let signed =
             realm_organization_statement_sign(&realm_id(), &original, &signing_key).unwrap();
-        assert_eq!(signed.statement_id, original.statement_id);
+        assert_eq!(signed.statement_handle, original.statement_handle);
         assert_eq!(
             signed.authorization.verification_method,
             original.authorization.verification_method
@@ -170,9 +170,9 @@ mod tests {
     fn direct_statement_handles_are_validated_before_signing_without_literal_changes() {
         let signing_key = SigningKey::from_bytes(&[23; 32]);
         for field in [
-            "statement_id",
-            "supersedes_statement_id",
-            "revokes_statement_id",
+            "statement_handle",
+            "supersedes_statement_handle",
+            "revokes_statement_handle",
         ] {
             for literal in [
                 " ".to_owned(),
@@ -184,11 +184,11 @@ mod tests {
             ] {
                 let mut input = payload();
                 match field {
-                    "statement_id" => input.statement_id = literal.clone(),
-                    "supersedes_statement_id" => {
-                        input.supersedes_statement_id = Some(literal.clone())
+                    "statement_handle" => input.statement_handle = literal.clone(),
+                    "supersedes_statement_handle" => {
+                        input.supersedes_statement_handle = Some(literal.clone())
                     }
-                    _ => input.revokes_statement_id = Some(literal.clone()),
+                    _ => input.revokes_statement_handle = Some(literal.clone()),
                 }
                 let signed = realm_organization_statement_sign(&realm_id(), &input, &signing_key);
                 if arkret_wire::validate_bounded_non_typed_identifier(&literal, 256).is_err() {

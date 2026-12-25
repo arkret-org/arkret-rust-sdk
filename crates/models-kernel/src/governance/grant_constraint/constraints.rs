@@ -49,12 +49,11 @@ impl GrantConstraint {
                 "member-origin grant lacks an exact current join constraint".into(),
             ));
         }
-        for identifier in self
-            .constraint_id
-            .as_deref()
-            .into_iter()
-            .chain(self.allowed_session_ids.iter().map(String::as_str))
-        {
+        for identifier in self.constraint_key.as_deref().into_iter().chain(
+            self.allowed_session_chain_handles
+                .iter()
+                .map(String::as_str),
+        ) {
             arkret_wire::validate_bounded_non_typed_identifier(identifier, 256)
                 .map_err(|reason| WireError::Protocol(reason.into()))?;
         }
@@ -106,7 +105,7 @@ impl GrantConstraint {
     pub const SCHEMA: &'static str = SchemaId::GRANT_CONSTRAINT_V1;
     pub fn new(constraint_kind: GrantConstraintKind, effect: GrantConstraintEffect) -> Self {
         Self {
-            constraint_id: None,
+            constraint_key: None,
             grantee_join_commit_id: None,
             constraint_kind,
             effect,
@@ -138,7 +137,7 @@ impl GrantConstraint {
             allowed_space_ids: Vec::new(),
             denied_space_ids: Vec::new(),
 
-            allowed_session_ids: Vec::new(),
+            allowed_session_chain_handles: Vec::new(),
             allowed_relation_kinds: Vec::new(),
             allowed_from_container_refs: Vec::new(),
             allowed_to_container_refs: Vec::new(),

@@ -133,12 +133,15 @@ impl UnsignedAccountStatusRecord {
                 "account status record proof metadata does not match its unsigned core".into(),
             ));
         }
-        arkret_wire::native_signing_bytes(ACCOUNT_STATUS_RECORD_CONTEXT, &json!({
-            "context": ACCOUNT_STATUS_RECORD_CONTEXT,
-            "payload_digest": proof.payload_digest,
-            "verification_method": proof.verification_method,
-            "created_at": arkret_canonical::format_timestamp_canonical(proof.created_at),
-        }))
+        arkret_wire::native_signing_bytes(
+            ACCOUNT_STATUS_RECORD_CONTEXT,
+            &json!({
+                "context": ACCOUNT_STATUS_RECORD_CONTEXT,
+                "payload_digest": proof.payload_digest,
+                "verification_method": proof.verification_method,
+                "created_at": arkret_canonical::format_timestamp_canonical(proof.created_at),
+            }),
+        )
         .map_err(Into::into)
     }
 
@@ -332,12 +335,15 @@ impl UnsignedAccountStatusReceipt {
                 "account status receipt proof metadata does not match its unsigned core".into(),
             ));
         }
-        arkret_wire::native_signing_bytes(ACCOUNT_STATUS_RECEIPT_CONTEXT, &json!({
-            "context": ACCOUNT_STATUS_RECEIPT_CONTEXT,
-            "payload_digest": proof.payload_digest,
-            "verification_method": proof.verification_method,
-            "created_at": arkret_canonical::format_timestamp_canonical(proof.created_at),
-        }))
+        arkret_wire::native_signing_bytes(
+            ACCOUNT_STATUS_RECEIPT_CONTEXT,
+            &json!({
+                "context": ACCOUNT_STATUS_RECEIPT_CONTEXT,
+                "payload_digest": proof.payload_digest,
+                "verification_method": proof.verification_method,
+                "created_at": arkret_canonical::format_timestamp_canonical(proof.created_at),
+            }),
+        )
         .map_err(Into::into)
     }
 

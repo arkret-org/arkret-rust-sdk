@@ -18,11 +18,8 @@ use arkret_wire::{
 use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
-
-
 pub const MAX_SECURITY_TRANSACTION_TTL: SignedDuration = SignedDuration::from_hours(24);
 pub const RECOVERY_UNIT_EVENT_COUNT: usize = 2;
-
 
 /// Counterpart: `security-transaction.schema.json#/$defs/recovery_create_response_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -176,8 +173,9 @@ impl RecoveryTransactionCompletion {
     }
 }
 
-pub use crate::RecoverySessionProofSummary as RecoveryProofSummary;
 pub use arkret_wire::{DeviceRevokeApproval, DeviceRevokeApprovalRequestBody};
+
+pub use crate::RecoverySessionProofSummary as RecoveryProofSummary;
 
 include!("generated/security_transaction_contracts.rs");
 

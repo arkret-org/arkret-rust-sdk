@@ -33,27 +33,31 @@ fn object_create_payload_wraps_strand_draft() {
 
 #[test]
 fn strand_tracks_update_accepts_configuration_leaf_patch() {
+    use arkret_models_collaboration::events_payloads::StrandTracksUpdatePayload;
     let strand_id =
         StrandId::new("ak:strand:ASeIBHNVQyeIcU4aBIt2t2BF_ikuVMH0kNru_HgO_gG1").unwrap();
+    let expected_commit_id = arkret_wire::StreamCommitId::from_digest([7; 32]);
     let patch: Patch = serde_json::from_value(json!({
         "tracks.discussion.primary": {"$op": "set", "value": true}
     }))
     .unwrap();
     // Track configuration belongs to the dedicated operation only.
-    assert!(StrandPatchPayload::for_strand(strand_id.clone(), patch.clone()).is_err());
-    let mut configuration = StrandPatchPayload {
-        strand_id,
-        patch,
-        expected_commit_id: None,
-        expected_synthesis_commit_id: None,
-    };
-    configuration.validate_tracks_update().unwrap();
-    let payload = serde_json::to_value(&configuration).unwrap();
+    assert!(
+        StrandPatchPayload::for_strand(
+            strand_id.clone(),
+            patch.clone(),
+            expected_commit_id.clone()
+        )
+        .is_err()
+    );
+    let mut configuration =
+        StrandTracksUpdatePayload::new(strand_id, patch, expected_commit_id).unwrap();
+    let payload = configuration.to_value().unwrap();
     configuration.patch = serde_json::from_value(json!({
         "tracks.synthesis.content": {"$op":"unset"}
     }))
     .unwrap();
-    assert!(configuration.validate_tracks_update().is_err());
+    assert!(configuration.validate().is_err());
 
     assert_eq!(
         payload["strand_id"],
@@ -62,6 +66,7 @@ fn strand_tracks_update_accepts_configuration_leaf_patch() {
     assert!(payload.get("target_ref").is_none());
     assert!(payload.get("tracks").is_none());
     assert!(payload.get("patch").is_some());
+    assert!(payload.get("expected_commit_id").is_some());
     event_payload_validator_catalog()
         .unwrap()
         .validate_payload("ak.strand.tracks.update", &payload)

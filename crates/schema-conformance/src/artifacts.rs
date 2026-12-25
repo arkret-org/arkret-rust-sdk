@@ -67,7 +67,7 @@ pub struct ProfileRequirement {
 #[serde(deny_unknown_fields)]
 pub struct ArtifactOperationRequirement {
     pub direction: String,
-    pub operation_id: String,
+    pub operation: String,
     pub binding_kind: String,
 }
 
@@ -203,7 +203,7 @@ impl SpecArtifactBundle {
             missing_schemas: missing_registry_values(
                 &self.schema_registry,
                 "schemas",
-                "schema_id",
+                "schema",
                 &registered_schema_ids,
             ),
             missing_event_kinds: missing_registry_values(
@@ -215,7 +215,7 @@ impl SpecArtifactBundle {
             missing_operations: missing_registry_values(
                 &self.operation_registry,
                 "operations",
-                "operation_id",
+                "operation",
                 &registered_operations,
             ),
             missing_id_kinds: missing_registry_values(
@@ -236,7 +236,7 @@ impl SpecArtifactBundle {
             unlisted_schemas: unlisted_active_registry_values(
                 &self.schema_registry,
                 "schemas",
-                "schema_id",
+                "schema",
                 &registered_schema_ids,
             ),
             unlisted_event_kinds: unlisted_active_registry_values(
@@ -248,7 +248,7 @@ impl SpecArtifactBundle {
             unlisted_operations: unlisted_active_registry_values(
                 &self.operation_registry,
                 "operations",
-                "operation_id",
+                "operation",
                 SUPPORTED_SERVICE_OPERATIONS,
             ),
             unlisted_id_kinds: unlisted_active_registry_values(
@@ -370,7 +370,7 @@ impl SpecArtifactBundle {
             declared_label: "REGISTERED_OPERATION_IDS",
             registry: &self.operation_registry,
             array_field: "operations",
-            key_field: "operation_id",
+            key_field: "operation",
         };
         let event_kinds = RequirementSurface {
             requirement_field: "required_event_kind",
@@ -392,7 +392,7 @@ impl SpecArtifactBundle {
             declared_label: "REGISTERED_SCHEMA_IDS",
             registry: &self.schema_registry,
             array_field: "schemas",
-            key_field: "schema_id",
+            key_field: "schema",
         };
 
         let mut issues = Vec::new();
@@ -421,7 +421,7 @@ impl SpecArtifactBundle {
             let operation_ids = requirement
                 .operation_requirements
                 .iter()
-                .map(|row| row.operation_id.clone())
+                .map(|row| row.operation.clone())
                 .collect::<Vec<_>>();
             operations.check(&mut issues, profile_id, profile_status, &operation_ids);
             event_kinds.check(
@@ -575,13 +575,13 @@ pub const SUPPORTED_ID_KINDS: &[&str] = &[
     "applet",
     "backup",
     "backup_series",
-    "blob",
     "block",
     "bot",
     "call",
     "consent",
     "device",
     "device_message",
+    "device_pairing_request",
     "event",
     "ghost",
     "grant",
@@ -653,12 +653,9 @@ fn checked_schema_rows(registry: &Value) -> Result<Vec<(&str, &str, Option<&str>
         .and_then(Value::as_array)
         .ok_or_else(|| SchemaError::Protocol("schema registry missing schemas".to_owned()))?;
     for entry in schemas {
-        let schema_id = entry
-            .get("schema_id")
-            .and_then(Value::as_str)
-            .ok_or_else(|| {
-                SchemaError::Protocol("schema registry entry missing schema_id".to_owned())
-            })?;
+        let schema_id = entry.get("schema").and_then(Value::as_str).ok_or_else(|| {
+            SchemaError::Protocol("schema registry entry missing schema".to_owned())
+        })?;
         let file = entry.get("file").and_then(Value::as_str).ok_or_else(|| {
             SchemaError::Protocol(format!("schema artifact {schema_id} has no file"))
         })?;
@@ -688,14 +685,14 @@ fn checked_schema_rows(registry: &Value) -> Result<Vec<(&str, &str, Option<&str>
 #[test]
 fn registry_rows_require_distinct_ids_and_explicit_non_root_fragments() {
     use serde_json::json;
-    let root = json!({"file":"schemas/x.json","schema_id":"x"});
-    let child = json!({"file":"schemas/x.json","schema_id":"y","fragment":"#/$defs/y"});
+    let root = json!({"file":"schemas/x.json","schema":"x"});
+    let child = json!({"file":"schemas/x.json","schema":"y","fragment":"#/$defs/y"});
     assert!(checked_schema_rows(&json!({"schemas":[root,child]})).is_ok());
     for other in [
-        json!({"file":"schemas/x.json","schema_id":"y"}),
-        json!({"file":"schemas/z.json","schema_id":"x"}),
-        json!({"file":"schemas/x.json","schema_id":"y","fragment":null}),
-        json!({"file":"schemas/x.json","schema_id":"y","fragment":"#"}),
+        json!({"file":"schemas/x.json","schema":"y"}),
+        json!({"file":"schemas/z.json","schema":"x"}),
+        json!({"file":"schemas/x.json","schema":"y","fragment":null}),
+        json!({"file":"schemas/x.json","schema":"y","fragment":"#"}),
     ] {
         assert!(checked_schema_rows(&json!({"schemas":[root,other]})).is_err());
     }

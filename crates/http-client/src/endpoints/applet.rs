@@ -530,7 +530,7 @@ impl Client {
                 ("applet_id", query.applet_id.as_str()),
                 ("realm_id", query.realm_id.as_str()),
                 ("protocol", query.protocol.as_str()),
-                ("instance_id", query.instance_id.as_str()),
+                ("external_instance_id", query.external_instance_id.as_str()),
                 ("external_id", query.external_id.as_str()),
             ])
             .header(crate::HEADER_SOURCE_SERVICE_ID, source.as_str())
@@ -582,7 +582,7 @@ impl Client {
         source: &DidCoreId,
         destination: &DidCoreId,
         protocol: &str,
-        instance_id: Option<&str>,
+        external_instance_id: Option<&str>,
         external_id: &str,
     ) -> Result<AppletRealmView> {
         let invalid = |value: &str| {
@@ -590,13 +590,13 @@ impl Client {
         };
         if !arkret_wire::valid_ghost_protocol(protocol)
             || invalid(external_id)
-            || instance_id.is_some_and(invalid)
+            || external_instance_id.is_some_and(invalid)
         {
             return Err(crate::Error::Protocol("invalid Applet location".into()));
         }
         let mut query = vec![("protocol", protocol), ("external_id", external_id)];
-        if let Some(instance) = instance_id {
-            query.push(("instance_id", instance));
+        if let Some(instance) = external_instance_id {
+            query.push(("external_instance_id", instance));
         }
         let request = self
             .service_request(Operation::EdgeAppletThirdPartyLocationReadResolveV1)?
@@ -613,7 +613,8 @@ impl Client {
             && view.external_ref.as_ref().is_none_or(|value| {
                 value.protocol != protocol
                     || value.external_id != external_id
-                    || instance_id.is_some_and(|id| Some(id) != value.instance_id.as_deref())
+                    || external_instance_id
+                        .is_some_and(|id| Some(id) != value.external_instance_id.as_deref())
             })
         {
             return Err(crate::Error::Protocol(

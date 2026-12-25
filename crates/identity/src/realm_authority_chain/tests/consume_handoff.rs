@@ -170,7 +170,7 @@ fn freeze() -> Replay {
         claimed_at: issued_at(),
         expires_at: expires_at(),
         leaf_allocation_digest: None,
-        endpoint_bundle_id: None,
+        endpoint_bundle_ref: None,
         signature: request.signature.clone(),
     };
     claim.signature = sign_keypackage_signing_input(

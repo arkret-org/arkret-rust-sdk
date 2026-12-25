@@ -113,7 +113,7 @@ pub(crate) fn bundle_entry(
         service_resolutions: vec![],
     };
     arkret_wire::EndpointAuthBundleEntry {
-        endpoint_bundle_id: bundle.content_id().unwrap(),
+        endpoint_bundle_ref: bundle.content_ref().unwrap(),
         bundle,
     }
 }
@@ -129,10 +129,10 @@ fn default_bundle_entry(generation: u64) -> arkret_wire::EndpointAuthBundleEntry
 fn peer_row_for_entry(entry: &arkret_wire::EndpointAuthBundleEntry) -> serde_json::Value {
     let trust_algorithm = arkret_wire::generated::HPKE_SUITES[2].canonical_id;
     json!({
-        "signer_evidence_id": format!("ak:signer_evidence:sha256:{}", "a".repeat(64)),
+        "signer_evidence_ref": arkret_wire::SignerEvidenceRef::from_digest([0xaa; 32]),
         "trust_algorithms": [trust_algorithm],
         "endpoint_liveness_attestation": {
-            "endpoint_bundle_id": entry.endpoint_bundle_id,
+            "endpoint_bundle_ref": entry.endpoint_bundle_ref,
             "device_authorize_event_id": DEVICE_AUTHORIZE_EVENT,
             "attested_at": "2026-08-15T00:00:00.000Z",
             "expires_at": "2026-08-15T00:00:30.000Z",
@@ -149,8 +149,8 @@ fn peer_row(generation: u64) -> serde_json::Value {
 fn self_row(generation: u64) -> serde_json::Value {
     let trust_algorithm = arkret_wire::generated::HPKE_SUITES[2].canonical_id;
     json!({
-        "endpoint_bundle_id": format!("ak:endpoint_bundle:sha256:{}", "a".repeat(64)),
-        "signer_evidence_id": format!("ak:signer_evidence:sha256:{}", "a".repeat(64)),
+        "endpoint_bundle_ref": arkret_wire::EndpointBundleRef::from_digest([0xaa; 32]),
+        "signer_evidence_ref": arkret_wire::SignerEvidenceRef::from_digest([0xaa; 32]),
         "trust_algorithms": [trust_algorithm],
         "device_projection": {
             "device_signing_key_did": DEVICE_SIGNING_KEY,
@@ -234,8 +234,8 @@ fn a_self_row_offers_no_signed_evidence_to_reconstruct() {
         value.as_object().unwrap().keys().collect::<Vec<_>>(),
         vec![
             "device_projection",
-            "endpoint_bundle_id",
-            "signer_evidence_id",
+            "endpoint_bundle_ref",
+            "signer_evidence_ref",
             "trust_algorithms"
         ]
     );
@@ -282,21 +282,21 @@ fn attestation_binding_rejects_a_swapped_or_edited_row() {
 
     let other_entry = bundle_entry(&principal, &other_device, 7);
     let mut duplicate = peer_row_for_entry(&entry);
-    duplicate["endpoint_bundle_id"] = serde_json::json!(entry.endpoint_bundle_id);
+    duplicate["endpoint_bundle_ref"] = serde_json::json!(entry.endpoint_bundle_ref);
     assert!(serde_json::from_value::<PeerDeviceKeyView>(duplicate).is_err());
     let mut edited: PeerDeviceKeyView = serde_json::from_value(peer_row_for_entry(&entry)).unwrap();
-    edited.endpoint_liveness_attestation.endpoint_bundle_id =
-        other_entry.endpoint_bundle_id.clone();
+    edited.endpoint_liveness_attestation.endpoint_bundle_ref =
+        other_entry.endpoint_bundle_ref.clone();
     assert!(
         edited
             .validate_bundle_binding(&entry, &principal, &device)
             .is_err(),
-        "an attestation whose bundle ID differs from the supplied bundle must be rejected"
+        "an attestation whose bundle ref differs from the supplied bundle must be rejected"
     );
 }
 
 /// The transcript is context-separated by `ak.endpoint_liveness_attestation.v1\n`
-/// and binds `endpoint_bundle_id` without disclosing PCR stream coordinates.
+/// and binds `endpoint_bundle_ref` without disclosing PCR stream coordinates.
 #[test]
 fn attestation_transcript_carries_its_own_context() {
     let entry = default_bundle_entry(7);
@@ -309,7 +309,7 @@ fn attestation_transcript_carries_its_own_context() {
     let payload_json = &bytes[ENDPOINT_LIVENESS_ATTESTATION_DOMAIN.len()..];
     let transcript = std::str::from_utf8(payload_json).unwrap();
     assert!(
-        transcript.contains(entry.endpoint_bundle_id.as_str()),
+        transcript.contains(entry.endpoint_bundle_ref.as_str()),
         "{transcript}"
     );
 }
@@ -412,8 +412,8 @@ fn attestation_transcript_omits_pcr_coordinates_and_redundant_keys() {
     let value: serde_json::Value =
         serde_json::from_slice(&bytes[ENDPOINT_LIVENESS_ATTESTATION_DOMAIN.len()..]).unwrap();
     assert_eq!(
-        value["endpoint_bundle_id"],
-        serde_json::to_value(&entry.endpoint_bundle_id).unwrap()
+        value["endpoint_bundle_ref"],
+        serde_json::to_value(&entry.endpoint_bundle_ref).unwrap()
     );
     assert!(value.get("account_id").is_none());
     assert!(value.get("device_id").is_none());

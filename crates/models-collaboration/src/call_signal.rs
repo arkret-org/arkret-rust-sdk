@@ -302,7 +302,7 @@ impl CallSpeakingSignalData {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallFocusSignalData {
-    pub focus_id: NonEmptyString,
+    pub focus_handle: NonEmptyString,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -461,7 +461,7 @@ impl CallSignalData {
                         .is_none_or(|message| (1..=256).contains(&message.chars().count()))
             }
             Self::FocusJoin(data) | Self::FocusLeave(data) => {
-                let id = data.focus_id.as_str();
+                let id = data.focus_handle.as_str();
                 !id.starts_with("ak:") && id.chars().count() <= 256
             }
         };

@@ -132,12 +132,7 @@ impl MlsCreatorBootstrapEpochZero {
         self.signed_genesis.verify_identity()?;
         let payload = self.payload()?;
         payload.validate()?;
-        let blob_ref = |bytes: &[u8]| {
-            format!(
-                "ak:blob:{}",
-                arkret_canonical::canonical::digest(arkret_canonical::DigestSuite::Sha256, bytes)
-            )
-        };
+        let blob_ref = |bytes: &[u8]| arkret_wire::BlobRef::from_bytes(bytes);
         if self.encrypted_private_state.is_empty()
             || self.group_info_bytes.is_empty()
             || self.ratchet_tree_bytes.is_empty()
@@ -160,8 +155,8 @@ impl MlsCreatorBootstrapEpochZero {
             || &payload.creator_leaf_authority.endpoint != intent.creator_endpoint()
             || payload.creator_leaf_authority.authorization_event_ref
                 != evidence.projection.device_authorize_event_id
-            || payload.group_info_ref.as_str() != blob_ref(&self.group_info_bytes)
-            || payload.ratchet_tree_ref.as_str() != blob_ref(&self.ratchet_tree_bytes)
+            || payload.group_info_ref != blob_ref(&self.group_info_bytes)
+            || payload.ratchet_tree_ref != blob_ref(&self.ratchet_tree_bytes)
         {
             return Err(WireError::Protocol("creator epoch-zero unit changed its scope, author, binding, public material or signed original".into()));
         }

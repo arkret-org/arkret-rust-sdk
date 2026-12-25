@@ -8,7 +8,7 @@ pub use arkret_models_crypto::encrypted_attachment::{
     StreamEncryptionScheme, WholeFileEncryptedAttachment, WholeFileEncryptionAlgorithm,
     WholeFileEncryptionScheme,
 };
-use arkret_wire::{ActorId, BlobId, BlobRef, Hash, SchemaId};
+use arkret_wire::{BlobRef, Hash};
 use serde::{Deserialize, Serialize};
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -35,41 +35,6 @@ where
     D: serde::Deserializer<'de>,
 {
     Option::<BlobStorageEncryption>::deserialize(deserializer)
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Blob {
-    pub blob_id: BlobId,
-    pub schema: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub scope_ref: Option<arkret_wire::ScopeRef>,
-    pub content_digest: Hash,
-    pub size_bytes: u64,
-    pub media_type: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub filename: Option<String>,
-    #[serde(deserialize_with = "deserialize_storage_encryption")]
-    pub encryption: Option<BlobStorageEncryption>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub thumbnail_blob_ref: Option<BlobRef>,
-    pub created_by: ActorId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: Timestamp,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub updated_by: Option<ActorId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
-    pub updated_at: Option<Timestamp>,
-}
-
-impl Blob {
-    pub const SCHEMA: &'static str = SchemaId::BLOB_V1;
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

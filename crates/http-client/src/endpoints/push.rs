@@ -157,7 +157,7 @@ mod tests {
 
     fn active_request() -> PushRegistrationHandoffRequestBody {
         serde_json::from_value(json!({
-            "registration_id": "registration_0123456789abcdef",
+            "push_registration_handle": "registration_0123456789abcdef",
             "push_target_id": "ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8",
             "state": "active",
             "push_key": "provider-secret",
@@ -171,7 +171,7 @@ mod tests {
         serde_json::from_value(json!({
                 "push_target_id": "ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8",
                 "wakeup_kind": "message",
-                "devices": [{"registration_id": "registration_0123456789abcdef"}]
+                "devices": [{"push_registration_handle": "registration_0123456789abcdef"}]
         }))
         .unwrap()
     }
@@ -185,7 +185,7 @@ mod tests {
             .parse::<arkret_canonical::Timestamp>()
             .unwrap();
         let mut receipt = PushRegistrationInstallationReceipt {
-            registration_id: request.registration_id().clone(),
+            push_registration_handle: request.push_registration_handle().clone(),
             push_target_id: request.push_target_id().clone(),
             state: PushRegistrationHandoffState::Active,
             request_digest: request.request_digest().unwrap(),
@@ -242,7 +242,7 @@ mod tests {
         let addr = listener.local_addr().unwrap();
         let base = Url::parse(&format!("http://{addr}/")).unwrap();
         let intent = arkret_push::models_push::PushUnregisterDeviceIntent {
-            registration_id: active_request().registration_id().clone(),
+            push_registration_handle: active_request().push_registration_handle().clone(),
         };
         let digest = intent.registration_intent_digest().unwrap();
         let device =
@@ -425,7 +425,9 @@ mod tests {
         let source = DidCoreId::new("ak:did_core:web:source.example").unwrap();
         let destination = DidCoreId::new("ak:did_core:web:gateway.example").unwrap();
         let target = request.notification.push_target_id.clone().unwrap();
-        let device = request.notification.devices[0].registration_id.clone();
+        let device = request.notification.devices[0]
+            .push_registration_handle
+            .clone();
         let response_body = serde_json::to_string(&PushNotifyResponseBody {
             push_target_id: target.clone(),
             outcomes: vec![arkret_push::PushGatewaySubmissionOutcome::accepted(device)],

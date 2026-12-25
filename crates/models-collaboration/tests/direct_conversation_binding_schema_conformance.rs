@@ -226,7 +226,10 @@ fn forwarding_digest_retains_all_five_originals_and_the_founding_basis() {
         assert_ne!(authority_forward_body_digest(&missing).unwrap(), digest);
     }
     let mut agent = unsigned;
-    agent.as_object_mut().unwrap().remove("producer_service_resolution");
+    agent
+        .as_object_mut()
+        .unwrap()
+        .remove("producer_service_resolution");
     agent["direct_conversation_founding_forward"]["producer_agent_evidence"] =
         json!({"verification_method":"one"});
     let agent_digest = authority_forward_body_digest(&agent).unwrap();
@@ -278,7 +281,7 @@ fn one_device_authorization_projects_only_the_five_original_slots() {
     let commit = "ak:stream_commit:AQZBXVTWVjAw1AB1G37-fxN3fOirFR5uHbZgo1ykHoZZ";
     let body = json!({
         "endpoint_liveness_attestation": {
-            "endpoint_bundle_id":format!("ak:endpoint_bundle:sha256:{}", "b".repeat(64)),
+            "endpoint_bundle_ref":arkret_wire::EndpointBundleRef::from_digest([0xbb; 32]),
             "device_authorize_event_id":authorize,
             "attested_at":"2026-09-25T10:00:00.000Z","expires_at":"2026-09-25T10:00:30.000Z",
             "verification_method":"did:web:station.example#signing-1",

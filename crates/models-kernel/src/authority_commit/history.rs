@@ -74,8 +74,9 @@ pub fn validate_management_policy_cut(
     originals: &[arkret_wire::CommittedEventFullView],
     rows: &[arkret_wire::CurrentState],
 ) -> Result<()> {
-    use crate::governance::operation_wire::{PolicySetStatePayload, PolicySetValue};
     use arkret_wire::{CurrentSelector, CurrentState, PolicyKind, RealmStateSnapshot};
+
+    use crate::governance::operation_wire::{PolicySetStatePayload, PolicySetValue};
     let invalid = || WireError::Protocol("incomplete management policy history".into());
     let mut terminal = std::collections::BTreeMap::new();
     let mut counts = [0usize; 2];
@@ -179,7 +180,9 @@ pub fn validate_producer_resolution(
     resolution: &Option<arkret_models_identity::AuthenticatedServiceResolution>,
 ) -> Result<()> {
     if device.is_some() != resolution.is_some() {
-        return Err(WireError::Protocol("missing or unused producer service resolution".into()));
+        return Err(WireError::Protocol(
+            "missing or unused producer service resolution".into(),
+        ));
     }
     if let Some(row) = resolution {
         row.method_history_evidence.validate_shape()?;

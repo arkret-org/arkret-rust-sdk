@@ -322,7 +322,13 @@ mod tests {
             current_state_entries: Vec::new(),
             retention_and_history_floor: RetentionAndHistoryFloor {
                 history_access: HistoryAccess::SinceJoin,
-                stream_floors:floors.into_iter().map(|head|arkret_wire::StreamHistoryFloor{stream_ref:head.stream_ref,oldest_position:0}).collect(),
+                stream_floors: floors
+                    .into_iter()
+                    .map(|head| arkret_wire::StreamHistoryFloor {
+                        stream_ref: head.stream_ref,
+                        oldest_position: 0,
+                    })
+                    .collect(),
             },
             created_at: arkret_canonical::Timestamp::from_parts(1_800_000_003, 0).unwrap(),
             signature: signature(DetachedSignatureContext::RealmSnapshot),

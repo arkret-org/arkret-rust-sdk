@@ -294,9 +294,13 @@ fn signal_all_frozen_endpoint_contexts_match_production_kdf() {
             std::str::from_utf8(&domain).unwrap(),
             row["sender_domain_utf8"].as_str().unwrap()
         );
-        let key =
-            arkret_crypto::mls_exporter::mls_expand_with_label(&root, "ak.signal-v1", &domain, 16)
-                .unwrap();
+        let key = arkret_crypto::mls_exporter::mls_expand_with_label(
+            &root,
+            "ak.signal.key.v1",
+            &domain,
+            16,
+        )
+        .unwrap();
         assert_eq!(hex::encode(&key), row["signal_key_hex"].as_str().unwrap());
         assert!(distinct.insert(key));
     }

@@ -259,7 +259,7 @@ impl FreshnessProfile {
     /// A `high` tier row for a registered profile id.
     ///
     /// The id comes from the generated registry surface, never from a string a
-    /// deployment spells itself: §5.4 forbids inventing a `freshness_profile_id`
+    /// deployment spells itself: §5.4 forbids inventing a `freshness_profile`
     /// as firmly as it forbids guessing a tier. The **numbers** are the
     /// deployment's to declare (§5.4 last bullet), which is why they are
     /// parameters and the id is not.
@@ -286,7 +286,7 @@ impl FreshnessProfile {
         );
         let fresh_for_ms = fresh_for.as_millis().max(1) as u64;
         Self {
-            freshness_profile_id: id.as_str().to_owned(),
+            freshness_profile: id.as_str().to_owned(),
             risk_tier: DidFreshnessRiskTier::High,
             did_method_selector: vec!["*".to_owned()],
             fresh_for_ms: Some(fresh_for_ms),

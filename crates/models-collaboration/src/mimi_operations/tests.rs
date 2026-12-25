@@ -159,7 +159,7 @@ fn request_consent_transcript_binds_the_holder_and_purpose() {
         json!(ProofContextId::MIMI_REQUEST_CONSENT_REQUEST_PROOF_V1)
     );
     assert_eq!(
-        transcript["operation_id"],
+        transcript["operation"],
         json!(ServiceOperationId::PEER_MIMI_CONSENT_COMMAND_REQUEST_V1)
     );
     assert_eq!(transcript["purpose"], json!("voice_call"));
@@ -397,7 +397,7 @@ fn update_consent_transcript_binds_the_correlation_and_decision() {
         json!(ProofContextId::MIMI_UPDATE_CONSENT_REQUEST_PROOF_V1)
     );
     assert_eq!(
-        transcript["operation_id"],
+        transcript["operation"],
         json!(ServiceOperationId::PEER_MIMI_CONSENT_COMMAND_UPDATE_V1)
     );
     assert_eq!(transcript["consent_id"], json!(body.consent_id));

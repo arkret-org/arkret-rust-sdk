@@ -319,11 +319,14 @@ pub fn search_index_manifest_account_data_key(
     Ok(format!("{namespace}.{suffix}"))
 }
 
-pub fn file_transfer_account_data_key(namespace_key: &[u8], transfer_id: &str) -> Result<String> {
-    validate_file_transfer_id(transfer_id)?;
+pub fn file_transfer_account_data_key(
+    namespace_key: &[u8],
+    transfer_handle: &str,
+) -> Result<String> {
+    validate_file_transfer_id(transfer_handle)?;
     Ok(format!(
         "{accountdatakey_file_transfer_v1}.{}",
-        base64url_encode(hmac_sha256(namespace_key, transfer_id.as_bytes())),
+        base64url_encode(hmac_sha256(namespace_key, transfer_handle.as_bytes())),
         accountdatakey_file_transfer_v1 = AccountDataKey::FILE_TRANSFER
     ))
 }

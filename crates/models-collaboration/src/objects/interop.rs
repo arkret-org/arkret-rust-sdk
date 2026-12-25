@@ -1,7 +1,5 @@
 //! Interop schema artifact counterparts (MIMI and media faces).
 
-use std::collections::BTreeMap;
-
 use arkret_wire::{DidCoreId, Hash, MimiUri, ProofContextId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -9,6 +7,7 @@ use serde_json::Value;
 /// `spec/v1/artifacts/schemas/mimi-interop.schema.json#/$defs/provider_directory/properties/mimi`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
 pub struct ProviderDirectoryMimi {
     pub protocol_draft: String,
     pub content_draft: String,
@@ -21,9 +20,6 @@ pub struct ProviderDirectoryMimi {
     pub mls_cipher_suites: Vec<String>,
     pub content_profiles: Vec<String>,
     pub room_policy_components: Vec<String>,
-    #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub extra: BTreeMap<String, Value>,
 }
 
 /// One signed feature-to-path row in a MIMI provider directory.
@@ -31,7 +27,7 @@ pub struct ProviderDirectoryMimi {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct ProviderDirectoryEndpoint {
-    pub endpoint_id: String,
+    pub endpoint_kind: String,
     pub relative_path: String,
 }
 
@@ -50,6 +46,7 @@ pub struct ProviderDirectoryProof {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
 pub struct ProviderDirectory {
     pub schema: String,
     pub service_id: DidCoreId,
@@ -57,9 +54,6 @@ pub struct ProviderDirectory {
     pub supported_profiles: Vec<String>,
     pub mimi: ProviderDirectoryMimi,
     pub proof: ProviderDirectoryProof,
-    #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub extra: BTreeMap<String, Value>,
 }
 
 impl ProviderDirectory {
@@ -192,9 +186,9 @@ impl ProviderDirectory {
                 .mimi
                 .endpoints
                 .windows(2)
-                .all(|v| v[0].endpoint_id.as_bytes() < v[1].endpoint_id.as_bytes())
+                .all(|v| v[0].endpoint_kind.as_bytes() < v[1].endpoint_kind.as_bytes())
             || self.mimi.endpoints.iter().any(|v| {
-                !FEATURES.contains(&v.endpoint_id.as_str())
+                !FEATURES.contains(&v.endpoint_kind.as_str())
                     || !valid_directory_path(&v.relative_path)
             })
         {

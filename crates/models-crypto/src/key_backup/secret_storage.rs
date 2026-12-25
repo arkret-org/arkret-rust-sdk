@@ -151,7 +151,7 @@ pub enum SecretStorageItemKind {
 pub struct SecretStorageContentIndex {
     pub item_kind: SecretStorageItemKind,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub secret_id: Option<String>,
+    pub secret_key: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub key_ref: Option<Sha256Digest>,
     #[serde(flatten)]
@@ -178,7 +178,7 @@ pub(super) enum StorageIndexWire {
     Secret {
         item_kind: SecretStorageItemKind,
         #[serde(deserialize_with = "arkret_wire::deserialize_secret_storage_identifier")]
-        secret_id: String,
+        secret_key: String,
         #[serde(
             default,
             deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
@@ -213,13 +213,13 @@ impl TryFrom<StorageIndexWire> for SecretStorageContentIndex {
         let index = match value {
             StorageIndexWire::Secret {
                 item_kind,
-                secret_id,
+                secret_key,
                 key_ref,
                 root_context,
                 root_ref,
             } => Self {
                 item_kind,
-                secret_id: Some(secret_id),
+                secret_key: Some(secret_key),
                 key_ref,
                 root_context,
                 root_ref,
@@ -263,7 +263,7 @@ impl SecretStorageContentIndex {
     pub fn capture(coords: crate::CallCaptureSegmentCoordinates) -> Self {
         Self {
             item_kind: SecretStorageItemKind::CallCaptureSegmentKey,
-            secret_id: None,
+            secret_key: None,
             key_ref: None,
             capture_segment: Some(coords),
             root_context: None,
@@ -273,7 +273,7 @@ impl SecretStorageContentIndex {
     pub fn validate(&self) -> Result<()> {
         if self.item_kind == SecretStorageItemKind::CallCaptureSegmentKey {
             if self.capture_segment.is_some()
-                && self.secret_id.is_none()
+                && self.secret_key.is_none()
                 && self.key_ref.is_none()
                 && self.root_context.is_none()
                 && self.root_ref.is_none()
@@ -282,8 +282,8 @@ impl SecretStorageContentIndex {
             }
             return protocol("an indexed capture must contain only its original coordinates");
         }
-        let Some(secret_id) = self
-            .secret_id
+        let Some(secret_key) = self
+            .secret_key
             .as_ref()
             .filter(|_| self.capture_segment.is_none())
         else {
@@ -302,12 +302,12 @@ impl SecretStorageContentIndex {
             (_, None, None) => {}
             _ => return protocol("non-root index cannot carry root metadata"),
         }
-        if arkret_wire::validate_secret_storage_identifier(secret_id).is_err()
-            || !secret_id
+        if arkret_wire::validate_secret_storage_identifier(secret_key).is_err()
+            || !secret_key
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
         {
-            return protocol("secret storage content secret_id is invalid");
+            return protocol("secret storage content secret_key is invalid");
         }
         Ok(())
     }
@@ -362,6 +362,7 @@ pub enum KeyBackupSignatureAlgorithm {
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct KeyBackupRetention {
     #[serde(
         default,
@@ -376,9 +377,6 @@ pub struct KeyBackupRetention {
     )]
     #[serde(rename = "legal_hold_active")]
     pub legal_hold: Option<bool>,
-    #[serde(default, flatten)]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub extra: BTreeMap<String, Value>,
 }
 
 pub(super) fn protocol<T>(message: &str) -> Result<T> {

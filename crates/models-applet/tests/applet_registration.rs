@@ -16,8 +16,8 @@ use arkret_models_identity::W3cDidDocument;
 use arkret_schema_conformance::ProtocolSchemaRegistry;
 use arkret_wire::{
     ActorId, AppletId, CommittedEventRef, Did, DidCoreId, DidUrl, Event, EventId, Hash,
-    PayloadSignature, PayloadSigner, ProducerEventProof, RealmId, Result as WireResult,
-    ScopeRef, StreamCommitId, StreamRef,
+    PayloadSignature, PayloadSigner, ProducerEventProof, RealmId, Result as WireResult, ScopeRef,
+    StreamCommitId, StreamRef,
 };
 use serde_json::{Value, json};
 
@@ -958,11 +958,11 @@ fn install_preview_preserves_explicit_ghost_permissions_without_implying_lookup(
         intent.expected_registration_epoch.clone(),
     );
     let namespace =
-        serde_json::from_value(json!({"protocol":"slack","instance_id":"T123"})).unwrap();
+        serde_json::from_value(json!({"protocol":"slack","external_instance_id":"T123"})).unwrap();
     binding.allowed_channel_bindings = Some(vec![GhostChannelBinding {
         protocol: "slack".into(),
-        instance_id: "T123".into(),
-        location_id: "C42".into(),
+        external_instance_id: "T123".into(),
+        external_location_id: "C42".into(),
         strand_id: arkret_wire::StrandId::from_event_id(&intent.authority_ref),
     }]);
     intent.capability_grants[0].constraints = vec![binding.clone()].into();
@@ -1007,7 +1007,7 @@ fn install_preview_preserves_explicit_ghost_permissions_without_implying_lookup(
     .into();
     intent.project_grants(package, authority).unwrap();
     let mut conflicting = binding.clone();
-    conflicting.ghost_lookup_namespaces.as_mut().unwrap()[0].instance_id = "T999".into();
+    conflicting.ghost_lookup_namespaces.as_mut().unwrap()[0].external_instance_id = "T999".into();
     intent.capability_grants[0].constraints = vec![binding, conflicting].into();
     assert!(intent.validate_for(package).is_err());
 }
@@ -1241,13 +1241,13 @@ fn package_identity_is_checked_before_digest_or_signature_without_requiring_exis
         "🦀".repeat(257),
     ] {
         let mut package = package_with_required_fields();
-        package.package_id = literal.clone();
+        package.package_handle = literal.clone();
         package.package_digest = None;
         package.proof = None;
         let profile_valid =
             arkret_wire::validate_bounded_non_typed_identifier(&literal, 256).is_ok();
         let valid = profile_valid && arkret_canonical::canonical::is_nfc(&literal);
-        assert_eq!(package.package_id, literal);
+        assert_eq!(package.package_handle, literal);
         assert_eq!(package.compute_package_digest().is_ok(), valid);
         assert_eq!(package.stamp_package_digest().is_ok(), valid);
         assert_eq!(
@@ -1255,7 +1255,7 @@ fn package_identity_is_checked_before_digest_or_signature_without_requiring_exis
             valid
         );
         if valid {
-            assert_eq!(package.package_id, literal);
+            assert_eq!(package.package_handle, literal);
             assert_eq!(
                 package.package_digest.as_ref().unwrap(),
                 &package.compute_package_digest().unwrap()

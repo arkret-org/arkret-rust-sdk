@@ -10,8 +10,10 @@ pub use contracts::*;
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum NoBotPredecessor {}
 
-use arkret_wire::{ActorId, BotId, CurrentRevision, CurrentSelector, CurrentState, EventKind, StreamRef};
-use serde::{Serialize, Deserialize};
+use arkret_wire::{
+    ActorId, BotId, CurrentRevision, CurrentSelector, CurrentState, EventKind, StreamRef,
+};
+use serde::{Deserialize, Serialize};
 
 fn check_keys(keys: &[RealmActorEndpointKey]) -> Result<()> {
     let mut seen = std::collections::BTreeSet::new();
@@ -22,9 +24,7 @@ fn check_keys(keys: &[RealmActorEndpointKey]) -> Result<()> {
         let sig = arkret_canonical::base64url_decode(&key.possession_signature)?;
         if !seen.insert(&key.device_id)
             || !key.device_public_key_did.starts_with("did:key:z6Mk")
-            || !key.hpke_key.starts_with("z6LS")
-            || key.hpke_key.len() != 48
-            || !key.hpke_key.bytes().all(|b| b"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".contains(&b))
+            || !arkret_identifiers::is_x25519_multikey(&key.hpke_key)
             || sig.len() != 64
             || arkret_canonical::base64url_encode(&sig) != key.possession_signature
         {
@@ -61,9 +61,17 @@ pub enum RealmActorUpdatePayload {
     Local {
         expected_commit_id: arkret_wire::StreamCommitId,
         bot_id: BotId,
-        #[serde(default, skip_serializing_if="Option::is_none", deserialize_with="arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
         profile: Option<RealmActorProfile>,
-        #[serde(default, skip_serializing_if="Option::is_none", deserialize_with="arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
         active_endpoint_keys: Option<Vec<RealmActorEndpointKey>>,
     },
     Transfer {
@@ -71,31 +79,53 @@ pub enum RealmActorUpdatePayload {
         bot_id: BotId,
         new_service_id: arkret_wire::DidCoreId,
         new_registration_event_id: arkret_wire::EventId,
-        #[serde(with="arkret_canonical::serde_helpers::uint64_decimal")]
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
         next_control_generation: u64,
         active_endpoint_keys: Vec<RealmActorEndpointKey>,
         management_authorization_grant_id: arkret_wire::GrantId,
         new_service_acceptance_signature: arkret_wire::DetachedObjectSignature,
-    }
+    },
 }
 
 impl RealmActorUpdatePayload {
     pub fn validate(&self) -> Result<()> {
         match self {
-            Self::Local {profile,active_endpoint_keys,..} => {
+            Self::Local {
+                profile,
+                active_endpoint_keys,
+                ..
+            } => {
                 if profile.is_none() && active_endpoint_keys.is_none() {
                     return Err(WireError::Protocol("empty Bot update".into()));
                 }
-                if let Some(value) = profile {value.validate()?;}
-                if let Some(keys) = active_endpoint_keys {check_keys(keys)?;}
+                if let Some(value) = profile {
+                    value.validate()?;
+                }
+                if let Some(keys) = active_endpoint_keys {
+                    check_keys(keys)?;
+                }
                 Ok(())
             }
-            Self::Transfer {active_endpoint_keys,..} => check_keys(active_endpoint_keys),
+            Self::Transfer {
+                active_endpoint_keys,
+                ..
+            } => check_keys(active_endpoint_keys),
         }
     }
 
     pub fn acceptance_transcript(&self) -> Option<RealmActorManagerAcceptanceTranscript> {
-        let Self::Transfer {expected_commit_id, bot_id, new_service_id, new_registration_event_id, next_control_generation, active_endpoint_keys, ..} = self else {return None;};
+        let Self::Transfer {
+            expected_commit_id,
+            bot_id,
+            new_service_id,
+            new_registration_event_id,
+            next_control_generation,
+            active_endpoint_keys,
+            ..
+        } = self
+        else {
+            return None;
+        };
         Some(RealmActorManagerAcceptanceTranscript {
             expected_commit_id: expected_commit_id.clone(),
             bot_id: bot_id.to_string(),
@@ -113,7 +143,7 @@ pub struct RealmActorStateValue {
     pub applet_id: arkret_wire::AppletId,
     pub service_id: arkret_wire::DidCoreId,
     pub registration_ref: arkret_wire::EventId,
-    #[serde(with="arkret_canonical::serde_helpers::uint64_decimal")]
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub control_generation: u64,
     pub owner_status: RealmActorStatusSetPayloadState,
     pub governance_status: RealmActorStatusSetPayloadState,
@@ -129,7 +159,11 @@ pub fn realm_actor_creation_current_rows(
     let candidate: RealmActorCreatePayload =
         serde_json::from_value(serde_json::to_value(&event.payload)?)?;
     candidate.validate()?;
-    let realm_id = candidate.creation_scope.realm_id().ok_or_else(invalid)?.clone();
+    let realm_id = candidate
+        .creation_scope
+        .realm_id()
+        .ok_or_else(invalid)?
+        .clone();
     let owner = arkret_wire::RealmActorId::from_creation(realm_id, &event.event_id);
     let stream = StreamRef::RealmControl {
         realm_id: owner.realm_id.clone(),
@@ -161,8 +195,13 @@ pub fn realm_actor_creation_current_rows(
         profile: candidate.profile,
     };
     Ok(vec![CurrentState::Value {
-        selector: CurrentSelector::RealmActorState {actor_id: ActorId::realm(owner)},
-        revision: CurrentRevision {commit_id: commit.commit_id.clone(),stream_position:commit.stream_position},
+        selector: CurrentSelector::RealmActorState {
+            actor_id: ActorId::realm(owner),
+        },
+        revision: CurrentRevision {
+            commit_id: commit.commit_id.clone(),
+            stream_position: commit.stream_position,
+        },
         value: serde_json::to_value(state)?,
     }])
 }

@@ -64,6 +64,6 @@ fn signing_and_verification_share_the_finite_domain_without_resigning_the_event(
     let mut changed = intent;
     changed
         .payload_without_successor_acceptance
-        .expected_commit_id =Some(arkret_wire::StreamCommitId::from_digest([18;32]));
+        .expected_commit_id = Some(arkret_wire::StreamCommitId::from_digest([18; 32]));
     assert!(verify_realm_owner_transfer_acceptance(&changed, &signature, &key).is_err());
 }

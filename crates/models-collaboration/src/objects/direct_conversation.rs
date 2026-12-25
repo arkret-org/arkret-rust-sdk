@@ -90,7 +90,7 @@ struct DirectConversationPairKeyMaterial {
     trust_domain_id: TrustDomainId,
 }
 
-const DIRECT_CONVERSATION_PAIR_KEY_DOMAIN: &[u8] = b"ak.direct-conversation.pair-key.v1\n";
+const DIRECT_CONVERSATION_PAIR_KEY_DOMAIN: &[u8] = b"ak.direct_conversation.pair_key.v1\n";
 
 pub fn direct_conversation_pair_key(
     trust_domain: TrustDomainId,
@@ -350,7 +350,7 @@ impl DirectConversationFoundingAuthorityEvidence {
                 contact_round_evidence,
                 ..
             } => SemanticRef::new(
-                contact_round_evidence.contact_round_id.to_string(),
+                contact_round_evidence.contact_round_digest.to_string(),
                 "direct_conversation_contact_round",
             ),
         }

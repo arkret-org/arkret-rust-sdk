@@ -690,7 +690,7 @@ mod tests {
             .unwrap();
         let carried = own.http_client().unwrap();
         let mut query = SignerKeysQueryRequestBody {
-            known_endpoint_bundle_ids: vec![],
+            known_endpoint_bundle_refs: vec![],
             request_id: arkret_wire::RequestId::new(
                 "ak:request:d8764019-0000-7000-8000-000000000000",
             )

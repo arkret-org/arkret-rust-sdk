@@ -354,11 +354,7 @@ fn sign_delivery_body(mut value: Value) -> Value {
     commit.event_ref = event.event_id.clone();
     let producer = event.account_device_producer().unwrap().unwrap();
     let fact = AccountDeviceHistoricalSignerFact {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
-            "ak:endpoint_bundle:sha256:{}",
-            "c".repeat(64)
-        ))
-        .unwrap(),
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]),
         event_id: event.event_id.clone(),
         actor: event.actual_signer().clone(),
         device_id: producer.device_id,

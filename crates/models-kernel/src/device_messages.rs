@@ -533,7 +533,7 @@ mod tests {
             "expires_at": "2026-09-24T00:00:00.000Z",
             "content": {
                 "request_id": "req-1",
-                "secret_id": "example_mls_account_secret",
+                "secret_key": "example_mls_account_secret",
                 "from_device_id": "ak:device:01964137-0000-7000-8000-000000000002",
                 "recipient_hpke_public_key": "example-key"
             }

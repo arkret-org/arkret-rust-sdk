@@ -8,7 +8,7 @@ use arkret_wire::{
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 
-pub const ERASURE_RECEIPT_DIGEST_DOMAIN: &[u8] = b"ak.erasure-receipt.v1\n";
+pub const ERASURE_RECEIPT_DIGEST_DOMAIN: &[u8] = b"ak.erasure_receipt.payload.v1\n";
 
 /// Deterministic receipt id for one account-status record/storage-boundary execution.
 /// Retries and crash recovery therefore address the same resource without a
@@ -316,8 +316,11 @@ pub struct ErasureCommitInclusion {
 
 fn valid_link(value: &str) -> bool {
     static PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"^(did:[^\s]+|(?:ak:(realm|event|message|strand|relation):[A-Za-z0-9_-]{44}|ak:(blob|device|policy|receipt):[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})|ak:blob:(?:sha256|blake3):[0-9a-f]{64}|sha256:[0-9a-f]{64})$").expect("compiled erasure subject reference profile")
+        regex::Regex::new(r"^(did:[^\s]+|(?:ak:(realm|event|message|strand|relation):[A-Za-z0-9_-]{44}|ak:(device|policy|receipt):[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})|ak:blob:[A-Za-z0-9_-]{44}|sha256:[0-9a-f]{64})$").expect("compiled erasure subject reference profile")
     });
+    if value.starts_with("ak:blob:") {
+        return arkret_wire::BlobRef::new(value).is_ok();
+    }
     PATTERN.is_match(value)
 }
 fn repeats<T: PartialEq>(values: &[T]) -> bool {

@@ -1,6 +1,6 @@
 //! Independent Service capture uploads. Authorization and Stop history belong
 //! to the governing Station. No key material is part of this transport.
-use arkret_canonical::canonical::{canonical_json_bytes, digest_hex, digest_suite, sha256_hex};
+use arkret_canonical::canonical::{canonical_json_bytes, sha256_hex};
 use arkret_wire::{BlobRef, DidCoreId, ErrorCode, Result, StreamCommitId, WireError};
 use serde::{Deserialize, Serialize};
 
@@ -69,14 +69,7 @@ impl<'a> CaptureBlobUpload<'a> {
     ) -> Result<Self> {
         artifact.validate_service(source)?;
         let (blob, size) = artifact.commitment();
-        let (suite, digest) = blob
-            .as_str()
-            .strip_prefix("ak:blob:")
-            .and_then(|s| s.split_once(':'))
-            .ok_or_else(mismatch)?;
-        if size != content.len() as u64
-            || digest_hex(digest_suite(suite).map_err(|_| mismatch())?, content) != digest
-        {
+        if size != content.len() as u64 || !blob.matches_bytes(content) {
             return Err(mismatch());
         }
         Ok(Self {

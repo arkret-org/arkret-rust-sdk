@@ -138,7 +138,7 @@ mod tests {
             "did:web:registry.example#key".to_owned(),
         );
         let mut receipt: OrganizationRegistrationReceipt = serde_json::from_value(serde_json::json!({
-            "registration_receipt_id":format!("ak:organization_registration_receipt:{}", "0".repeat(64)),
+            "registration_receipt_id":arkret_wire::OrganizationRegistrationReceiptId::from_digest([0; 32]),
             "organization_id": arkret_wire::project_did_to_core_id(&did).unwrap(), "organization_did":did,
             "registration_generation":1, "version_id":"1-fixture", "log_head_digest":format!("sha256:{}", "1".repeat(64)),
             "control_proof_kind":OrganizationControlProofKind::ResolvedVerificationMethod,
@@ -277,7 +277,8 @@ mod tests {
         let mut request = OrganizationRegistrationEnsureRequestBody {
             organization_id: receipt.organization_id.clone(),
             organization_did: receipt.organization_did.clone(),
-            challenge_id: format!("ak:organization_registration_challenge:{}", "a".repeat(64)),
+            challenge_id: arkret_wire::OrganizationRegistrationChallengeId::from_bytes([0xaa; 32])
+                .into_string(),
             version_id: receipt.version_id.clone(),
             log_head_digest: receipt.log_head_digest.clone(),
             local_admin_subject_id: receipt.local_admin_subject_id.clone(),
@@ -299,7 +300,15 @@ mod tests {
         let bytes = arkret_canonical::canonical_json_bytes(&transcript).unwrap();
         proof.payload_digest =
             Some(arkret_wire::Hash::new(arkret_canonical::sha256_digest(&bytes)).unwrap());
-        proof.signature = Some(signer.sign_raw_base64url(&arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::ORGANIZATION_REGISTRATION_CONTROL_PROOF_V1, &transcript).unwrap()));
+        proof.signature = Some(
+            signer.sign_raw_base64url(
+                &arkret_wire::native_signing_bytes(
+                    arkret_wire::ProofContextId::ORGANIZATION_REGISTRATION_CONTROL_PROOF_V1,
+                    &transcript,
+                )
+                .unwrap(),
+            ),
+        );
         request.validate().unwrap();
         for variant in 0..5 {
             let mut response = output.clone();

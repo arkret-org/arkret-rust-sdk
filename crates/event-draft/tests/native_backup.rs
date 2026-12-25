@@ -8,10 +8,18 @@ fn native_series_typed_spec_rejects_missing_device_authority_and_zero_version() 
         "../../../../arkret/spec/v1/artifacts/fixtures/key-backup-fixture.json"
     ))
     .unwrap();
-    let record: KeyBackupActiveSeries =
-        serde_json::from_value(fixture["schema_validation_cases"].as_array().unwrap()
-            .iter().find(|case| case["case_id"] == "key_backup_active_series_canonical_source_commit_ref_valid")
-            .unwrap()["instance"].clone()).unwrap();
+    let record: KeyBackupActiveSeries = serde_json::from_value(
+        fixture["schema_validation_cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|case| {
+                case["case_id"] == "key_backup_active_series_canonical_source_commit_ref_valid"
+            })
+            .unwrap()["instance"]
+            .clone(),
+    )
+    .unwrap();
     <event_spec::KeyBackupActiveSeries as EventSpec>::validate_payload(&record).unwrap();
     let mut bad = record.clone();
     bad.series_pointer_revision = 0;

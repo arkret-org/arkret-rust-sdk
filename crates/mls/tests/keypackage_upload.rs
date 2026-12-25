@@ -218,7 +218,7 @@ fn human_and_restored_agent_produce_the_exact_closed_upload_and_full_actor_crede
         sign_endpoint_input(&capability_candidate_pop_input(&cert).unwrap(), &seed).unwrap();
     countersign_endpoint_capability(&mut cert, &[97; 32]).unwrap();
     entry.bundle.capability_certificates.push(cert);
-    entry.endpoint_bundle_id = entry.bundle.content_id().unwrap();
+    entry.endpoint_bundle_ref = entry.bundle.content_ref().unwrap();
     let authorization = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [95; 32]);
     let agent = ArkretMlsIdentity::new_agent(
         actor(),
@@ -311,10 +311,10 @@ fn human_and_restored_agent_produce_the_exact_closed_upload_and_full_actor_crede
             serde_json::from_value(wire).unwrap();
         assert_eq!(parsed.endpoint_auth_bundles.len(), 1);
         let bytes = arkret_canonical::base64url_decode(records[0].keypackage.as_str()).unwrap();
-        let id = arkret_mls::endpoint_bundle_id_from_key_package_bytes(&bytes)
+        let id = arkret_mls::endpoint_bundle_ref_from_key_package_bytes(&bytes)
             .unwrap()
             .unwrap();
-        assert_eq!(id, parsed.endpoint_auth_bundles[0].endpoint_bundle_id);
+        assert_eq!(id, parsed.endpoint_auth_bundles[0].endpoint_bundle_ref);
         let mut forged = bytes.clone();
         let start = forged
             .windows(id.as_str().len())
@@ -340,7 +340,7 @@ fn human_and_restored_agent_produce_the_exact_closed_upload_and_full_actor_crede
 #[test]
 fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
     let fixture = human_fixture([98; 32]);
-    let bundle_id = fixture.endpoint_auth_bundle.endpoint_bundle_id.clone();
+    let bundle_ref = fixture.endpoint_auth_bundle.endpoint_bundle_ref.clone();
     let identity = ArkretMlsIdentity::new_human_device(
         ActorId::account(fixture.account),
         fixture.device_id,
@@ -374,11 +374,11 @@ fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
     let id = renamed
         .as_object_mut()
         .unwrap()
-        .remove("endpoint_bundle_id")
+        .remove("endpoint_bundle_ref")
         .unwrap();
     renamed["endpoint_auth_bundle_id"] = id;
     assert!(serde_json::from_value::<arkret_wire::KeyPackageClaimAttestation>(renamed).is_err());
-    proof.endpoint_bundle_id = Some(bundle_id);
+    proof.endpoint_bundle_ref = Some(bundle_ref);
     proof.issuer_station_id = record.actor_id.as_account_id().unwrap().station_id.clone();
     proof.actor_id = record.actor_id.clone();
     proof.claim_authority_ref = None;

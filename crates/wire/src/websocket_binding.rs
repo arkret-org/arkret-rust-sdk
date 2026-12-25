@@ -279,13 +279,13 @@ impl WebSocketTransportError {
 
 // ── Canonical identifiers ───────────────────────────────────────────────────
 
-/// `connection_id` and `nonce` share one shape: 22..128 base64url characters,
+/// `connection_nonce` and `nonce` share one shape: 22..128 base64url characters,
 /// i.e. at least 128 bits of entropy when generated (§3.1).
 pub const WEBSOCKET_OPAQUE_ID_MIN_CHARS: usize = 22;
 pub const WEBSOCKET_OPAQUE_ID_MAX_CHARS: usize = 128;
-/// `ping_id` uses a shorter floor (schema `ping`/`pong`).
+/// `ping_nonce` uses a shorter floor (schema `ping`/`pong`).
 pub const WEBSOCKET_PING_ID_MIN_CHARS: usize = 16;
-/// `channel_id` is a client-generated 1..64 character opaque token (§4).
+/// `channel_key` is a client-generated 1..64 character opaque token (§4).
 pub const WEBSOCKET_CHANNEL_ID_MAX_CHARS: usize = 64;
 
 fn is_base64url_char(ch: char) -> bool {
@@ -302,7 +302,7 @@ fn validate_base64url_token(value: &str, min: usize, max: usize, field: &str) ->
     Ok(())
 }
 
-/// Validate a `connection_id` or a challenge `nonce`.
+/// Validate a `connection_nonce` or a challenge `nonce`.
 pub fn validate_websocket_opaque_id(value: &str, field: &str) -> Result<()> {
     validate_base64url_token(
         value,
@@ -312,18 +312,18 @@ pub fn validate_websocket_opaque_id(value: &str, field: &str) -> Result<()> {
     )
 }
 
-/// Validate a `ping_id`.
+/// Validate a `ping_nonce`.
 pub fn validate_websocket_ping_id(value: &str) -> Result<()> {
     validate_base64url_token(
         value,
         WEBSOCKET_PING_ID_MIN_CHARS,
         WEBSOCKET_OPAQUE_ID_MAX_CHARS,
-        "ping_id",
+        "ping_nonce",
     )
 }
 
-/// Validate a `channel_id`. The alphabet is the URI unreserved set, so a
-/// channel id can never be confused with a cursor or a typed id.
+/// Validate a `channel_key`. The alphabet is the URI unreserved set, so a
+/// channel key can never be confused with a cursor or a typed id.
 pub fn validate_websocket_channel_id(value: &str) -> Result<()> {
     let length = value.chars().count();
     let allowed = value
@@ -331,7 +331,7 @@ pub fn validate_websocket_channel_id(value: &str) -> Result<()> {
         .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | '~' | '-'));
     if length == 0 || length > WEBSOCKET_CHANNEL_ID_MAX_CHARS || !allowed {
         return Err(WireError::Protocol(format!(
-            "WebSocket channel_id must be 1..={WEBSOCKET_CHANNEL_ID_MAX_CHARS} unreserved characters"
+            "WebSocket channel_key must be 1..={WEBSOCKET_CHANNEL_ID_MAX_CHARS} unreserved characters"
         )));
     }
     Ok(())
@@ -693,12 +693,12 @@ impl WebSocketDpopProof {
 /// The single-use challenge record the service atomically writes **before**
 /// sending a `challenge` (§3.1).
 ///
-/// `connection_id` and the socket `Origin` are bound here, not inside the
+/// `connection_nonce` and the socket `Origin` are bound here, not inside the
 /// proof: the profile explicitly forbids carrying them as private JWT claims.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WebSocketChallengeRecord {
-    pub connection_id: String,
+    pub connection_nonce: String,
     pub nonce: String,
     pub canonical_origin: WebOrigin,
     pub canonical_base_url: String,
@@ -710,13 +710,13 @@ pub struct WebSocketChallengeRecord {
 }
 
 impl WebSocketChallengeRecord {
-    /// The store key: one challenge is addressed by `(connection_id, nonce)`.
+    /// The store key: one challenge is addressed by `(connection_nonce, nonce)`.
     pub fn key(&self) -> (&str, &str) {
-        (self.connection_id.as_str(), self.nonce.as_str())
+        (self.connection_nonce.as_str(), self.nonce.as_str())
     }
 
     pub fn validate(&self) -> Result<()> {
-        validate_websocket_opaque_id(&self.connection_id, "connection_id")?;
+        validate_websocket_opaque_id(&self.connection_nonce, "connection_nonce")?;
         validate_websocket_opaque_id(&self.nonce, "nonce")?;
         validate_websocket_base_url(&self.canonical_base_url)?;
         let window = self.expires_at - self.issued_at;

@@ -349,7 +349,7 @@ fn consent_metadata(proof: &PayloadProof, digest: Hash) -> Result<UnsignedPayloa
 /// iff the family's wire shape defines an originator field.
 fn mimi_proof_binding_bytes(
     context: &str,
-    operation_id: &str,
+    operation: &str,
     issuer: Option<Value>,
     targets: Vec<(&'static str, Value)>,
     payload_digest: &Hash,
@@ -357,7 +357,7 @@ fn mimi_proof_binding_bytes(
 ) -> Result<Vec<u8>> {
     let binding = arkret_wire::service_operation_proof_binding_bytes(
         context,
-        operation_id,
+        operation,
         issuer,
         targets,
         payload_digest,
@@ -383,7 +383,6 @@ fn deserialize_mimi_bundles<'de, D: serde::Deserializer<'de>>(
         .map_err(serde::de::Error::custom)?;
     Ok(entries)
 }
-
 
 impl MimiSubmitMessageRequestBody {
     /// Verify all bindings which depend only on the signed original and the two Stations.
@@ -444,11 +443,11 @@ impl MimiSubmitMessageRequestBody {
             let required = self
                 .producer_device_evidence
                 .as_ref()
-                .map(|e| &e.endpoint_liveness_attestation.endpoint_bundle_id)
+                .map(|e| &e.endpoint_liveness_attestation.endpoint_bundle_ref)
                 .or_else(|| {
                     self.producer_agent_evidence
                         .as_ref()
-                        .map(|e| &e.endpoint_bundle_id)
+                        .map(|e| &e.endpoint_bundle_ref)
                 })
                 .ok_or_else(|| invalid("missing user endpoint reference"))?;
             if !self.endpoint_auth_bundles.is_empty() {
@@ -468,7 +467,7 @@ impl MimiSubmitMessageRequestBody {
                 if let Some(entry) = self
                     .endpoint_auth_bundles
                     .iter()
-                    .find(|entry| &entry.endpoint_bundle_id == required)
+                    .find(|entry| &entry.endpoint_bundle_ref == required)
                 {
                     evidence.validate_bundle_binding(
                         entry,
@@ -492,7 +491,8 @@ impl MimiSubmitMessageRequestBody {
                     .as_ref()
                     .ok()
                     != Some(source)
-        }) || self.producer_device_evidence.is_some() == self.producer_service_resolution.is_none()
+        }) || self.producer_device_evidence.is_some()
+            == self.producer_service_resolution.is_none()
         {
             return Err(invalid(
                 "MIMI forwarding evidence differs from the authenticated Station pair",
@@ -538,7 +538,7 @@ pub struct MimiContentMappingReceipt {
     pub source_format: String,
     pub target_format: String,
     pub original_envelope_digest: Hash,
-    pub mapped_operation_id: String,
+    pub mapped_operation: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub mimi_message_id: Option<String>,
@@ -572,7 +572,7 @@ pub fn mimi_content_mapping_receipt_signature_bytes(receipt: &Value) -> Result<V
                     | "source_format"
                     | "target_format"
                     | "original_envelope_digest"
-                    | "mapped_operation_id"
+                    | "mapped_operation"
                     | "mimi_message_id"
                     | "mapped_event_id"
                     | "accepted_at"

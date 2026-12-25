@@ -105,7 +105,7 @@ impl AppletManagedDeviceMetadata {
 
 impl AppletInstallResponseBody {
     pub fn validate(&self) -> Result<()> {
-        arkret_wire::validate_bounded_non_typed_identifier(&self.install_id, 256)
+        arkret_wire::validate_bounded_non_typed_identifier(&self.install_handle, 256)
             .map_err(|error| WireError::Protocol(error.into()))
     }
 }

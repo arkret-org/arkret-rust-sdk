@@ -58,7 +58,7 @@ fn verified_device_summary_uses_exact_published_fields() {
 
     let mut removed_evidence = value.clone();
     removed_evidence["signer_resolution_evidence_ref"] =
-        json!(format!("ak:signer_evidence:sha256:{}", "a".repeat(64)));
+        json!("ak:signer_evidence:Aaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq");
     assert!(!validates_schema(&removed_evidence));
     assert!(serde_json::from_value::<DeviceSummary>(removed_evidence.clone()).is_err());
     assert!(serde_json::from_value::<AccountDeviceSummary>(removed_evidence).is_err());

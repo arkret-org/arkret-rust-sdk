@@ -1076,7 +1076,7 @@
       "provides": [
         "RealmLifecycleSetPayload",
         "RealmTombstonePayload",
-        "ObjectLifecyclePayload"
+        "StrandStateTransitionPayload"
       ],
       "transitive_artifacts": [
         "schemas/common-ids.schema.json"

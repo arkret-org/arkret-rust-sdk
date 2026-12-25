@@ -86,7 +86,7 @@ fn retention_policy_uses_exact_product_read_rules_and_its_own_validity_window() 
         facts: &facts,
     };
     let mut retention = policy(
-        serde_json::json!([{"rule_id":"read","kind":"action","effect":"allow","actions":[CapabilityActionId::STRAND_READ]}]),
+        serde_json::json!([{"rule_key":"read","kind":"action","effect":"allow","actions":[CapabilityActionId::STRAND_READ]}]),
         "deny",
     );
     retention.policy_kind = arkret_wire::PolicyKind::Retention;
@@ -151,7 +151,7 @@ fn call_invitation_requires_the_exact_actor_scope_and_original_current_grant() {
     )];
     assert!(!gate(&denied));
     evidence.current_product_policies.as_mut().unwrap().push(policy(
-        serde_json::json!([{"rule_id":"deny_call","kind":"action","effect":"deny","actions":[CapabilityActionId::CALL_SIGNAL_SEND]}]), "allow",
+        serde_json::json!([{"rule_key":"deny_call","kind":"action","effect":"deny","actions":[CapabilityActionId::CALL_SIGNAL_SEND]}]), "allow",
     ));
     assert!(!gate(&evidence));
 }
@@ -174,7 +174,7 @@ fn typing_product_policy_priority_and_parent_restrictions_do_not_grant_authority
     };
     for effect in ["deny", "quarantine", "require_review"] {
         let deny = policy(
-            serde_json::json!([{"rule_id":"restrict_typing","kind":"action","effect":effect,"actions":[CapabilityActionId::TYPING_BROADCAST]}]),
+            serde_json::json!([{"rule_key":"restrict_typing","kind":"action","effect":effect,"actions":[CapabilityActionId::TYPING_BROADCAST]}]),
             "allow",
         );
         for historical in [true, false] {
@@ -195,8 +195,8 @@ fn typing_product_policy_priority_and_parent_restrictions_do_not_grant_authority
     evidence.historical_product_policies.clear();
     evidence.current_product_policies = Some(vec![policy(
         serde_json::json!([
-            {"rule_id":"lower_deny","kind":"action","effect":"deny","priority":1,"actions":[CapabilityActionId::TYPING_BROADCAST]},
-            {"rule_id":"higher_allow","kind":"action","effect":"allow","priority":2,"actions":[CapabilityActionId::TYPING_BROADCAST]}
+            {"rule_key":"lower_deny","kind":"action","effect":"deny","priority":1,"actions":[CapabilityActionId::TYPING_BROADCAST]},
+            {"rule_key":"higher_allow","kind":"action","effect":"allow","priority":2,"actions":[CapabilityActionId::TYPING_BROADCAST]}
         ]),
         "deny",
     )]);
@@ -211,7 +211,7 @@ fn typing_product_policy_priority_and_parent_restrictions_do_not_grant_authority
     assert!(gate(&evidence));
     let allow = evidence.current_product_policies.as_mut().unwrap()[0].clone();
     evidence.historical_product_policies = vec![policy(
-        serde_json::json!([{"rule_id":"parent_deny","kind":"resource","effect":"deny","resources":[{"kind":"realm","realm_id":REALM}]}]),
+        serde_json::json!([{"rule_key":"parent_deny","kind":"resource","effect":"deny","resources":[{"kind":"realm","realm_id":REALM}]}]),
         "allow",
     )];
     assert!(!gate(&evidence));
@@ -238,7 +238,7 @@ fn typing_product_policy_target_time_and_unknown_predicates_fail_closed() {
         )
     };
     let mut unknown = policy(
-        serde_json::json!([{"rule_id":"unknown","kind":"action","effect":"deny","actions":[CapabilityActionId::TYPING_BROADCAST],"conditions":{"private_quota":true}}]),
+        serde_json::json!([{"rule_key":"unknown","kind":"action","effect":"deny","actions":[CapabilityActionId::TYPING_BROADCAST],"conditions":{"private_quota":true}}]),
         "allow",
     );
     evidence.current_product_policies = Some(vec![unknown.clone()]);
@@ -247,7 +247,7 @@ fn typing_product_policy_target_time_and_unknown_predicates_fail_closed() {
     evidence.current_product_policies = Some(vec![unknown]);
     assert!(gate(&evidence));
     let targeted = policy(
-        serde_json::json!([{"rule_id":"other_target","kind":"resource","effect":"deny","resources":[{"kind":"strand","realm_id":REALM,"resource_ref":"ak:strand:Aa-h0nYxlvhQk1U9H0yQTY4hZEVTz0be75pj6U70n7qy"}]}]),
+        serde_json::json!([{"rule_key":"other_target","kind":"resource","effect":"deny","resources":[{"kind":"strand","realm_id":REALM,"resource_ref":"ak:strand:Aa-h0nYxlvhQk1U9H0yQTY4hZEVTz0be75pj6U70n7qy"}]}]),
         "allow",
     );
     evidence.current_product_policies = Some(vec![targeted]);
@@ -271,7 +271,7 @@ fn typing_broadcast_cannot_override_target_read_visibility_policy() {
     let mut evidence = material();
     evidence.profile_actions = vec![CapabilityActionId::TYPING_BROADCAST.into()];
     evidence.current_product_policies = Some(vec![policy(
-        serde_json::json!([{"rule_id":"hide_target","kind":"action","effect":"deny","actions":[CapabilityActionId::STRAND_READ]}]),
+        serde_json::json!([{"rule_key":"hide_target","kind":"action","effect":"deny","actions":[CapabilityActionId::STRAND_READ]}]),
         "allow",
     )]);
     let sender = actor("ak:did_core:web:station-a.example");
@@ -334,7 +334,7 @@ fn typing_requires_its_own_live_source_and_profile_never_bypasses_refusal() {
             effect,
         )]
         .into();
-        negative.constraints.make_present()[0].allowed_session_ids =
+        negative.constraints.make_present()[0].allowed_session_chain_handles =
             vec!["unknown-private-session".into()];
         evidence.grants = vec![negative.clone()];
         assert!(!gate(&evidence));
@@ -401,7 +401,7 @@ fn typing_agent_controller_management_and_key_are_independent_ceilings() {
     assert!(!gate(&evidence));
     let deny: arkret_models_kernel::governance::operation_wire::Policy = serde_json::from_value(serde_json::json!({
         "id":"ak:policy:0198ff00-0000-7000-8000-000000000001", "schema":"ak.schema.policy.v1", "realm_id":REALM,
-        "policy_kind":"agent", "rules":[{"rule_id":"deny_execute","kind":"agent","effect":"deny","priority":0,"agent_target":{"kind":"all"},"agent_operations":["execute"]}], "default_effect":"allow", "created_by":actor("ak:did_core:web:station-a.example"), "created_at":"2026-10-01T00:00:00.000Z"
+        "policy_kind":"agent", "rules":[{"rule_key":"deny_execute","kind":"agent","effect":"deny","priority":0,"agent_target":{"kind":"all"},"agent_operations":["execute"]}], "default_effect":"allow", "created_by":actor("ak:did_core:web:station-a.example"), "created_at":"2026-10-01T00:00:00.000Z"
     })).unwrap();
     evidence = valid;
     evidence
@@ -474,7 +474,7 @@ fn historical_and_current_refusals_precede_owner() {
                 &mut evidence.current_grants.as_mut().unwrap()[0]
             };
             let mut unknown = GrantConstraint::new(GrantConstraintKind::ScopeLimitation, effect);
-            unknown.allowed_session_ids = vec!["private-unavailable-session".into()];
+            unknown.allowed_session_chain_handles = vec!["private-unavailable-session".into()];
             grant.constraints.make_present().push(unknown);
             assert!(!allowed(&evidence));
         }
@@ -514,7 +514,7 @@ fn direct_profile_and_agent_key_controller_bounds_remain_independent() {
     evidence = valid;
     let deny: arkret_models_kernel::governance::operation_wire::Policy = serde_json::from_value(serde_json::json!({
         "id":"ak:policy:0198ff00-0000-7000-8000-000000000001", "schema":"ak.schema.policy.v1", "realm_id":REALM,
-        "policy_kind":"agent", "rules":[{"rule_id":"deny_execute","kind":"agent","effect":"deny","priority":0,"agent_target":{"kind":"all"},"agent_operations":["execute"]}], "default_effect":"allow", "created_by":actor("ak:did_core:web:station-a.example"), "created_at":"2026-10-01T00:00:00.000Z"
+        "policy_kind":"agent", "rules":[{"rule_key":"deny_execute","kind":"agent","effect":"deny","priority":0,"agent_target":{"kind":"all"},"agent_operations":["execute"]}], "default_effect":"allow", "created_by":actor("ak:did_core:web:station-a.example"), "created_at":"2026-10-01T00:00:00.000Z"
     })).unwrap();
     for historical in [true, false] {
         let policies = if historical {

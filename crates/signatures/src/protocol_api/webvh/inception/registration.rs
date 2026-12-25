@@ -445,4 +445,3 @@ pub struct AgentInceptionInput<'a> {
     pub root_seed: &'a [u8; SECRET_KEY_LENGTH],
     pub next_root_public_key_multibase: &'a str,
 }
-

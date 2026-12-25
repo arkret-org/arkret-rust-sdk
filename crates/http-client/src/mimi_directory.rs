@@ -97,7 +97,7 @@ impl DirectoryReadBinding {
         }
         directory.proof_binding_bytes().map_err(protocol)
     }
-    fn contents(&self, mut directory: ProviderDirectory) -> Result<DirectoryContents> {
+    fn contents(&self, directory: ProviderDirectory) -> Result<DirectoryContents> {
         self.egress.validate_url(&self.base_url).map_err(protocol)?;
         let mut endpoints = BTreeMap::new();
         for row in &directory.mimi.endpoints {
@@ -106,12 +106,10 @@ impl DirectoryReadBinding {
                 return Err(protocol("directory endpoint changed origin"));
             }
             self.egress.validate_url(&effective).map_err(protocol)?;
-            if directory.mimi.features.contains(&row.endpoint_id) {
-                endpoints.insert(row.endpoint_id.clone(), effective);
+            if directory.mimi.features.contains(&row.endpoint_kind) {
+                endpoints.insert(row.endpoint_kind.clone(), effective);
             }
         }
-        directory.extra.clear();
-        directory.mimi.extra.clear();
         Ok(DirectoryContents {
             directory,
             endpoints,

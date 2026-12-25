@@ -362,14 +362,14 @@ impl RecordingEpochFence {
         group: &ArkretMlsGroup,
         source: &InstalledRecordingEpoch,
         start_event: &Event,
-        focus_id: String,
+        focus_handle: String,
         parameters: RecordingStreamParameters,
     ) -> Result<FencedRecordingWriter> {
         self.begin_capture(
             group,
             source,
             start_event,
-            focus_id,
+            focus_handle,
             RecordingCaptureKind::Recording,
             |start, origin, key_ref| {
                 let context = CallRecordingEncryptionContext {
@@ -405,14 +405,14 @@ impl RecordingEpochFence {
         group: &ArkretMlsGroup,
         source: &InstalledRecordingEpoch,
         start_event: &Event,
-        focus_id: String,
+        focus_handle: String,
         parameters: RecordingStreamParameters,
     ) -> Result<FencedTranscriptWriter> {
         self.begin_capture(
             group,
             source,
             start_event,
-            focus_id,
+            focus_handle,
             RecordingCaptureKind::Transcript,
             |start, origin, key_ref| {
                 let context = CallTranscriptEncryptionContext {
@@ -448,7 +448,7 @@ impl RecordingEpochFence {
         group: &ArkretMlsGroup,
         source: &InstalledRecordingEpoch,
         start_event: &Event,
-        focus_id: String,
+        focus_handle: String,
         kind: RecordingCaptureKind,
         prepare: impl FnOnce(
             &CallRecordingStartPayload,
@@ -490,7 +490,7 @@ impl RecordingEpochFence {
         // property. Every other Context member comes from the original Event.
         let origin = match &start.capture_producer {
             CaptureProducer::MediaService { service_id } => CaptureOrigin::MediaService {
-                focus_id,
+                focus_handle,
                 media_service_id: service_id.clone(),
             },
             CaptureProducer::ParticipantEndpoint { actor_id, endpoint } => {

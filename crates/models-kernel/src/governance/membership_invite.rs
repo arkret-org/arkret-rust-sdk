@@ -68,7 +68,7 @@ impl JoinGateProof {
             "payload_digest".to_owned(),
             serde_json::to_value(&payload_digest)?,
         );
-        binding.insert("gate_id".to_owned(), Value::String(self.gate_id.clone()));
+        binding.insert("gate_key".to_owned(), Value::String(self.gate_key.clone()));
         binding.insert("realm_id".to_owned(), serde_json::to_value(&self.realm_id)?);
         binding.insert(
             "applicant_actor_id".to_owned(),
@@ -189,12 +189,12 @@ impl MembershipPayload {
                 "membership payload gate_proofs exceeds 16 items".to_owned(),
             ));
         }
-        let mut seen_gate_ids = std::collections::BTreeSet::new();
+        let mut seen_gate_keys = std::collections::BTreeSet::new();
         for proof in &self.gate_proofs {
-            if !seen_gate_ids.insert(proof.gate_id.as_str()) {
+            if !seen_gate_keys.insert(proof.gate_key.as_str()) {
                 return Err(WireError::Protocol(format!(
-                    "membership payload contains duplicate gate_id `{}`",
-                    proof.gate_id
+                    "membership payload contains duplicate gate_key `{}`",
+                    proof.gate_key
                 )));
             }
         }
@@ -623,7 +623,8 @@ mod invite_accept_payload_tests {
         let realm_actor_a = ActorId::realm(
             arkret_wire::RealmActorId::new(
                 realm_a.clone(),
-                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
+                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB")
+                    .unwrap(),
             )
             .unwrap(),
         );

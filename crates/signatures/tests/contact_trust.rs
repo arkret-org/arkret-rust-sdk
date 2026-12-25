@@ -17,7 +17,7 @@ fn direct_comparison_and_introduction_bind_the_four_original_device_signatures()
         .as_array()
         .unwrap()
         .iter()
-        .find(|item| item["vector_id"] == "ak.vector.contact.device_verification.v1")
+        .find(|item| item["vector"] == "ak.vector.contact.device_verification.v1")
         .unwrap()["samples"][0];
     let comparison = ContactComparison::from_canonical_bytes(
         &canonical_json_bytes(&sample["comparison"]).unwrap(),

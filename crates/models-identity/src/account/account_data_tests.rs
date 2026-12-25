@@ -18,7 +18,7 @@ fn identity_creation_control_signature_covers_algorithm_and_excludes_signature()
         "founding_authorize_payload_digest": format!("sha256:{}", "5".repeat(64)),
         "initial_session_request_digest": format!("sha256:{}", "6".repeat(64)),
         "genesis_unit_kinds": ["ak.realm.create", "ak.device.authorize", "ak.policy.set"],
-        "identity_creation_lease_id": "lease-identity-creation-1",
+        "identity_creation_lease_handle": "lease-identity-creation-1",
         "lease_fence": 1,
         "dpop_jkt": "A".repeat(43),
         "audience_id": "ak:did_core:web:authority.example",
@@ -115,7 +115,7 @@ fn verified_device_summary_requires_exact_authorization_provenance() {
 
     let mut retired = value.clone();
     retired["signer_resolution_evidence_ref"] =
-        json!(format!("ak:signer_evidence:sha256:{}", "a".repeat(64)));
+        json!("ak:signer_evidence:Aaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq");
     assert!(serde_json::from_value::<AccountDeviceSummary>(retired).is_err());
     value["authorization_ref"] = json!("retired");
     assert!(serde_json::from_value::<AccountDeviceSummary>(value).is_err());

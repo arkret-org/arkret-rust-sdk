@@ -32,7 +32,7 @@ fn deterministic_signature_verifies_and_rejects_wrong_domain() {
         verify_keypackage_signing_input(
             &public_key,
             "did:webvh:z6mkfixture:agent.example#runtime-1",
-            b"ak.keypackage-revoke-v1\n{\"device_id\":\"fixture\"}",
+            b"ak.keypackage.revoke.v1\n{\"device_id\":\"fixture\"}",
             &signature,
         )
         .is_err()

@@ -84,12 +84,12 @@ impl Fixture {
     fn lineage(&self, revision: u8, scopes: &[ContactScope], _terminal: bool) -> ContactLineage {
         let mut lineage = ContactLineage {
             trust_domain_id: domain(),
-            initial_contact_round_id: if revision == 1 {
+            initial_contact_round_digest: if revision == 1 {
                 None
             } else {
                 Some(self.round.clone())
             },
-            contact_round_id: Some(self.round.clone()),
+            contact_round_digest: Some(self.round.clone()),
             issuer: self.issuer.clone(),
             peer: self.peer.clone(),
             revision: u64::from(revision),
@@ -119,8 +119,8 @@ impl Fixture {
             trust_domain_id: domain(),
             holder: last.issuer.clone(),
             peer: last.peer.clone(),
-            initial_contact_round_id: Some(self.round.clone()),
-            contact_round_id: Some(self.round.clone()),
+            initial_contact_round_digest: Some(self.round.clone()),
+            contact_round_digest: Some(self.round.clone()),
             issuer_id: last.issuer.delivery_station_id().clone(),
             head_event_ref: last.event_ref.clone(),
             revision: last.revision,
@@ -235,7 +235,7 @@ impl CarrierFixture {
         use arkret_models_collaboration::contact_operations::RequestAcceptanceReceiptCore;
         use arkret_models_collaboration::governance::peer_contact::ContactIntroductionEvidence;
         let introduction = ContactIntroductionEvidence::SameStation;
-        let mut bytes = b"ak.contact.introduction-evidence.v1\n".to_vec();
+        let mut bytes = b"ak.contact.introduction_evidence.v1\n".to_vec();
         bytes.extend(arkret_canonical::canonical_json_bytes(&introduction).unwrap());
         let event = self.event(
             EventKind::ContactRequested,
@@ -251,7 +251,7 @@ impl CarrierFixture {
                 trust_domain_id: domain(),
                 revision: 1,
                 predecessor_event_ref: None,
-                initial_contact_round_id: None,
+                initial_contact_round_digest: None,
                 request_event_ref: event.event_id.clone(),
                 producer_signer: self.producer_signer(),
 
@@ -287,11 +287,11 @@ impl CarrierFixture {
         terminal: bool,
     ) -> PeerContactSubmitRequestBody {
         let payload = if terminal {
-            serde_json::json!({"trust_domain_id":domain(),"initial_contact_round_id":self.source.round,"peer":self.source.peer,"contact_round_id":self.source.round,
+            serde_json::json!({"trust_domain_id":domain(),"initial_contact_round_digest":self.source.round,"peer":self.source.peer,"contact_round_digest":self.source.round,
             "revision":revision,"predecessor_event_id":previous})
         } else {
             serde_json::json!({"schema":"ak.schema.contact_scope_update.v1",
-            "trust_domain_id":domain(),"initial_contact_round_id":self.source.round,"peer":self.source.peer,"contact_round_id":self.source.round,"revision":revision,"predecessor_event_id":previous,"granted_to_peer_scopes":["voice_call"]})
+            "trust_domain_id":domain(),"initial_contact_round_digest":self.source.round,"peer":self.source.peer,"contact_round_digest":self.source.round,"revision":revision,"predecessor_event_id":previous,"granted_to_peer_scopes":["voice_call"]})
         };
         let event = self.event(
             if terminal {
@@ -593,7 +593,7 @@ fn carrier_scope_and_terminal_bind_real_event_not_unsigned_lineage() {
         .unwrap()
         .terminal_fence()
         .unwrap();
-    assert_eq!(fence.contact_round_id(), &fixture.source.round);
+    assert_eq!(fence.contact_round_digest(), &fixture.source.round);
 }
 
 #[test]
@@ -609,9 +609,9 @@ fn carrier_controller_device_requires_accepted_immutable_agent_pcr_delegation() 
         EventKind::ContactTombstone,
         serde_json::json!({
             "trust_domain_id": domain(),
-            "initial_contact_round_id": f.source.round,
+            "initial_contact_round_digest": f.source.round,
             "peer": f.source.peer,
-            "contact_round_id": f.source.round,
+            "contact_round_digest": f.source.round,
             "revision": 2,
             "predecessor_event_id": event_id(1),
         }),
@@ -858,11 +858,11 @@ impl Ceremony {
             state
                 .initial_identity
                 .as_ref()
-                .map(|i| i.round.contact_round_id.clone()),
+                .map(|i| i.round.contact_round_digest.clone()),
             state
                 .round_basis
                 .as_ref()
-                .map(|r| r.contact_round_id.clone()),
+                .map(|r| r.contact_round_digest.clone()),
             source.service_id.clone(),
             d.head_operation.event().event_id.clone(),
             d.head_operation.revision(),
@@ -986,11 +986,11 @@ fn narrowing_retains_an_existing_scope_instance_and_readd_uses_new_original() {
             ContactScopeUpdatePayload {
                 schema: ContactScopeUpdateSchema::V1,
                 trust_domain_id: domain(),
-                initial_contact_round_id: fixture.wire.round.contact_round_id.clone(),
+                initial_contact_round_digest: fixture.wire.round.contact_round_digest.clone(),
                 revision: 3,
                 predecessor_event_ref: operation.event().event_id.clone(),
                 peer: operation.peer().clone(),
-                contact_round_id: fixture.wire.round.contact_round_id.clone(),
+                contact_round_digest: fixture.wire.round.contact_round_digest.clone(),
                 granted_to_peer_scopes: vec![ContactScope::Invite, ContactScope::DirectMessage],
             },
             fixture.at,
@@ -998,8 +998,8 @@ fn narrowing_retains_an_existing_scope_instance_and_readd_uses_new_original() {
         .unwrap();
     let lineage = ContactLineage::sign_with(
         domain(),
-        Some(fixture.wire.round.contact_round_id.clone()),
-        Some(fixture.wire.round.contact_round_id.clone()),
+        Some(fixture.wire.round.contact_round_digest.clone()),
+        Some(fixture.wire.round.contact_round_digest.clone()),
         holder.clone(),
         operation.peer().clone(),
         3,
@@ -1066,7 +1066,7 @@ fn remote_closure_preserves_own_original_head_and_lifetime_version() {
             lineage: lineage.clone(),
         })
         .unwrap();
-    state.close_round(arkret_models_collaboration::contact_operations::ContactRoundClosure{contact_round_id:fixture.wire.round.contact_round_id.clone(),operation:arkret_models_collaboration::contact_operations::ContactTombstoneEvidence{kind:arkret_models_collaboration::contact_operations::ContactTombstoneEvidenceKind::Tombstone,signed_event,lineage}}).unwrap();
+    state.close_round(arkret_models_collaboration::contact_operations::ContactRoundClosure{contact_round_digest:fixture.wire.round.contact_round_digest.clone(),operation:arkret_models_collaboration::contact_operations::ContactTombstoneEvidence{kind:arkret_models_collaboration::contact_operations::ContactTombstoneEvidenceKind::Tombstone,signed_event,lineage}}).unwrap();
     let proof = fixture.sign_state(&state, &own, 1);
     assert_eq!(proof.head_event_ref, head);
     assert_eq!(proof.revision, 1);
@@ -1168,8 +1168,8 @@ fn optional_wire_members_reject_explicit_null_and_retired_continuity_fields() {
     let material = fixture.material(0);
     for field in [
         "closed_round",
-        "initial_contact_round_id",
-        "contact_round_id",
+        "initial_contact_round_digest",
+        "contact_round_digest",
     ] {
         let mut value = serde_json::to_value(&material.current_proof).unwrap();
         value[field] = serde_json::Value::Null;
@@ -1213,7 +1213,11 @@ fn contact_route_peer_checks_kind_proof_and_retry_before_consumption() {
     event.operation_kind = ContactOperationKind::Tombstone;
     assert!(checked(&event).is_err());
     event.operation_kind = ContactOperationKind::Reject;
-    assert!(PeerContactSubmitResponseBody::Event(event.clone()).validate().is_err());
+    assert!(
+        PeerContactSubmitResponseBody::Event(event.clone())
+            .validate()
+            .is_err()
+    );
     event.operation_kind = ContactOperationKind::ScopeUpdate;
     event.retry_after_ms = Some(0);
     assert!(checked(&event).is_err());
@@ -1256,7 +1260,7 @@ fn historical_first_close_requires_the_full_signed_control_result() {
     let request = PeerContactSubmitRequestBody::CurrentRefresh {
         requester: peer,
         trust_domain_id: domain(),
-        initial_contact_round_id: Some(fixture.wire.round.contact_round_id.clone()),
+        initial_contact_round_digest: Some(fixture.wire.round.contact_round_digest.clone()),
         known_revision: 1,
         grant_event_ids: vec![
             material.historical_intervals[0]
@@ -1313,7 +1317,11 @@ fn historical_first_close_requires_the_full_signed_control_result() {
         },
     );
     result.validate_for_request(&request).unwrap();
-    assert!(result.validate_for_request(&fixture.wire.scope_update).is_err());
+    assert!(
+        result
+            .validate_for_request(&fixture.wire.scope_update)
+            .is_err()
+    );
     verify_contact_current_refresh_response(
         &request,
         &result,
@@ -1430,7 +1438,7 @@ fn delayed_lineage_uses_issuance_key_while_receipts_retain_acceptance_key() {
 
 #[test]
 fn signed_contact_request_cannot_introduce_a_future_round_or_unknown_wire_member() {
-    for member in ["contact_round_id", "retired_continuity"] {
+    for member in ["contact_round_digest", "retired_continuity"] {
         let f = CarrierFixture::new();
         let mut carrier = f.request();
         let PeerContactSubmitRequestBody::Request {
@@ -1521,7 +1529,7 @@ fn recovered_recontact_request_clears_old_round_but_preserves_first_identity_and
         .event::<arkret_wire::event_spec::ContactRequested>(
             ContactRequestedPayload {
                 trust_domain_id: domain(),
-                initial_contact_round_id: Some(f.wire.round.contact_round_id.clone()),
+                initial_contact_round_digest: Some(f.wire.round.contact_round_digest.clone()),
                 revision: 4,
                 predecessor_event_ref: Some(terminal.event().event_id.clone()),
                 peer: peer.clone(),
@@ -1539,7 +1547,7 @@ fn recovered_recontact_request_clears_old_round_but_preserves_first_identity_and
             peer: peer.clone(),
             revision: 4,
             predecessor_event_ref: Some(terminal.event().event_id.clone()),
-            initial_contact_round_id: Some(f.wire.round.contact_round_id.clone()),
+            initial_contact_round_digest: Some(f.wire.round.contact_round_digest.clone()),
             request_event_ref: event.event_id.clone(),
             producer_signer: p.producer().unwrap(),
             accepted_at: f.at,
@@ -1552,7 +1560,7 @@ fn recovered_recontact_request_clears_old_round_but_preserves_first_identity_and
         domain(),
         holder.clone(),
         peer.clone(),
-        Some(f.wire.round.contact_round_id.clone()),
+        Some(f.wire.round.contact_round_digest.clone()),
         None,
         f.b.service_id.clone(),
         event.event_id.clone(),
@@ -1627,11 +1635,11 @@ fn independently_observed_gap_narrowing_fences_old_grants_without_inventing_a_he
             ContactScopeUpdatePayload {
                 schema: ContactScopeUpdateSchema::V1,
                 trust_domain_id: domain(),
-                initial_contact_round_id: f.wire.round.contact_round_id.clone(),
+                initial_contact_round_digest: f.wire.round.contact_round_digest.clone(),
                 revision: 4,
                 predecessor_event_ref: event_id(72),
                 peer: prior.peer().clone(),
-                contact_round_id: f.wire.round.contact_round_id.clone(),
+                contact_round_digest: f.wire.round.contact_round_digest.clone(),
                 granted_to_peer_scopes: vec![],
             },
             f.at,
@@ -1639,8 +1647,8 @@ fn independently_observed_gap_narrowing_fences_old_grants_without_inventing_a_he
         .unwrap();
     let lineage = ContactLineage::sign_with(
         domain(),
-        Some(f.wire.round.contact_round_id.clone()),
-        Some(f.wire.round.contact_round_id.clone()),
+        Some(f.wire.round.contact_round_digest.clone()),
+        Some(f.wire.round.contact_round_digest.clone()),
         prior.holder().clone(),
         prior.peer().clone(),
         4,
@@ -1677,7 +1685,7 @@ fn known_first_root_without_originals_requires_bounded_recovery_before_authoring
     assert!(state.initial_identity.is_none());
     assert_eq!(
         state.initial_root_floor.as_ref(),
-        Some(&f.wire.round.contact_round_id)
+        Some(&f.wire.round.contact_round_digest)
     );
     assert!(state.next_operation(operation.holder()).is_err());
     state.install_authenticated_current(f.material(1)).unwrap();
@@ -1697,7 +1705,7 @@ fn normal_response_nested_request_cannot_change_the_fixed_identity_or_round_comm
     response_receipt
         .request_receipt
         .core
-        .initial_contact_round_id = Some(event_id(93).event_digest());
+        .initial_contact_round_digest = Some(event_id(93).event_digest());
     assert!(operation.validate_shape().is_err());
     let mut operation = f.material(1).head_operation;
     let ContactOperationEvidence::Response {
@@ -1707,10 +1715,10 @@ fn normal_response_nested_request_cannot_change_the_fixed_identity_or_round_comm
     else {
         unreachable!()
     };
-    response_receipt.contact_round_id = event_id(94).event_digest();
+    response_receipt.contact_round_digest = event_id(94).event_digest();
     signed_event.payload.insert(
-        "contact_round_id".into(),
-        serde_json::to_value(&response_receipt.contact_round_id).unwrap(),
+        "contact_round_digest".into(),
+        serde_json::to_value(&response_receipt.contact_round_digest).unwrap(),
     );
     assert!(operation.validate_shape().is_err());
 }

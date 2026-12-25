@@ -338,8 +338,9 @@ fn verify_with_document_rejects_a_document_for_another_did() {
     let jws = sign_native_ed25519(&signing_key(), canonical);
     let mut foreign = document(&format!("{}#key-1", did()));
     foreign.id = Did::new("did:webvh:z6mkfixture:other.example".to_owned()).expect("valid did");
-    let error = verify_native_with_document(canonical, &jws, &verification_method(), &did(), &foreign)
-        .unwrap_err();
+    let error =
+        verify_native_with_document(canonical, &jws, &verification_method(), &did(), &foreign)
+            .unwrap_err();
     assert!(matches!(
         error,
         BindingVerifyError::DocumentIssuerMismatch { .. }
@@ -705,7 +706,11 @@ mod event_proof {
         // The generic profile accepts the very same JWS — proving the
         // header hygiene is genuinely stricter here, not incidentally so.
         Ed25519DetachedJwsVerifier::new()
-            .verify_detached_jws(proof.signature.as_deref().unwrap(), &binding_bytes, &public_key())
+            .verify_detached_jws(
+                proof.signature.as_deref().unwrap(),
+                &binding_bytes,
+                &public_key(),
+            )
             .expect("the generic profile accepts a `kid` header");
     }
 
@@ -735,7 +740,11 @@ mod event_proof {
             "an unsupported protected header algorithm must be rejected, got {error}"
         );
         let generic_error = Ed25519DetachedJwsVerifier::new()
-            .verify_detached_jws(proof.signature.as_deref().unwrap(), &binding_bytes, &public_key())
+            .verify_detached_jws(
+                proof.signature.as_deref().unwrap(),
+                &binding_bytes,
+                &public_key(),
+            )
             .unwrap_err();
         assert!(
             matches!(generic_error, arkret_signatures::VerifierError::Backend(_)),
@@ -959,7 +968,7 @@ impl DidResolver for OneShotResolver {
 /// A `high` tier profile: no stale window, one hour of freshness.
 fn high_profile() -> FreshnessProfile {
     FreshnessProfile {
-        freshness_profile_id: "ak.did_freshness.test_high.v1".to_owned(),
+        freshness_profile: "ak.did_freshness.test_high.v1".to_owned(),
         risk_tier: crate::binding::DidFreshnessRiskTier::High,
         did_method_selector: vec!["*".to_owned()],
         fresh_for_ms: Some(3_600_000),
@@ -984,13 +993,13 @@ fn authority_rejects_published_key_before_accepting_a_new_binding() {
     let claim = br#"{"claim":"valid-published-key"}"#;
     let jws = sign_native_ed25519(&fixture_key, claim);
     arkret_signatures::verify_ed25519_raw_transcript_signature(
-            claim,
-            &jws,
-            &PublicKeyMaterial::Ed25519Raw {
-                bytes: fixture_key.verifying_key().as_bytes().to_vec(),
-            },
-        )
-        .expect("the publicly known private key makes a valid signature");
+        claim,
+        &jws,
+        &PublicKeyMaterial::Ed25519Raw {
+            bytes: fixture_key.verifying_key().as_bytes().to_vec(),
+        },
+    )
+    .expect("the publicly known private key makes a valid signature");
 
     let x = arkret_canonical::base64url_encode(fixture_key.verifying_key().as_bytes());
     let jwk = format!(r#"{{"x":"{x}","crv":"Ed25519","kty":"OKP"}}"#);
@@ -1065,9 +1074,7 @@ fn authority_checks_the_registered_p256_and_mldsa_public_key_encodings() {
     )
     .unwrap();
     let p256 = &fixture["denied_public_keys"]["p256"];
-    let mldsa_public = fixture["denied_public_keys"]["ml_dsa_65"]
-        .as_str()
-        .unwrap();
+    let mldsa_public = fixture["denied_public_keys"]["ml_dsa_65"].as_str().unwrap();
     let materials = [
         (
             serde_json::json!({"kty":"EC", "crv":"P-256", "x":p256["x"], "y":p256["y"]})

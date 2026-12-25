@@ -63,7 +63,7 @@ def operation_requirement(row: dict[str, str]) -> str:
     }.get(row["binding_kind"])
     if direction is None or binding is None:
         raise ValueError(f"unsupported operation requirement: {row!r}")
-    operation = variant(row["operation_id"], "ak.")
+    operation = variant(row["operation"], "ak.")
     return (
         "ProfileOperationRequirement { "
         f"direction: ProfileOperationDirection::{direction}, "

@@ -9,7 +9,7 @@
 //! what keeps the two contexts separate. This module is the only entry point
 //! that accepts the application context, and it never relaxes the HTTP one.
 //!
-//! `connection_id` and the socket `Origin` deliberately do **not** appear as
+//! `connection_nonce` and the socket `Origin` deliberately do **not** appear as
 //! private claims: they are bound indirectly through the server-side
 //! [`WebSocketChallengeRecord`] the service wrote before sending `challenge`.
 
@@ -124,13 +124,13 @@ pub fn websocket_holder_thumbprint(jwk: &WebSocketDpopPublicJwk) -> Result<Strin
 pub struct WebSocketAuthVerificationRequest<'a> {
     /// `authenticate.dpop_proof`.
     pub compact_jws: &'a str,
-    /// `authenticate.connection_id`.
-    pub connection_id: &'a str,
+    /// `authenticate.connection_nonce`.
+    pub connection_nonce: &'a str,
     /// `authenticate.session_grant`, verbatim.
     pub session_grant: &'a str,
     /// The current socket's `Origin` header value, verbatim.
     pub socket_origin: &'a str,
-    /// The stored single-use challenge addressed by `(connection_id, nonce)`.
+    /// The stored single-use challenge addressed by `(connection_nonce, nonce)`.
     pub challenge: &'a WebSocketChallengeRecord,
     /// Issuance-to-check time from the connection owner's monotonic clock.
     pub challenge_elapsed: std::time::Duration,
@@ -160,8 +160,8 @@ pub enum WebSocketAuthError {
     TargetUriMismatch,
     #[error("the authentication proof nonce does not equal the challenge nonce")]
     NonceMismatch,
-    #[error("the authenticate connection_id does not equal the challenge connection_id")]
-    ConnectionIdMismatch,
+    #[error("the authenticate connection_nonce does not equal the challenge connection_nonce")]
+    ConnectionNonceMismatch,
     #[error("the socket Origin does not equal the challenge origin")]
     OriginMismatch,
     #[error("the challenge is expired, unknown or already consumed")]
@@ -190,7 +190,7 @@ pub struct VerifiedWebSocketAuth {
 /// Verify one `authenticate` frame against its stored challenge.
 ///
 /// The order is the normative one: bind the proof to the challenge record
-/// first (`connection_id`, `nonce`, Origin, `htu`), then the grant-facing
+/// first (`connection_nonce`, `nonce`, Origin, `htu`), then the grant-facing
 /// checks (`ath`, holder thumbprint). No failure may consume the challenge or
 /// establish a partial session — the caller consumes it only on `Ok`.
 pub fn verify_websocket_auth_proof(
@@ -232,8 +232,8 @@ pub fn verify_websocket_auth_proof(
     if proof.claims.htm != WEBSOCKET_AUTH_METHOD_TOKEN {
         return Err(WebSocketAuthError::MethodMismatch);
     }
-    if request.connection_id != request.challenge.connection_id {
-        return Err(WebSocketAuthError::ConnectionIdMismatch);
+    if request.connection_nonce != request.challenge.connection_nonce {
+        return Err(WebSocketAuthError::ConnectionNonceMismatch);
     }
     if proof.claims.nonce != request.challenge.nonce {
         return Err(WebSocketAuthError::NonceMismatch);
@@ -303,7 +303,7 @@ mod tests {
 
     const BASE_URL: &str = "wss://server.example/_arkret/ws";
     const ORIGIN: &str = "https://app.example";
-    const CONNECTION_ID: &str = "Y29ubmVjdGlvbi0wMTIzNDU2Nzg5YWJjZGVm";
+    const CONNECTION_NONCE: &str = "Y29ubmVjdGlvbi0wMTIzNDU2Nzg5YWJjZGVm";
     const NONCE: &str = "bm9uY2UtMDEyMzQ1Njc4OWFiY2RlZg";
     const SESSION_GRANT: &str = "ak.session.grant.fixture.websocket.v1";
     const JTI: &str = "d3MtYXV0aC1qdGktMDAwMQ";
@@ -324,7 +324,7 @@ mod tests {
 
     fn challenge() -> WebSocketChallengeRecord {
         WebSocketChallengeRecord {
-            connection_id: CONNECTION_ID.to_owned(),
+            connection_nonce: CONNECTION_NONCE.to_owned(),
             nonce: NONCE.to_owned(),
             canonical_origin: arkret_wire::WebOrigin::new(ORIGIN).unwrap(),
             canonical_base_url: BASE_URL.to_owned(),
@@ -354,7 +354,7 @@ mod tests {
     ) -> WebSocketAuthVerificationRequest<'a> {
         WebSocketAuthVerificationRequest {
             compact_jws: proof,
-            connection_id: CONNECTION_ID,
+            connection_nonce: CONNECTION_NONCE,
             session_grant: SESSION_GRANT,
             socket_origin: ORIGIN,
             challenge,
@@ -428,7 +428,14 @@ mod tests {
     #[test]
     fn proof_skew_is_independent_of_atomic_challenge_expiry() {
         let mut record = challenge();
-        for (skew, accepted) in [(-31, false), (-30, true), (30, true), (31, true), (299, true), (300, false)] {
+        for (skew, accepted) in [
+            (-31, false),
+            (-30, true),
+            (30, true),
+            (31, true),
+            (299, true),
+            (300, false),
+        ] {
             let mut request = verification(EXPECTED_JWS, &record);
             request.now = Timestamp::from_parts(1_785_283_200 + skew, 999_000_000).unwrap();
             assert_eq!(verify_websocket_auth_proof(&request).is_ok(), accepted);
@@ -449,10 +456,10 @@ mod tests {
         let challenge = challenge();
 
         let mut wrong_connection = verification(EXPECTED_JWS, &challenge);
-        wrong_connection.connection_id = "b3RoZXItY29ubmVjdGlvbi0wMTIzNDU2Nw";
+        wrong_connection.connection_nonce = "b3RoZXItY29ubmVjdGlvbi0wMTIzNDU2Nw";
         assert_eq!(
             verify_websocket_auth_proof(&wrong_connection),
-            Err(WebSocketAuthError::ConnectionIdMismatch)
+            Err(WebSocketAuthError::ConnectionNonceMismatch)
         );
 
         let mut wrong_origin = verification(EXPECTED_JWS, &challenge);
@@ -508,9 +515,9 @@ mod tests {
         // An extra member is not part of the closed claim set even when signed.
         let jws = resign_with_claim(
             &key,
-            "connection_id",
-            serde_json::json!(CONNECTION_ID),
-            Some("connection_id"),
+            "connection_nonce",
+            serde_json::json!(CONNECTION_NONCE),
+            Some("connection_nonce"),
         );
         assert_eq!(
             verify_websocket_auth_proof(&verification(&jws, &challenge)),

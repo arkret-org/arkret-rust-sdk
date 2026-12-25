@@ -233,17 +233,20 @@ impl AgentRequestedScopeDisclosure {
         proof: &AgentRequestedScopeDisclosureProof,
     ) -> Result<Vec<u8>> {
         let payload_digest = self.payload_digest()?;
-        arkret_wire::native_signing_bytes(DomainSeparationId::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1, &serde_json::json!({
-            "context": DomainSeparationId::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1,
-            "payload_digest": payload_digest,
-            "agent_id": self.agent_id,
-            "controller_principal_id": self.controller_principal_id,
-            "verifier_id": self.verifier_id,
-            "audience": self.audience,
-            "challenge": self.challenge,
-            "verification_method": proof.verification_method,
-            "created_at": canonical::format_timestamp_canonical(proof.created_at),
-        }))
+        arkret_wire::native_signing_bytes(
+            DomainSeparationId::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1,
+            &serde_json::json!({
+                "context": DomainSeparationId::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1,
+                "payload_digest": payload_digest,
+                "agent_id": self.agent_id,
+                "controller_principal_id": self.controller_principal_id,
+                "verifier_id": self.verifier_id,
+                "audience": self.audience,
+                "challenge": self.challenge,
+                "verification_method": proof.verification_method,
+                "created_at": canonical::format_timestamp_canonical(proof.created_at),
+            }),
+        )
         .map_err(Into::into)
     }
 

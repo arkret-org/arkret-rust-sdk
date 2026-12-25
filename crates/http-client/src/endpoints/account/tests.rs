@@ -766,7 +766,7 @@ async fn erasure_expiry_renews_once_without_forwarding_the_session() {
     let grant = |token: &str| serde_json::json!({"application":application,"read_grant":{"erasure_status_token":token,"expires_at":"2026-01-01T00:05:00.000Z"}});
     let mut accepted: AccountRequestErasureResponseBody =
         serde_json::from_value(grant(&"A".repeat(43))).unwrap();
-    let replacement = grant(&"B".repeat(43));
+    let replacement = grant(&"E".repeat(43));
     let terminal = serde_json::json!({"application":application,"erasure_state":"erasure_pending","receipts":[]});
     let expired = arkret_wire::Problem::from_code("auth_expired", "read grant expired")
         .with_extension("reason_code", "erasure_status_token_expired".into());
@@ -791,7 +791,7 @@ async fn erasure_expiry_renews_once_without_forwarding_the_session() {
                 assert!(!headers.to_ascii_lowercase().contains("authorization:"));
             } else {
                 assert!(line.starts_with("GET /_arkret/gate/account/erasure-requests/"));
-                let token = if index == 0 { "A" } else { "B" }.repeat(43);
+                let token = if index == 0 { "A" } else { "E" }.repeat(43);
                 assert!(headers.contains(&format!("authorization: DPoP {token}")));
             }
             let wire = format!(
@@ -817,5 +817,5 @@ async fn erasure_expiry_renews_once_without_forwarding_the_session() {
         .unwrap();
     server.await.unwrap();
     assert_eq!(result.application, accepted.application);
-    assert_eq!(accepted.read_grant.erasure_status_token, "B".repeat(43));
+    assert_eq!(accepted.read_grant.erasure_status_token, "E".repeat(43));
 }

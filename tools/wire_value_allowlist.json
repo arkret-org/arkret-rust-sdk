@@ -1915,19 +1915,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/models-collaboration/src/events_payloads/poll.rs::PollReplyContext.extensions",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "content-block-poll.schema.json#/$defs/reply_context/additionalProperties",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Keep only the flattened schema-declared reply-context extensions; known fields remain typed and prohibited keys are rejected by PollReplyContext::validate.",
-      "test": "cargo test -p arkret-models-collaboration events_payloads::poll",
-      "reason": "The reply_context schema explicitly has additionalProperties=true. The former entire reply_context Value is now typed; only its permitted unknown extension members retain arbitrary JSON.",
-      "spec_pointer": "content-block-poll.schema.json#/$defs/reply_context/additionalProperties",
-      "adjudication": "manual"
-    },
-    {
       "finding": "crates/models-collaboration/src/objects/generated/object_facets_contracts.rs::StrandTrack.metadata",
       "classification": "open_json",
       "lifecycle": "retained_boundary",
@@ -1950,30 +1937,6 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
       "spec_pointer": "notification.schema.json#/$defs/ordinary_projection_content/properties/preview"
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/interop.rs::ProviderDirectory.extra",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "mimi-interop.schema.json#/$defs/provider_directory/additionalProperties",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "mimi-interop.schema.json#/$defs/provider_directory/additionalProperties"
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/interop.rs::ProviderDirectoryMimi.extra",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "mimi-interop.schema.json#/$defs/provider_directory/properties/mimi/additionalProperties",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "mimi-interop.schema.json#/$defs/provider_directory/properties/mimi/additionalProperties"
     },
     {
       "finding": "crates/models-collaboration/src/objects/productivity.rs::ClientUiState.extensions",
@@ -2150,29 +2113,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/models-crypto/src/generated/key_backup_operations_contracts.rs::KeyBackupSummary.retention",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "arkret_models_crypto::KeyBackupActiveSeries signing typestate",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "keys-operations.schema.json#/$defs/backup_metadata/properties/retention"
-    },
-    {
-      "finding": "crates/models-crypto/src/key_backup/secret_storage.rs::KeyBackupRetention.extra",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret_models_crypto::KeyBackupActiveSeries signing typestate",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
       "finding": "crates/models-discovery/src/integration.rs::IntegrationManifest.examples",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -2182,29 +2122,6 @@
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/models-discovery/src/service_description.rs::ServerLimits.extensions",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "BTreeMap<String, Value>",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/models-discovery/src/service_description/profiles.rs::VerifiedProfileEntry.extra",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "service-describe.schema.json#/properties/verified_profiles/items/additionalProperties",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "service-describe.schema.json#/properties/verified_profiles/items/additionalProperties"
     },
     {
       "finding": "crates/models-identity/src/account.rs::AccountDataEntry.content",

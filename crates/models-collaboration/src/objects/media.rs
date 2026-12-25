@@ -214,8 +214,8 @@ pub struct CallMediaTokenExchangeRequestBody {
     pub call_id: CallId,
     pub actor_id: ActorId,
     pub endpoint: EndpointId,
-    #[serde(deserialize_with = "arkret_wire::deserialize_focus_identifier")]
-    pub focus_id: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_focus_handleentifier")]
+    pub focus_handle: String,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -304,8 +304,8 @@ pub struct ArkretNativeMediaPermissions {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ArkretNativeMediaTokenPayload {
     pub call_id: CallId,
-    #[serde(deserialize_with = "arkret_wire::deserialize_focus_identifier")]
-    pub focus_id: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_focus_handleentifier")]
+    pub focus_handle: String,
     pub participant_id: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,
@@ -339,8 +339,8 @@ pub enum MediaBackendToken {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CallMediaTokenExchangeOutcomeWire {
-    #[serde(deserialize_with = "arkret_wire::deserialize_focus_identifier")]
-    focus_id: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_focus_handleentifier")]
+    focus_handle: String,
     connect_url: String,
     backend_token: MediaBackendToken,
     participant_id: String,
@@ -363,8 +363,8 @@ pub struct CallMediaTokenExchangeResponseBody {
     pub call_id: CallId,
     pub actor_id: ActorId,
     pub endpoint: EndpointId,
-    #[serde(deserialize_with = "arkret_wire::deserialize_focus_identifier")]
-    pub focus_id: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_focus_handleentifier")]
+    pub focus_handle: String,
     pub connect_url: String,
     pub backend_token: MediaBackendToken,
     pub participant_id: String,
@@ -383,7 +383,7 @@ impl TryFrom<CallMediaTokenExchangeOutcomeWire> for CallMediaTokenExchangeRespon
             (MediaBackendKind::ArkretNative, MediaBackendToken::ArkretNative(token)) => {
                 let payload = &token.payload;
                 if payload.call_id != value.call_id
-                    || payload.focus_id != value.focus_id
+                    || payload.focus_handle != value.focus_handle
                     || payload.participant_id != value.participant_id
                     || payload.expires_at != value.expires_at
                     || !arkret_wire::ProtocolTimeToleranceScenario::MediaToken
@@ -411,7 +411,7 @@ impl TryFrom<CallMediaTokenExchangeOutcomeWire> for CallMediaTokenExchangeRespon
             (_, MediaBackendToken::Opaque(_)) => {}
         }
         Ok(Self {
-            focus_id: value.focus_id,
+            focus_handle: value.focus_handle,
             connect_url: value.connect_url,
             backend_token: value.backend_token,
             participant_id: value.participant_id,
@@ -523,7 +523,7 @@ impl CallMediaTokenExchangeRequestBody {
         !participants.into_iter().any(|participant| {
             participant.actor_id == self.actor_id
                 && participant.endpoint == self.endpoint
-                && participant.focus_id.as_deref() == Some(self.focus_id.as_str())
+                && participant.focus_handle.as_deref() == Some(self.focus_handle.as_str())
                 && participant.participant_id.is_some()
                 && participant
                     .participant_binding
@@ -537,7 +537,7 @@ impl CallMediaTokenExchangeRequestBody {
 
     pub fn validate(&self) -> arkret_wire::Result<()> {
         self.scope_ref.validate_chat()?;
-        arkret_wire::validate_bounded_non_typed_identifier(&self.focus_id, 64)
+        arkret_wire::validate_bounded_non_typed_identifier(&self.focus_handle, 64)
             .map_err(|error| arkret_wire::WireError::Protocol(error.into()))
     }
 }
@@ -545,10 +545,10 @@ impl CallMediaTokenExchangeRequestBody {
 impl CallMediaTokenExchangeResponseBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
         self.scope_ref.validate_chat()?;
-        arkret_wire::validate_bounded_non_typed_identifier(&self.focus_id, 64)
+        arkret_wire::validate_bounded_non_typed_identifier(&self.focus_handle, 64)
             .map_err(|error| arkret_wire::WireError::Protocol(error.into()))?;
         if let MediaBackendToken::ArkretNative(token) = &self.backend_token {
-            arkret_wire::validate_bounded_non_typed_identifier(&token.payload.focus_id, 64)
+            arkret_wire::validate_bounded_non_typed_identifier(&token.payload.focus_handle, 64)
                 .map_err(|error| arkret_wire::WireError::Protocol(error.into()))?;
         }
         Ok(())

@@ -41,6 +41,10 @@ pub struct Realm {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub security_class: Option<SecurityClass>,
     pub trust_domain: TrustDomainId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub historical_predecessor_ref:
+        Option<arkret_models_kernel::events_payloads::HistoricalPredecessorRef>,
     #[serde(
         default,
         skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
@@ -113,6 +117,16 @@ impl Realm {
         {
             return Err("high_assurance Realm forbids federation_policy=open");
         }
+        if let Some(predecessor) = &self.historical_predecessor_ref {
+            if self.purpose
+                != arkret_models_kernel::events_payloads::realm::RealmPurpose::Collaboration
+            {
+                return Err("only collaboration Realms may declare historical_predecessor_ref");
+            }
+            if predecessor.predecessor_realm_id == self.id {
+                return Err("historical_predecessor_ref cannot reference the Realm itself");
+            }
+        }
         Ok(())
     }
 
@@ -131,6 +145,7 @@ impl Realm {
             summary: None,
             security_class: None,
             trust_domain,
+            historical_predecessor_ref: None,
             governance_station_id,
             agent_participation: None,
             max_authority_lifetime_ms: None,

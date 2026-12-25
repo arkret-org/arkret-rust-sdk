@@ -60,7 +60,7 @@ pub fn call_media_token_exchange(
     call_id: CallId,
     actor_id: ActorId,
     endpoint: EndpointId,
-    focus_id: impl Into<String>,
+    focus_handle: impl Into<String>,
     join_context: arkret_models_collaboration::call_invitation::CallMediaJoinContext,
 ) -> CallMediaTokenExchangeRequestBody {
     CallMediaTokenExchangeRequestBody {
@@ -68,7 +68,7 @@ pub fn call_media_token_exchange(
         call_id,
         actor_id,
         endpoint,
-        focus_id: focus_id.into(),
+        focus_handle: focus_handle.into(),
         capability_refs: None,
         desired_media: None,
         join_context,
@@ -193,7 +193,7 @@ pub struct ParticipantBindingContext<'a> {
     pub endpoint: &'a EndpointId,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
     pub expires_at: Timestamp,
-    pub focus_id: &'a str,
+    pub focus_handle: &'a str,
     pub participant_id: &'a str,
     pub scope_ref: &'a ScopeRef,
     pub issuer_kid: &'a str,
@@ -205,7 +205,7 @@ pub struct ParticipantBindingContext<'a> {
 /// ```text
 /// "ak.media.participant_binding.v1" || 0x0A ||
 /// canonical_json({ actor_id, call_id, endpoint, expires_at,
-///                  focus_id, participant_id, scope_ref, media, issuer_kid })
+///                  focus_handle, participant_id, scope_ref, media, issuer_kid })
 /// ```
 ///
 /// The first segment is the fixed ASCII label, then a single `0x0A`, then the
@@ -223,7 +223,7 @@ impl<'a> ParticipantBindingContext<'a> {
             call_id: &outcome.call_id,
             endpoint: &outcome.endpoint,
             expires_at: outcome.participant_binding.expires_at,
-            focus_id: &outcome.focus_id,
+            focus_handle: &outcome.focus_handle,
             participant_id: &outcome.participant_id,
             scope_ref: &outcome.scope_ref,
             issuer_kid: outcome.participant_binding.issuer_kid.as_str(),
@@ -235,7 +235,7 @@ impl<'a> ParticipantBindingContext<'a> {
 pub fn participant_binding_signing_input(
     fields: &ParticipantBindingContext<'_>,
 ) -> Result<Vec<u8>> {
-    arkret_wire::validate_bounded_non_typed_identifier(fields.focus_id, 64)
+    arkret_wire::validate_bounded_non_typed_identifier(fields.focus_handle, 64)
         .map_err(|reason| Error::Protocol(format!("participant_binding_invalid: {reason}")))?;
     let mut input = Vec::new();
     input.extend_from_slice(ParticipantBinding::SCHEMA.as_bytes());
@@ -292,8 +292,8 @@ impl VerifiedCallParticipant {
             call_id: &payload.call_id,
             endpoint: &participant.endpoint,
             expires_at: binding.expires_at,
-            focus_id: participant
-                .focus_id
+            focus_handle: participant
+                .focus_handle
                 .as_deref()
                 .ok_or_else(|| Error::Protocol("participant focus is missing".to_owned()))?,
             participant_id: participant
@@ -407,7 +407,7 @@ pub fn verify_call_roster_bindings(
                     endpoint: &participant.endpoint,
                     expires_at: binding.expires_at,
                     issuer_kid: binding.issuer_kid.as_str(),
-                    focus_id: participant.focus_id.as_deref().ok_or_else(|| {
+                    focus_handle: participant.focus_handle.as_deref().ok_or_else(|| {
                         Error::Protocol("Call participant focus is missing".into())
                     })?,
                     participant_id: participant
@@ -491,7 +491,7 @@ fn verify_issuer_signature(
 ///   `participant_binding.signature`, `issuer_kid`);
 /// - `participant_binding.issuer_kid` resolves to an anchored `settings.media_service.service_id`
 ///   otherwise `token_issuer_unauthorised`;
-/// - the binding's `(scope_ref, call_id, focus_id, actor_id, endpoint)` six-tuple matches the
+/// - the binding's `(scope_ref, call_id, focus_handle, actor_id, endpoint)` six-tuple matches the
 ///   request and `participant_id` matches the top-level one;
 /// - Positive remaining time within the receiver bound (via [`validate_token_ttl`]);
 /// - `participant_binding.signature` verifies as Ed25519(ed25519) signatures over the normative
@@ -535,7 +535,7 @@ pub fn verify_call_media_token_outcome(
 
     if outcome.scope_ref != request.scope_ref
         || outcome.call_id != request.call_id
-        || outcome.focus_id != request.focus_id
+        || outcome.focus_handle != request.focus_handle
         || outcome.actor_id != request.actor_id
         || outcome.endpoint != request.endpoint
         || outcome.expires_at != binding.expires_at

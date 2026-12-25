@@ -174,16 +174,22 @@ impl Ed25519Signature {
     pub fn new(value: impl Into<String>) -> Result<Self> {
         let value = value.into();
         if !is_raw_ed25519_signature(&value) {
-            return Err(WireError::Protocol("expected a canonical 64-byte Ed25519 signature".into()));
+            return Err(WireError::Protocol(
+                "expected a canonical 64-byte Ed25519 signature".into(),
+            ));
         }
         Ok(Self(value))
     }
-    pub fn as_str(&self) -> &str { &self.0 }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 impl TryFrom<String> for Ed25519Signature {
     type Error = WireError;
-    fn try_from(value: String) -> Result<Self> { Self::new(value) }
+    fn try_from(value: String) -> Result<Self> {
+        Self::new(value)
+    }
 }
 
 pub fn native_signature_carrier(signature: Option<&str>) -> Result<String> {
@@ -328,7 +334,7 @@ impl UnsignedPayloadProof {
 /// `discovery-directory.md` §9.0.1 and `mimi-interop.md` §5.1 register the same
 /// opening sequence: the family's own `context`, the unsigned `payload_digest`,
 /// the originator `issuer` when the family's wire shape defines one, the
-/// `operation_id`, the family's verbatim target members in
+/// `operation`, the family's verbatim target members in
 /// `proof-context-registry.json` `binding_fields` order, and then the signer's
 /// `verification_method` and `created_at`.
 ///
@@ -339,7 +345,7 @@ impl UnsignedPayloadProof {
 /// registered orders from drifting apart in independent edits.
 pub fn service_operation_proof_binding_prefix(
     context: &str,
-    operation_id: &str,
+    operation: &str,
     issuer: Option<Value>,
     targets: Vec<(&'static str, Value)>,
     payload_digest: &Hash,
@@ -355,10 +361,7 @@ pub fn service_operation_proof_binding_prefix(
     if let Some(issuer) = issuer {
         binding.insert("issuer".to_owned(), issuer);
     }
-    binding.insert(
-        "operation_id".to_owned(),
-        Value::String(operation_id.to_owned()),
-    );
+    binding.insert("operation".to_owned(), Value::String(operation.to_owned()));
     for (name, value) in targets {
         binding.insert(name.to_owned(), value);
     }

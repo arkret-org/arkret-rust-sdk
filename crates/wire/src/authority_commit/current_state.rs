@@ -331,7 +331,7 @@ pub enum CurrentSelector {
         policy_id: PolicyId,
     },
     SchemaDefinition {
-        schema_id: String,
+        schema: String,
     },
     Pin {
         pin_scope: PinScope,
@@ -368,7 +368,7 @@ pub enum CurrentSelector {
     },
     AgentActionApproval {
         #[serde(deserialize_with = "crate::deserialize_bounded_non_typed_identifier")]
-        approval_id: String,
+        approval_handle: String,
     },
     MimiRoomBinding {
         mimi_room_uri: MimiRoomUri,
@@ -610,7 +610,7 @@ enum FlatCurrentSelector {
     },
     AgentActionApproval {
         #[serde(deserialize_with = "crate::deserialize_bounded_non_typed_identifier")]
-        approval_id: String,
+        approval_handle: String,
     },
     MimiRoomBinding {
         mimi_room_uri: MimiRoomUri,

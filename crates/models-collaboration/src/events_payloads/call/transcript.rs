@@ -48,40 +48,46 @@ impl CallTranscriptMetadata {
         &self,
         status: CallCaptureResultStatus,
     ) -> std::result::Result<(), &'static str> {
-        let legal = match status {
-            CallCaptureResultStatus::Ready => {
-                if let Some(artifact) = self.artifact.as_ref() {
-                    artifact
-                        .validate()
-                        .map_err(|_| ErrorCode::SCHEMA_VIOLATION)?;
+        let legal =
+            match status {
+                CallCaptureResultStatus::Ready => {
+                    if let Some(artifact) = self.artifact.as_ref() {
+                        artifact
+                            .validate()
+                            .map_err(|_| ErrorCode::SCHEMA_VIOLATION)?;
+                        if artifact.deletion_audit.as_ref().is_some_and(|audit| {
+                            audit.status == CallRecordingDeletionStatus::Completed
+                        }) {
+                            return Err(ErrorCode::SCHEMA_VIOLATION);
+                        }
+                    }
+                    self.artifact.is_some()
+                        && self.key_ref.is_none()
+                        && self.retention.is_none()
+                        && self.transcript_start_event_id.is_none()
+                        && self.transcript_stop_event_id.is_none()
+                        && self.failure_reason_code.is_none()
                 }
-                self.artifact.is_some()
-                    && self.key_ref.is_none()
-                    && self.retention.is_none()
-                    && self.transcript_start_event_id.is_none()
-                    && self.transcript_stop_event_id.is_none()
-                    && self.failure_reason_code.is_none()
-            }
-            CallCaptureResultStatus::Pending => {
-                self.artifact.is_none()
-                    && self.key_ref.is_some()
-                    && self
-                        .retention
-                        .as_ref()
-                        .is_some_and(|v| v.consent_confirmed == Some(true))
-                    && self.transcript_start_event_id.is_some()
-                    && self.transcript_stop_event_id.is_none()
-                    && self.failure_reason_code.is_none()
-            }
-            CallCaptureResultStatus::Failed => {
-                self.artifact.is_none()
-                    && self.key_ref.is_none()
-                    && self.retention.is_none()
-                    && self.transcript_start_event_id.is_some()
-                    && self.transcript_stop_event_id.is_some()
-                    && self.failure_reason_code.is_some()
-            }
-        };
+                CallCaptureResultStatus::Pending => {
+                    self.artifact.is_none()
+                        && self.key_ref.is_some()
+                        && self
+                            .retention
+                            .as_ref()
+                            .is_some_and(|v| v.consent_confirmed == Some(true))
+                        && self.transcript_start_event_id.is_some()
+                        && self.transcript_stop_event_id.is_none()
+                        && self.failure_reason_code.is_none()
+                }
+                CallCaptureResultStatus::Failed => {
+                    self.artifact.is_none()
+                        && self.key_ref.is_none()
+                        && self.retention.is_none()
+                        && self.transcript_start_event_id.is_some()
+                        && self.transcript_stop_event_id.is_some()
+                        && self.failure_reason_code.is_some()
+                }
+            };
         if legal {
             Ok(())
         } else {
@@ -297,11 +303,18 @@ pub struct CaptureTimeoutBasis {
     pub governance_generation: u64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CallRecordingTransitionFrom {
+    Recording,
+    Stopped,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallRecordingTransition {
     pub recording_id: CallRecordingId,
-    pub from: CallRecordingState,
+    pub from: CallRecordingTransitionFrom,
     pub to: CallRecordingState,
     #[serde(
         default,
@@ -332,11 +345,18 @@ pub enum CallTranscriptState {
     Failed,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CallTranscriptTransitionFrom {
+    Transcribing,
+    Stopped,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallTranscriptTransition {
     pub recording_id: CallRecordingId,
-    pub from: CallTranscriptState,
+    pub from: CallTranscriptTransitionFrom,
     pub to: CallTranscriptState,
     #[serde(
         default,
@@ -486,9 +506,9 @@ impl CallStatePayload {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }
         let expected_from = if transition.to == CallRecordingState::Stopped {
-            CallRecordingState::Recording
+            CallRecordingTransitionFrom::Recording
         } else {
-            CallRecordingState::Stopped
+            CallRecordingTransitionFrom::Stopped
         };
         if transition.from != expected_from {
             return Err(ReasonCode::CALL_STATE_TRANSITION_INVALID);
@@ -532,9 +552,9 @@ impl CallStatePayload {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }
         let expected_from = if transition.to == CallTranscriptState::Stopped {
-            CallTranscriptState::Transcribing
+            CallTranscriptTransitionFrom::Transcribing
         } else {
-            CallTranscriptState::Stopped
+            CallTranscriptTransitionFrom::Stopped
         };
         if transition.from != expected_from {
             return Err(ReasonCode::CALL_STATE_TRANSITION_INVALID);

@@ -371,14 +371,12 @@
       "schema": "event-payload.schema.json#/$defs/realm_tombstone_payload"
     },
     {
-      "rust_type": "crates/models-kernel/src/governance/generated/realm_lifecycle_contracts.rs::ObjectLifecyclePayload",
-      "schema": "event-payload.schema.json#/$defs/object_lifecycle_payload"
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_lifecycle_contracts.rs::StrandStateTransitionPayload",
+      "schema": "event-payload.schema.json#/$defs/strand_state_transition_payload"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/interop.rs::ProviderDirectoryMimi",
-      "schema": "mimi-interop.schema.json#/$defs/provider_directory/properties/mimi",
-      "comparison": "rust_fields_subset",
-      "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
+      "schema": "mimi-interop.schema.json#/$defs/provider_directory/properties/mimi"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/generated/interop_contracts.rs::Identifier",
@@ -485,9 +483,7 @@
     },
     {
       "rust_type": "crates/models-discovery/src/service_description/profiles.rs::VerifiedProfileEntry",
-      "schema": "service-describe.schema.json#/properties/verified_profiles/items",
-      "comparison": "rust_fields_subset",
-      "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
+      "schema": "service-describe.schema.json#/properties/verified_profiles/items"
     },
     {
       "rust_type": "crates/models-discovery/src/generated/service_description_contracts.rs::InteropSurfaceEntry",
@@ -1876,12 +1872,40 @@
       "schema": "realm-genesis.schema.json#/$defs/founding_device_descriptor"
     },
     {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::HistoricalPredecessorRef",
+      "schema": "realm-genesis.schema.json#/$defs/historical_predecessor_ref"
+    },
+    {
+      "rust_type": "crates/wire/src/applet_revoke_mode.rs::AppletFenceRef",
+      "schema": "applet-install-operations.schema.json#/$defs/applet_fence_ref"
+    },
+    {
       "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGenesis",
       "schema": "realm-genesis.schema.json"
     },
     {
       "rust_type": "crates/models-kernel/src/events_payloads/realm/profile.rs::RealmProfile",
       "schema": "realm-profile.schema.json"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm/profile.rs::RealmProfilePayload",
+      "schema": "event-payload.schema.json#/$defs/realm_profile_payload"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::RealmTombstoneValue",
+      "schema": "current-state.schema.json#/$defs/realm_tombstone_value"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/plaintext_visibility.rs::PlaintextVisibleService",
+      "schema": "event-payload.schema.json#/$defs/realm_settings/properties/plaintext_visible_services/items"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/poll.rs::PollReplyContext",
+      "schema": "content-block-poll.schema.json#/$defs/reply_context"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/strand.rs::StrandTracksUpdatePayload",
+      "schema": "event-payload.schema.json#/$defs/strand_tracks_update_payload"
     },
     {
       "rust_type": "crates/models-kernel/src/events_payloads/realm/profile.rs::MediaServiceFocus",
@@ -2123,10 +2147,6 @@
       "schema": "event-payload.schema.json#/$defs/space_object_tombstone_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/blob.rs::Blob",
-      "schema": "blob.schema.json"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/blob.rs::BlobUploadResponseBody",
       "schema": "blob-operations.schema.json#/$defs/blob_upload_response_body"
     },
@@ -2144,9 +2164,7 @@
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/interop.rs::ProviderDirectory",
-      "schema": "mimi-interop.schema.json#/$defs/provider_directory",
-      "comparison": "rust_fields_subset",
-      "reason": "The named core is checked exactly against the canonical schema; serde(flatten) carries the registered variant payload or extension slot and cannot justify excluding any named Rust field."
+      "schema": "mimi-interop.schema.json#/$defs/provider_directory"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/interop.rs::RoomBinding",

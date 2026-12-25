@@ -2,7 +2,7 @@ use super::*;
 
 impl AccountRegistrationControlProof {
     pub fn validate_shape(&self) -> Result<()> {
-        if self.identity_creation_lease_id.is_empty()
+        if self.identity_creation_lease_handle.is_empty()
             || self.lease_fence == 0
             || self.genesis_unit_kinds != PCR_GENESIS_UNIT_KINDS
             || self.signature_algorithm != DetachedSignatureAlgorithm::Ed25519
@@ -148,7 +148,7 @@ pub struct IdentityCreationControlProof {
     pub founding_authorize_payload_digest: Hash,
     pub initial_session_request_digest: Hash,
     pub genesis_unit_kinds: [PcrGenesisUnitKind; 3],
-    pub identity_creation_lease_id: String,
+    pub identity_creation_lease_handle: String,
     pub lease_fence: u64,
     pub dpop_jkt: String,
     pub audience_id: DidCoreId,
@@ -191,7 +191,7 @@ impl IdentityCreationControlProof {
             founding_authorize_payload_digest: self.founding_authorize_payload_digest.clone(),
             initial_session_request_digest: self.initial_session_request_digest.clone(),
             genesis_unit_kinds: self.genesis_unit_kinds,
-            identity_creation_lease_id: self.identity_creation_lease_id.clone(),
+            identity_creation_lease_handle: self.identity_creation_lease_handle.clone(),
             lease_fence: self.lease_fence,
             dpop_jkt: self.dpop_jkt.clone(),
             audience_id: self.audience_id.clone(),
@@ -219,7 +219,7 @@ pub struct UnsignedIdentityCreationControlProofBody {
     pub founding_authorize_payload_digest: Hash,
     pub initial_session_request_digest: Hash,
     pub genesis_unit_kinds: [PcrGenesisUnitKind; 3],
-    pub identity_creation_lease_id: String,
+    pub identity_creation_lease_handle: String,
     pub lease_fence: u64,
     pub dpop_jkt: String,
     pub audience_id: DidCoreId,
@@ -264,7 +264,7 @@ impl UnsignedIdentityCreationControlProof {
             founding_authorize_payload_digest: body.founding_authorize_payload_digest,
             initial_session_request_digest: body.initial_session_request_digest,
             genesis_unit_kinds: body.genesis_unit_kinds,
-            identity_creation_lease_id: body.identity_creation_lease_id,
+            identity_creation_lease_handle: body.identity_creation_lease_handle,
             lease_fence: body.lease_fence,
             dpop_jkt: body.dpop_jkt,
             audience_id: body.audience_id,
@@ -314,7 +314,7 @@ pub(super) fn identity_creation_control_proof_signing_bytes(
         "founding_authorize_payload_digest": &body.founding_authorize_payload_digest,
         "initial_session_request_digest": &body.initial_session_request_digest,
         "genesis_unit_kinds": body.genesis_unit_kinds,
-        "identity_creation_lease_id": &body.identity_creation_lease_id,
+        "identity_creation_lease_handle": &body.identity_creation_lease_handle,
         "lease_fence": body.lease_fence,
         "dpop_jkt": &body.dpop_jkt,
         "audience_id": &body.audience_id,
@@ -332,7 +332,7 @@ pub(super) fn identity_creation_control_proof_signing_bytes(
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IdentityCreationRegistration {
-    pub identity_creation_lease_id: String,
+    pub identity_creation_lease_handle: String,
     pub lease_fence: u64,
     pub did: Did,
     pub principal_registration_anchor: PrincipalRegistrationAnchor,
@@ -356,7 +356,8 @@ impl IdentityCreationRegistration {
                 .session_public_key
                 .thumbprint_sha256()?
                 != self.control_proof.dpop_jkt
-            || self.identity_creation_lease_id != self.control_proof.identity_creation_lease_id
+            || self.identity_creation_lease_handle
+                != self.control_proof.identity_creation_lease_handle
             || self.lease_fence != self.control_proof.lease_fence
             || &self.did != self.principal_registration_anchor.did()
             || self.control_proof.proof_kind.registration_anchor_kind()
@@ -420,7 +421,7 @@ impl IdentityCreationRegistration {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PublishedIdentityRegistration {
-    pub identity_creation_lease_id: String,
+    pub identity_creation_lease_handle: String,
     pub lease_fence: u64,
     pub did: Did,
     pub principal_registration_anchor: PrincipalRegistrationAnchor,
@@ -442,7 +443,7 @@ impl PublishedIdentityRegistration {
                 .session_public_key
                 .thumbprint_sha256()?
                 != proof.dpop_jkt
-            || self.identity_creation_lease_id != proof.identity_creation_lease_id
+            || self.identity_creation_lease_handle != proof.identity_creation_lease_handle
             || self.lease_fence != proof.lease_fence
             || &self.did != self.principal_registration_anchor.did()
             || self.did != proof.did
@@ -523,7 +524,7 @@ pub struct AccountBindingReceipt {
     pub did_version_id: String,
     pub control_key_digest: Hash,
 
-    pub identity_creation_lease_id: String,
+    pub identity_creation_lease_handle: String,
 
     pub lease_fence: u64,
     pub operation_status: IdentityCreationOperationStatus,
@@ -535,7 +536,7 @@ pub struct AccountBindingReceipt {
 impl AccountBindingReceipt {
     /// An authenticated registration response is local to the issuing connection.
     pub fn validate_shape(&self) -> Result<()> {
-        if self.identity_creation_lease_id.is_empty()
+        if self.identity_creation_lease_handle.is_empty()
             || self.lease_fence == 0
             || self.did_version_id.is_empty()
             || project_did_to_core_id(&self.did)? != self.principal_id

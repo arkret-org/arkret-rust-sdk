@@ -57,7 +57,7 @@ pub(super) fn scope_limitation_undecidable(constraint: &GrantConstraint) -> bool
     constraint.blob_presign_scope.is_some()
         || !constraint.allowed_endpoints.is_empty()
         || !constraint.allowed_data_labels.is_empty()
-        || !constraint.allowed_session_ids.is_empty()
+        || !constraint.allowed_session_chain_handles.is_empty()
 }
 
 pub(super) fn scope_limitation_admits(
@@ -132,10 +132,10 @@ pub(super) fn denied_lists_touched(
 // ── quota (§8.1) ────────────────────────────────────────────────────────
 
 /// The canonical key of one constraint inside its grant: its
-/// `constraint_id`, or the SHA-256 of its canonical JSON.
+/// `constraint_key`, or the SHA-256 of its canonical JSON.
 pub fn constraint_key(constraint: &GrantConstraint) -> Option<String> {
     constraint.validate_identifiers().ok()?;
-    if let Some(id) = constraint.constraint_id.as_ref() {
+    if let Some(id) = constraint.constraint_key.as_ref() {
         return Some(format!("id:{id}"));
     }
     let bytes = arkret_canonical::canonical_json_bytes(constraint).ok()?;

@@ -40,11 +40,22 @@ pub enum MemberRosterMembership {
 impl MemberRosterEntry {
     pub fn validate(&self) -> Result<()> {
         if self.subject_account_id.is_some() != self.member_display_state_digest.is_some()
-            || self.member_display_state_digest.as_ref().is_some_and(|h| !h.as_str().starts_with("sha256:"))
-            || self.identity_event_ids.as_option().is_some_and(|ids| ids.len() != 1 || self.identity_events.is_some())
-            || self.identity_events.as_ref().is_some_and(|events| events.len() != 1)
+            || self
+                .member_display_state_digest
+                .as_ref()
+                .is_some_and(|h| !h.as_str().starts_with("sha256:"))
+            || self
+                .identity_event_ids
+                .as_option()
+                .is_some_and(|ids| ids.len() != 1 || self.identity_events.is_some())
+            || self
+                .identity_events
+                .as_ref()
+                .is_some_and(|events| events.len() != 1)
         {
-            return Err(WireError::Protocol("invalid roster disclosure or identity cardinality".into()));
+            return Err(WireError::Protocol(
+                "invalid roster disclosure or identity cardinality".into(),
+            ));
         }
         if self.subject_account_id.is_none() {
             for (member, present) in [
@@ -233,10 +244,15 @@ mod tests {
 
     #[test]
     fn repeated_digests_and_event_ids_are_refused() {
-        for invalid in [json!([]),json!([EVENT, OTHER_EVENT])] {
+        for invalid in [json!([]), json!([EVENT, OTHER_EVENT])] {
             let mut wire = entry_value();
             wire["identity_event_ids"] = invalid;
-            assert!(serde_json::from_value::<MemberRosterEntry>(wire).unwrap().validate().is_err());
+            assert!(
+                serde_json::from_value::<MemberRosterEntry>(wire)
+                    .unwrap()
+                    .validate()
+                    .is_err()
+            );
         }
         let mut repeated = entry_value();
         repeated

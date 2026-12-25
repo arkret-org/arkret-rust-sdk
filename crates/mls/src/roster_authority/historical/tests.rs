@@ -157,13 +157,7 @@ fn fixture_with_group() -> (Fixture, crate::ArkretMlsGroup) {
         arkret_canonical::base64url_encode(native_public)
     );
     let (info, tree) = group.public_group_state_bytes().unwrap();
-    let blob = |bytes: &[u8]| {
-        BlobRef::new(format!(
-            "ak:blob:{}",
-            arkret_canonical::sha256_digest(bytes)
-        ))
-        .unwrap()
-    };
+    let blob = |bytes: &[u8]| BlobRef::from_bytes(bytes);
     let info_ref = blob(&info);
     let tree_ref = blob(&tree);
     let epoch = arkret_test_kit::signed_event::SignedEventFixtureBuilder::new(
@@ -529,7 +523,7 @@ fn later_reader_fixture() -> Fixture {
     let member = member.with_endpoint_auth_bundle(bundle.clone()).unwrap();
     let entries = &mut input.pages[0].roster.endpoint_auth_bundles;
     entries.push(bundle);
-    entries.sort_by(|a, b| a.endpoint_bundle_id.cmp(&b.endpoint_bundle_id));
+    entries.sort_by(|a, b| a.endpoint_bundle_ref.cmp(&b.endpoint_bundle_ref));
     let mut package = member.key_package_record().unwrap();
     package.state = MlsKeyPackageState::Claimed;
     package.claim_id = Some(attestation.claim_id.to_string());
@@ -587,13 +581,7 @@ fn later_reader_fixture() -> Fixture {
     let (info, tree) = group
         .pending_public_group_state_bytes(&added.commit, &binding)
         .unwrap();
-    let blob = |bytes: &[u8]| {
-        BlobRef::new(format!(
-            "ak:blob:{}",
-            arkret_canonical::sha256_digest(bytes)
-        ))
-        .unwrap()
-    };
+    let blob = |bytes: &[u8]| BlobRef::from_bytes(bytes);
     let payload = MlsCommitPayload::new(
         input.genesis.event.event_id.clone(),
         1,

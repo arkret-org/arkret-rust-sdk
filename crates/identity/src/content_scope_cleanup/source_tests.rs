@@ -60,7 +60,8 @@ pub(super) fn original_source_at(at: Option<Timestamp>) -> ContentRecoveryScopeC
         attestation.verification_method.as_str(),
         &attestation.signing_bytes().unwrap(),
     )
-    .unwrap().signature;
+    .unwrap()
+    .signature;
     let origin_resolution = crate::build_authenticated_webvh_service_resolution(
         owner,
         "station".into(),
@@ -250,7 +251,8 @@ fn unsigned_source_projection_matches_the_complete_signing_preimage() {
         source.verification_method.as_str(),
         &before_signature,
     )
-    .unwrap().signature;
+    .unwrap()
+    .signature;
     assert_eq!(signed, source.signature);
     verify(&original).unwrap();
 
@@ -338,11 +340,7 @@ fn independently_signed_recovery_source() -> (
         commit_digest: Hash::new(arkret_canonical::sha256_digest(&bytes)).unwrap(),
         ratchet_tree: None,
     };
-    let material_ref = arkret_wire::BlobRef::new(format!(
-        "ak:blob:{}",
-        arkret_canonical::sha256_digest(b"pure-public-material-reference")
-    ))
-    .unwrap();
+    let material_ref = arkret_wire::BlobRef::from_bytes(b"pure-public-material-reference");
     let payload = MlsCommitPayload::new(
         a.inventory_entry.genesis_event_ref.clone(),
         0,
@@ -393,7 +391,8 @@ fn independently_signed_recovery_source() -> (
         source.attestation.verification_method.as_str(),
         &source.signing_payload_bytes().unwrap(),
     )
-    .unwrap().signature;
+    .unwrap()
+    .signature;
     let authorization = CommittedEventRef {
         event_id: replacement.authorization_event_ref.clone(),
         commit_id: StreamCommitId::from_digest([201; 32]),
@@ -406,11 +405,7 @@ fn independently_signed_recovery_source() -> (
         stream_position: 2,
     };
     let fact = HistoricalProducerSignerFact::AccountDevice(AccountDeviceHistoricalSignerFact {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
-            "ak:endpoint_bundle:sha256:{}",
-            "c".repeat(64)
-        ))
-        .unwrap(),
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]),
         event_id: event.event_id.clone(),
         actor,
         device_id,
@@ -484,7 +479,8 @@ fn neither_native_producer_nor_origin_service_can_substitute_its_key_for_the_oth
         source.attestation.verification_method.as_str(),
         &source.signing_payload_bytes().unwrap(),
     )
-    .unwrap().signature;
+    .unwrap()
+    .signature;
     assert!(verify_mls_recovery_source(&source).is_err());
     let (source, ..) = independently_signed_recovery_source();
     verify_mls_recovery_source(&source).unwrap();
@@ -621,13 +617,10 @@ fn origin_station_source_and_original_agent_runtime_also_keep_independent_method
         source.attestation.verification_method.as_str(),
         &source.signing_payload_bytes().unwrap(),
     )
-    .unwrap().signature;
+    .unwrap()
+    .signature;
     let fact = HistoricalProducerSignerFact::AgentRuntime(AgentRuntimeHistoricalSignerFact {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
-            "ak:endpoint_bundle:sha256:{}",
-            "c".repeat(64)
-        ))
-        .unwrap(),
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]),
         kind: AgentRuntimeHistoricalSignerFactKind::AgentRuntime,
         event_ref: event.event_id.clone(),
         actor_id: actor,

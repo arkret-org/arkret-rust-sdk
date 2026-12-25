@@ -404,11 +404,9 @@ impl ServiceRegistrationReceipt {
             "issued_at": canonical::format_timestamp_canonical(self.issued_at),
             "provider_id": &self.provider_id,
         });
-        let digest = sha256_canonical(&claims)?;
-        Ok(ServiceRegistrationReceiptId::new(format!(
-            "ak:service_registration_receipt:{}",
-            digest.strip_prefix("sha256:").unwrap_or(&digest)
-        ))?)
+        let bytes = canonical::canonical_json_bytes(&claims)?;
+        let digest = arkret_canonical::sha256_bytes(&bytes);
+        Ok(ServiceRegistrationReceiptId::from_digest(digest))
     }
 
     /// Recompute `payload_digest` over the complete receipt with `proof`

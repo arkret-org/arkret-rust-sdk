@@ -179,7 +179,7 @@ pub fn export_registered_secret(
     Ok(key)
 }
 
-/// Exporter `Context` for `ak.rtc-transcript-key-v1`.
+/// Exporter `Context` for `ak.rtc.transcript_key.v1`.
 ///
 /// Identical in shape to [`CallRecordingEncryptionContext`] except for the terminal
 /// event coordinate. They are separate types on purpose: the registry forbids
@@ -234,7 +234,7 @@ pub fn derive_rtc_transcript_key(
     )
 }
 
-/// Exporter `Context` for `ak.reaction-routing-v1`.
+/// Exporter `Context` for `ak.reaction_routing.key.v1`.
 ///
 /// `effective_scope` repeats the scope the root was exported under; the
 /// registry pins the routing key `Context` as the closed object
@@ -287,7 +287,7 @@ pub fn derive_reaction_routing_key(
     let bytes = canonical_json_bytes(context)?;
     expand_with_registered_label(
         routing_root,
-        ExporterLabelId::ReactionRoutingV1,
+        ExporterLabelId::ReactionRoutingKeyV1,
         &bytes,
         REACTION_ROUTING_KEY_LEN,
     )
@@ -428,10 +428,10 @@ mod tests {
 
     #[test]
     fn expand_with_label_matches_the_crypto_primitive() {
-        let derived = expand_with_label(&[7; 32], "ak.signal-v1", b"sender", 16).unwrap();
+        let derived = expand_with_label(&[7; 32], "ak.signal.key.v1", b"sender", 16).unwrap();
         let expected = arkret_crypto::mls_exporter::mls_expand_with_label(
             &[7; 32],
-            "ak.signal-v1",
+            "ak.signal.key.v1",
             b"sender",
             16,
         )
@@ -443,11 +443,11 @@ mod tests {
     #[test]
     fn mls_exporter_from_secret_matches_the_crypto_primitive() {
         let derived =
-            mls_exporter_from_secret(&[11; 32], "ak.rtc-frame-key-v1", b"ctx", MLS_HASH_LEN)
+            mls_exporter_from_secret(&[11; 32], "ak.rtc.frame_key.v1", b"ctx", MLS_HASH_LEN)
                 .unwrap();
         let expected = arkret_crypto::mls_exporter::mls_exporter_from_secret(
             &[11; 32],
-            "ak.rtc-frame-key-v1",
+            "ak.rtc.frame_key.v1",
             b"ctx",
             MLS_HASH_LEN,
         )
@@ -457,7 +457,7 @@ mod tests {
 
     #[test]
     fn registered_primitive_mismatch_fails_closed() {
-        // `ak.signal-root-v1` is registered as MLS-Exporter, so evaluating it
+        // `ak.signal.root.v1` is registered as MLS-Exporter, so evaluating it
         // as ExpandWithLabel must be refused rather than silently derived.
         let error =
             expand_with_registered_label(&[1; 32], ExporterLabelId::SignalRootV1, b"ctx", 32)
@@ -538,11 +538,11 @@ mod tests {
     #[test]
     fn content_labels_use_the_registered_root_then_expand_primitives() {
         assert_eq!(
-            descriptor(ExporterLabelId::EpochContentRootV1).primitive,
+            descriptor(ExporterLabelId::ContentEpochRootV1).primitive,
             Some(PRIMITIVE_MLS_EXPORTER)
         );
         assert_eq!(
-            descriptor(ExporterLabelId::ContentV1).primitive,
+            descriptor(ExporterLabelId::ContentKeyV1).primitive,
             Some(PRIMITIVE_EXPAND_WITH_LABEL)
         );
         assert_eq!(
@@ -589,7 +589,7 @@ mod tests {
             recording_id: recording(),
             origin:
                 arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService {
-                    focus_id: "focus-1".to_owned(),
+                    focus_handle: "focus-1".to_owned(),
                     media_service_id: media_service(),
                 },
             recording_start_event_id: EventId::from_digest(DigestSuite::Sha256, [4; 32]),
@@ -606,21 +606,21 @@ mod tests {
         let mut registered = descriptor(ExporterLabelId::RtcRecordingKeyV1)
             .context_fields
             .to_vec();
-        registered.extend(["focus_id", "media_service_id"]);
+        registered.extend(["focus_handle", "media_service_id"]);
         registered.sort_unstable();
         assert_eq!(keys, registered);
     }
 
     #[cfg(feature = "extension-call")]
     #[test]
-    fn empty_focus_id_is_refused_before_any_derivation() {
+    fn empty_focus_handle_is_refused_before_any_derivation() {
         let context = RtcTranscriptKeyContext {
             scope_ref: ScopeRef::realm(realm()),
             call_id: call(),
             recording_id: recording(),
             origin:
                 arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService {
-                    focus_id: String::new(),
+                    focus_handle: String::new(),
                     media_service_id: media_service(),
                 },
             transcript_start_event_id: EventId::from_digest(DigestSuite::Sha256, [4; 32]),
@@ -658,7 +658,7 @@ mod tests {
                 scope_ref: ScopeRef::realm(realm()),
                 call_id: call(),
                 recording_id: recording(),
-                origin: arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService{focus_id: literal.clone(),
+                origin: arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService{focus_handle: literal.clone(),
                 media_service_id: media_service()},
                 recording_start_event_id: EventId::from_digest(DigestSuite::Sha256, [4; 32]),
             };
@@ -672,13 +672,23 @@ mod tests {
             let recording_key = derive_rtc_recording_key(&group, &recording);
             let transcript_key = derive_rtc_transcript_key(&group, &transcript);
             if arkret_wire::validate_bounded_non_typed_identifier(&literal, 256).is_err() {
-                assert!(recording_key.unwrap_err().to_string().contains("focus_id"));
-                assert!(transcript_key.unwrap_err().to_string().contains("focus_id"));
+                assert!(
+                    recording_key
+                        .unwrap_err()
+                        .to_string()
+                        .contains("focus_handle")
+                );
+                assert!(
+                    transcript_key
+                        .unwrap_err()
+                        .to_string()
+                        .contains("focus_handle")
+                );
                 continue;
             }
             if !arkret_canonical::canonical::is_nfc(&literal) {
                 assert!(
-                    matches!(&recording.origin,arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService{focus_id,..} if focus_id==&literal)
+                    matches!(&recording.origin,arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService{focus_handle,..} if focus_handle==&literal)
                 );
                 assert_eq!(transcript.origin, recording.origin);
                 assert!(
@@ -697,7 +707,7 @@ mod tests {
             }
             let bytes = canonical_json_bytes(&recording).unwrap();
             assert_eq!(
-                serde_json::from_slice::<serde_json::Value>(&bytes).unwrap()["focus_id"],
+                serde_json::from_slice::<serde_json::Value>(&bytes).unwrap()["focus_handle"],
                 literal
             );
             assert_eq!(

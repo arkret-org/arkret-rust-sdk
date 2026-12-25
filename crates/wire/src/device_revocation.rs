@@ -100,7 +100,6 @@ pub const DEVICE_REVOCATION_DENIED_ACTIONS: [DeviceRevocationDeniedAction; 5] = 
     DeviceRevocationDeniedAction::EventWrite,
 ];
 
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DeviceRevokedStatus {
@@ -361,7 +360,9 @@ impl AccountDeviceRevocationAdmissionDecision {
     pub const fn error_code(self) -> Option<ErrorCode> {
         match self {
             Self::Allow => None,
-            Self::Revoked | Self::AuthorityMismatch | Self::GenerationMismatch => Some(ErrorCode::EndpointRevokedOrFenced),
+            Self::Revoked | Self::AuthorityMismatch | Self::GenerationMismatch => {
+                Some(ErrorCode::EndpointRevokedOrFenced)
+            }
         }
     }
 }

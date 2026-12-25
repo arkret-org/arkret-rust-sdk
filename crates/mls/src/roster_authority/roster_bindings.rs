@@ -258,23 +258,23 @@ pub(super) fn verified_roster_authorities(
     {
         return Err("signed MLS Genesis leaf differs from RFC public tree".to_owned());
     }
-    let genesis_id = genesis_leaves[0].endpoint_bundle_id.as_ref();
+    let genesis_id = genesis_leaves[0].endpoint_bundle_ref.as_ref();
     let mut entries = BTreeMap::new();
     for page in pages {
         let ids = page.records.iter().filter_map(|record| match record {
             MlsRosterRecord::Genesis { .. } => genesis_id,
             MlsRosterRecord::Add {
                 claim_attestation, ..
-            } => claim_attestation.endpoint_bundle_id.as_ref(),
+            } => claim_attestation.endpoint_bundle_ref.as_ref(),
             MlsRosterRecord::Recovery {
                 producer_signer_fact,
                 ..
-            } => producer_signer_fact.user_bundle_id(),
+            } => producer_signer_fact.user_bundle_ref(),
         });
         arkret_wire::validate_endpoint_auth_dictionary(&page.endpoint_auth_bundles, ids)
             .map_err(|e| e.to_string())?;
         for entry in &page.endpoint_auth_bundles {
-            entries.insert(&entry.endpoint_bundle_id, entry);
+            entries.insert(&entry.endpoint_bundle_ref, entry);
         }
     }
     let mut authenticated = RosterEndpoints {
@@ -332,7 +332,7 @@ pub(super) fn verified_roster_authorities(
                 &replacement.actor_id,
                 &replacement.endpoint,
                 &signature_key,
-                producer_signer_fact.user_bundle_id(),
+                producer_signer_fact.user_bundle_ref(),
                 covering_commit.committed_at,
                 in_prefix,
             )?;
@@ -367,7 +367,7 @@ pub(super) fn verified_roster_authorities(
             .map_err(|error| format!("decode signed MLS Add Proposal: {error}"))?;
         let proposal = crate::verify_add_proposal_leaf_at(&proposal_bytes, attestation.claimed_at)
             .map_err(|error| format!("verify signed MLS Add Proposal: {error}"))?;
-        if proposal.endpoint_bundle_id != attestation.endpoint_bundle_id
+        if proposal.endpoint_bundle_ref != attestation.endpoint_bundle_ref
             || proposal.actor_id != attestation.actor_id
             || proposal.leaf_signature_key != attestation.leaf_signature_key_base64url
         {
@@ -377,7 +377,7 @@ pub(super) fn verified_roster_authorities(
             &attestation.actor_id,
             &attestation.endpoint,
             &attestation.leaf_signature_key_base64url,
-            attestation.endpoint_bundle_id.as_ref(),
+            attestation.endpoint_bundle_ref.as_ref(),
             *committed_at,
             in_prefix,
         )?;
@@ -399,7 +399,7 @@ pub(super) fn verified_roster_authorities(
         if authenticated
             .leaves
             .get(&(leaf.actor_id.clone(), leaf.signature_key.clone()))
-            != Some(&leaf.endpoint_bundle_id)
+            != Some(&leaf.endpoint_bundle_ref)
         {
             return Err("occupied MLS leaf substituted its authorized bundle".into());
         }
@@ -407,14 +407,12 @@ pub(super) fn verified_roster_authorities(
     Ok(authorities)
 }
 
-use arkret_wire::{
-    EndpointAuthBundleEntry, EndpointAuthBundleId, EndpointAuthPins, EndpointSubject,
-};
+use arkret_wire::{EndpointAuthBundleEntry, EndpointAuthPins, EndpointBundleRef, EndpointSubject};
 #[derive(Default)]
 struct RosterEndpoints<'a> {
-    entries: BTreeMap<&'a EndpointAuthBundleId, &'a EndpointAuthBundleEntry>,
+    entries: BTreeMap<&'a EndpointBundleRef, &'a EndpointAuthBundleEntry>,
     histories: BTreeMap<arkret_wire::AccountId, EndpointAuthPins>,
-    leaves: BTreeMap<(ActorId, arkret_wire::Base64UrlString), Option<EndpointAuthBundleId>>,
+    leaves: BTreeMap<(ActorId, arkret_wire::Base64UrlString), Option<EndpointBundleRef>>,
 }
 impl RosterEndpoints<'_> {
     fn verify(
@@ -422,7 +420,7 @@ impl RosterEndpoints<'_> {
         actor: &ActorId,
         endpoint: &EndpointId,
         key: &arkret_wire::Base64UrlString,
-        id: Option<&EndpointAuthBundleId>,
+        id: Option<&EndpointBundleRef>,
         at: arkret_canonical::Timestamp,
         in_prefix: bool,
     ) -> Result<(), String> {
@@ -685,7 +683,7 @@ mod roster_binding_tests {
 
     fn leaf(index: u32, key: &str) -> crate::MlsPublicEndpointLeaf {
         crate::MlsPublicEndpointLeaf {
-            endpoint_bundle_id: None,
+            endpoint_bundle_ref: None,
             leaf_index: index,
             actor_id: actor(),
             signature_key: arkret_wire::Base64UrlString::new(key).unwrap(),

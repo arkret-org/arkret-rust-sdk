@@ -559,8 +559,8 @@ pub fn applet_document_digest(document: &W3cDidDocument) -> Result<Hash> {
 pub struct AppletPackage {
     /// Always `ak.schema.applet_package.v1`.
     pub schema: String,
-    /// Distribution identifier only — never a grant subject.
-    pub package_id: String,
+    /// Distribution handle only — never a grant subject.
+    pub package_handle: String,
     /// Canonical `ak:applet:<uuidv7>` identifier.
     pub applet_id: AppletId,
     pub service_id: DidCoreId,
@@ -613,7 +613,7 @@ pub struct AppletPackage {
 pub(super) struct PackageProjection {
     pub(super) schema: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub(super) package_id: String,
+    pub(super) package_handle: String,
     pub(super) applet_id: AppletId,
     pub(super) service_id: DidCoreId,
     pub(super) controller_principal_id: DidCoreId,

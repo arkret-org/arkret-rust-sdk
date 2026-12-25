@@ -12,8 +12,9 @@
 use std::fs;
 
 use arkret_models_crypto::{BackupActiveSeriesPointer, KeyBackupSummary, KeysBackupsPage};
-use arkret_schema_conformance::ProtocolSchemaRegistry;
-use arkret_schema_conformance::{default_spec_artifacts_dir, schema_registry_from_spec_artifacts};
+use arkret_schema_conformance::{
+    ProtocolSchemaRegistry, default_spec_artifacts_dir, schema_registry_from_spec_artifacts,
+};
 use serde_json::{Value, json};
 
 const LIST_SCHEMA: &str = "test:keys_backups_page";
@@ -200,7 +201,7 @@ fn minimal_metadata() -> Value {
         "created_at": "2026-09-09T00:00:00.000Z",
         "ciphertext_digest": DIGEST,
         "encryption": {"recipient_kind": "secret_storage_key"},
-        "contents": [{"item_kind": "recovery_key_share", "secret_id": "share"}]
+        "contents": [{"item_kind": "recovery_key_share", "secret_key": "share"}]
     })
 }
 
@@ -242,15 +243,14 @@ fn schema_and_dto_accept_every_backup_metadata_shape_and_round_trip_it() {
     let registry = registry();
     let mut summary = full_metadata();
     summary["contents"] = json!([
-        {"item_kind": "recovery_key_share", "secret_id": "share"},
-        {"item_kind": "recovery_key_share", "secret_id": "other"}
+        {"item_kind": "recovery_key_share", "secret_key": "share"},
+        {"item_kind": "recovery_key_share", "secret_key": "other"}
     ]);
     let mut accepted = vec![minimal_metadata(), full_metadata(), summary];
 
-    // Retention is the only open summary object and carries members verbatim.
-    let mut open = full_metadata();
-    open["retention"] = json!({"legal_hold_active": true, "x_note": {"k": [1, 2]}});
-    accepted.push(open);
+    let mut minimal_retention = full_metadata();
+    minimal_retention["retention"] = json!({"legal_hold_active": true});
+    accepted.push(minimal_retention);
 
     for method in [
         "passphrase_kdf",
@@ -293,7 +293,7 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
         ("domain_separation", json!({"subdomain": "secret_storage"})),
         (
             "contents",
-            json!([{"item_kind": "recovery_key_share", "secret_id": "share", "plaintext": "forbidden"}]),
+            json!([{"item_kind": "recovery_key_share", "secret_key": "share", "plaintext": "forbidden"}]),
         ),
         (
             "signature_proof",
@@ -384,6 +384,11 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
         ("empty contents", "contents", json!([])),
         ("array retention", "retention", json!([])),
         (
+            "unknown retention member",
+            "retention",
+            json!({"legal_hold_active": true, "x_note": {"k": [1, 2]}}),
+        ),
+        (
             "malformed supersedes_id",
             "supersedes_id",
             json!("backup-1"),
@@ -409,24 +414,53 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
 
 #[test]
 fn signed_inventory_covers_all_retained_predecessors_and_never_trims() {
-    let id = |n: u64| arkret_wire::BackupSeriesId::new(format!("ak:backup_series:01964137-1000-7000-8000-{n:012}")).unwrap();
-    let (a,b,c) = (id(1),id(2),id(3));
+    let id = |n: u64| {
+        arkret_wire::BackupSeriesId::new(format!(
+            "ak:backup_series:01964137-1000-7000-8000-{n:012}"
+        ))
+        .unwrap()
+    };
+    let (a, b, c) = (id(1), id(2), id(3));
     let pointer = |retained: Vec<arkret_wire::BackupSeriesId>| BackupActiveSeriesPointer::Active {
-        active_series_id:b.clone(),
-        current_commit_id:arkret_wire::StreamCommitId::from_digest([41;32]),
-        series_pointer_revision:2,
-        series_tail_mutation_revision:0,
-        superseded_retention_revision:1,
-        retained_superseded_series_ids:retained,
+        active_series_id: b.clone(),
+        current_commit_id: arkret_wire::StreamCommitId::from_digest([41; 32]),
+        series_pointer_revision: 2,
+        series_tail_mutation_revision: 0,
+        superseded_retention_revision: 1,
+        retained_superseded_series_ids: retained,
     };
     let live = pointer(vec![a.clone()]);
-    assert_eq!(live.previous_series_for(&c), Some(vec![a.clone(),b.clone()]));
+    assert_eq!(
+        live.previous_series_for(&c),
+        Some(vec![a.clone(), b.clone()])
+    );
     assert_eq!(live.previous_series_for(&b), Some(vec![a.clone()]));
     assert_eq!(live.previous_series_for(&a), None);
-    assert_eq!(pointer(vec![]).previous_series_for(&c), Some(vec![b.clone()]));
-    assert_eq!(pointer((4..68).map(id).collect()).previous_series_for(&c), None);
-    assert_eq!(pointer((4..67).map(id).collect()).previous_series_for(&c).unwrap().len(),64);
-    for ids in [vec![c.clone(),a.clone()],vec![a.clone(),a.clone()],(4..69).map(id).collect()] {
-        assert!(serde_json::from_value::<BackupActiveSeriesPointer>(serde_json::to_value(pointer(ids)).unwrap()).is_err());
+    assert_eq!(
+        pointer(vec![]).previous_series_for(&c),
+        Some(vec![b.clone()])
+    );
+    assert_eq!(
+        pointer((4..68).map(id).collect()).previous_series_for(&c),
+        None
+    );
+    assert_eq!(
+        pointer((4..67).map(id).collect())
+            .previous_series_for(&c)
+            .unwrap()
+            .len(),
+        64
+    );
+    for ids in [
+        vec![c.clone(), a.clone()],
+        vec![a.clone(), a.clone()],
+        (4..69).map(id).collect(),
+    ] {
+        assert!(
+            serde_json::from_value::<BackupActiveSeriesPointer>(
+                serde_json::to_value(pointer(ids)).unwrap()
+            )
+            .is_err()
+        );
     }
 }

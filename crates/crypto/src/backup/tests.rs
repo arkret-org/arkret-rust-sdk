@@ -100,14 +100,14 @@ fn items() -> Vec<SecretStorageSecret> {
     vec![
         SecretStorageSecret {
             item_kind: SecretStorageItemKind::PrivateAccountState,
-            secret_id: "account.state".to_owned(),
+            secret_key: "account.state".to_owned(),
             secret_base64url: Base64UrlString::new("c2VjcmV0LW9uZQ".to_owned()).unwrap(),
             secret_generation: Some(3),
             extra: XExtensionMap::default(),
         },
         SecretStorageSecret {
             item_kind: SecretStorageItemKind::MlsAccountSecret,
-            secret_id: "mls.account".to_owned(),
+            secret_key: "mls.account".to_owned(),
             secret_base64url: Base64UrlString::new(arkret_canonical::base64url_encode([7; 32]))
                 .unwrap(),
             secret_generation: Some(1),
@@ -162,8 +162,8 @@ fn genesis_envelope_round_trips_through_decrypt() {
     .unwrap();
     assert_eq!(opened.backup_kind, BackupKind::SecretStorage);
     assert_eq!(opened.items.len(), 2);
-    assert_eq!(opened.items[0].secret_id(), Some("account.state"));
-    assert_eq!(opened.items[1].secret_id(), Some("mls.account"));
+    assert_eq!(opened.items[0].secret_key(), Some("account.state"));
+    assert_eq!(opened.items[1].secret_key(), Some("mls.account"));
 
     // A different passphrase must fail before the AEAD, on the commitment.
     assert!(
@@ -239,7 +239,7 @@ fn contents_index_is_required_nonempty_and_closed() {
     let seen = std::cell::RefCell::new(Vec::new());
     let envelope = genesis(&kek, &seen);
     let wire = serde_json::to_value(&envelope).unwrap();
-    assert_eq!(wire["contents"][0]["secret_id"], "account.state");
+    assert_eq!(wire["contents"][0]["secret_key"], "account.state");
     assert!(wire["contents"][0].get("secret_version").is_none());
     assert!(serde_json::from_value::<KeyBackup>(wire.clone()).is_ok());
 
@@ -264,7 +264,7 @@ fn contents_index_is_required_nonempty_and_closed() {
     no_identity["contents"][0]
         .as_object_mut()
         .unwrap()
-        .remove("secret_id");
+        .remove("secret_key");
     assert!(serde_json::from_value::<KeyBackup>(no_identity).is_err());
 }
 

@@ -194,7 +194,7 @@ fn bundle_entry_for(
         service_resolutions: vec![],
     };
     EndpointAuthBundleEntry {
-        endpoint_bundle_id: bundle.content_id().unwrap(),
+        endpoint_bundle_ref: bundle.content_ref().unwrap(),
         bundle,
     }
 }
@@ -238,7 +238,7 @@ fn liveness_for_bundle(
 ) -> EndpointLivenessAttestation {
     let attested_at = station.registered_at + SignedDuration::from_secs(10);
     EndpointLivenessAttestation {
-        endpoint_bundle_id: entry.endpoint_bundle_id.clone(),
+        endpoint_bundle_ref: entry.endpoint_bundle_ref.clone(),
         device_authorize_event_id: EventId::new(AUTHORIZE_EVENT).unwrap(),
         attested_at,
         expires_at: attested_at + SignedDuration::from_secs(30),
@@ -324,7 +324,7 @@ fn signed_root() -> (
     let entry = default_bundle(&station);
     let attested_at = station.registered_at + SignedDuration::from_secs(10);
     let attestation = sign_endpoint_liveness_attestation(
-        entry.endpoint_bundle_id.clone(),
+        entry.endpoint_bundle_ref.clone(),
         EventId::new(AUTHORIZE_EVENT).unwrap(),
         attested_at,
         attested_at + SignedDuration::from_secs(30),
@@ -433,7 +433,7 @@ fn successor_source_uses_real_service_history_and_the_original_commit_window() {
     let attested_at = c.registered_at + SignedDuration::from_secs(70);
     let expires_at = attested_at + SignedDuration::from_secs(30);
     let attestation = sign_endpoint_liveness_attestation(
-        entry.endpoint_bundle_id.clone(),
+        entry.endpoint_bundle_ref.clone(),
         EventId::new(AUTHORIZE_EVENT).unwrap(),
         attested_at,
         expires_at,
@@ -978,11 +978,7 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
                   destination: &DidCoreId,
                   digest: &arkret_wire::Hash| {
         verify_forwarded_account_device_signer_fact(
-            (
-                evidence,
-                &Some(station.service_resolution.clone()),
-                bundles,
-            ),
+            (evidence, &Some(station.service_resolution.clone()), bundles),
             &event,
             &station.service_id,
             destination,

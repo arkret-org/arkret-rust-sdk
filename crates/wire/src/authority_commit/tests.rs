@@ -5,13 +5,13 @@ use crate::{DidCoreId, EventKind, test_support};
 
 #[test]
 fn schema_definition_subject_is_closed_and_bound_to_a_schema_id() {
-    let value = json!({"kind":"schema_definition","schema_id":"ak.schema.custom_example.v1"});
+    let value = json!({"kind":"schema_definition","schema":"ak.schema.custom_example.v1"});
     let selector: CurrentSelector = serde_json::from_value(value.clone()).unwrap();
     assert_eq!(serde_json::to_value(selector).unwrap(), value);
     for value in [
-        json!({"kind":"schema_definition","schema_id":"ak.schema.custom_example.v1","extra":true}),
-        json!({"kind":"schema_definition","schema_id":"ak.schema..v1"}),
-        json!({"kind":"schema_definition","schema_id":"custom"}),
+        json!({"kind":"schema_definition","schema":"ak.schema.custom_example.v1","extra":true}),
+        json!({"kind":"schema_definition","schema":"ak.schema..v1"}),
+        json!({"kind":"schema_definition","schema":"custom"}),
     ] {
         assert!(serde_json::from_value::<CurrentSelector>(value).is_err());
     }
@@ -1643,7 +1643,7 @@ fn management_snapshot_counts_permanent_slots_by_family() {
             },
             value: json!({
                 "schema":"ak.schema.policy.v1","id":policy_id,"realm_id":realm_id,"policy_kind":kind,
-                "rules":[{"kind":kind,"rule_id":"all","effect":"allow",
+                "rules":[{"kind":kind,"rule_key":"all","effect":"allow",
                     (format!("{kind}_target")):{"kind":"all"},(format!("{kind}_operations")):["join"]}],
                 "default_effect":"allow","expires_at":"2026-10-13T00:00:00.000Z",
                 "created_by":{"kind":"account","account_id":{"principal_id":"ak:did_core:web:p.example","station_id":"ak:did_core:web:s.example"}},

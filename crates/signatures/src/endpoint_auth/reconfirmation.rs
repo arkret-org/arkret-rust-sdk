@@ -135,9 +135,7 @@ pub fn verify_response_binding(response: &Response, now: Timestamp) -> Result<()
         || prefix.generation_entries.len() as u64 != candidate.device_generation
         || !prefix.capability_certificates.is_empty()
     {
-        return Err(invalid(
-            "invalid survivor or anchor prefix",
-        ));
+        return Err(invalid("invalid survivor or anchor prefix"));
     }
     if let Some(signature) = &response.candidate_pop_signature {
         require_signature(

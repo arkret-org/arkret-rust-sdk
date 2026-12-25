@@ -71,7 +71,7 @@ pub(super) fn parse_key_package_at(
 pub(crate) fn verified_key_package_actor_and_signature_key(
     bytes: &[u8],
     at: Option<Timestamp>,
-) -> Result<(ActorId, Vec<u8>, Option<arkret_wire::EndpointAuthBundleId>)> {
+) -> Result<(ActorId, Vec<u8>, Option<arkret_wire::EndpointBundleRef>)> {
     let provider = OpenMlsRustCrypto::default();
     let keypackage = parse_key_package_at(&provider, bytes, at)?;
     let leaf = keypackage.leaf_node();
@@ -84,7 +84,7 @@ pub(crate) fn verified_key_package_actor_and_signature_key(
     Ok((
         decode_leaf_credential(credential.serialized_content())?,
         leaf.signature_key().as_slice().to_vec(),
-        endpoint_bundle_id(leaf)?,
+        endpoint_bundle_ref(leaf)?,
     ))
 }
 

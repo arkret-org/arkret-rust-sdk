@@ -27,7 +27,7 @@ fn ghost_lookup_preserves_exact_tuple_and_closed_presence() {
             [7; 32],
         )),
         protocol: "slack".into(),
-        instance_id: "T".into(),
+        external_instance_id: "T".into(),
         external_id: "用".repeat(256),
     };
     let actor = arkret_wire::GhostActorId::new(arkret_wire::RealmGhostId::from_creation(
@@ -43,7 +43,7 @@ fn ghost_lookup_preserves_exact_tuple_and_closed_presence() {
     response.validate_for_query(&query).unwrap();
     let source = arkret_models_kernel::events_payloads::realm::GhostExternalRef {
         protocol: query.protocol.clone(),
-        instance_id: query.instance_id.clone(),
+        external_instance_id: query.external_instance_id.clone(),
         external_user_id: query.external_id.clone(),
     };
     assert_eq!(query.external_ref(), GhostExternalTuple::from(&source));
@@ -86,7 +86,7 @@ fn ghost_lookup_preserves_exact_tuple_and_closed_presence() {
         "applet_id",
         "realm_id",
         "protocol",
-        "instance_id",
+        "external_instance_id",
         "external_id",
     ] {
         let mut raw = serde_json::to_value(&query).unwrap();
@@ -94,7 +94,7 @@ fn ghost_lookup_preserves_exact_tuple_and_closed_presence() {
         assert!(serde_json::from_value::<AppletGhostLookupQuery>(raw).is_err());
     }
     let mut bad = query.clone();
-    bad.instance_id = "ak:realm:external".into();
+    bad.external_instance_id = "ak:realm:external".into();
     assert!(bad.validate().is_err());
     let mut no_status = response;
     no_status.status = None;
@@ -123,14 +123,14 @@ fn applet_view_existence_branches_are_closed() {
         json!({"exists":false,"realm_id":realm}),
         json!({"exists":false,"title":"hidden"}),
         json!({"exists":true,"realm_id":realm,"external_ref":{"protocol":"slack","external_id":"C456"}}),
-        json!({"exists":true,"realm_id":realm,"external_ref":{"protocol":"slack","instance_id":"","external_id":"C456"}}),
+        json!({"exists":true,"realm_id":realm,"external_ref":{"protocol":"slack","external_instance_id":"","external_id":"C456"}}),
     ] {
         assert!(serde_json::from_value::<AppletRealmView>(raw).is_err());
     }
     for raw in [
         json!({"exists":false}),
         json!({"exists":true,"realm_id":realm}),
-        json!({"exists":true,"realm_id":realm,"external_ref":{"protocol":"slack","instance_id":"T123","external_id":"C456"}}),
+        json!({"exists":true,"realm_id":realm,"external_ref":{"protocol":"slack","external_instance_id":"T123","external_id":"C456"}}),
     ] {
         let view = serde_json::from_value::<AppletRealmView>(raw.clone()).unwrap();
         assert_eq!(serde_json::to_value(view).unwrap(), raw);
@@ -153,8 +153,14 @@ fn applet_actor_view_preserves_exact_realm_identity() {
             arkret_canonical::DigestSuite::Sha256,
             [seed; 32],
         ));
-        let actor =
-            ActorId::realm(arkret_wire::RealmActorId::new(realm, arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap()).unwrap());
+        let actor = ActorId::realm(
+            arkret_wire::RealmActorId::new(
+                realm,
+                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB")
+                    .unwrap(),
+            )
+            .unwrap(),
+        );
         let value = json!({"exists":true,"actor_id":actor});
         registry.validate_value(&schema, &value).unwrap();
         let decoded: AppletActorView = serde_json::from_value(value.clone()).unwrap();

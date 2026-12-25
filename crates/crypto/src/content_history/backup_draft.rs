@@ -112,9 +112,9 @@ impl ContentRootBackupDraft {
         recipient_public: &[u8],
         sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
     ) -> Result<KeyBackup> {
-        let mut secret_ids = std::collections::BTreeSet::new();
+        let mut secret_keys = std::collections::BTreeSet::new();
         for root in &roots {
-            if !secret_ids.insert(&root.secret_id)
+            if !secret_keys.insert(&root.secret_key)
                 || super::content_root_ref(&root.root_base64url, &root.root_context)?
                     != root.root_ref
             {
@@ -314,4 +314,3 @@ impl ContentRootBackupDraft {
         Ok(envelope)
     }
 }
-

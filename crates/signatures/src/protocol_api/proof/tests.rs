@@ -215,13 +215,7 @@ fn event_proof_verifier_requires_the_explicit_realm_digest_suite() {
     ))
     .unwrap();
     let signer = Ed25519DetachedJwsSigner::from_seed([23u8; 32], verification_method.as_str());
-    let mut proof = build_proof_envelope(
-        verification_method,
-        digest.clone(),
-        None,
-        None,
-        "",
-    );
+    let mut proof = build_proof_envelope(verification_method, digest.clone(), None, None, "");
     let binding = proof.canonical_binding_bytes(&digest, &actor).unwrap();
     proof.signature = Some(signer.sign_raw_base64url(&binding));
     let public_key = PublicKeyMaterial::Ed25519Raw {

@@ -740,7 +740,7 @@ mod tests {
         signal.validate().unwrap();
         use crate::sync_frames::websocket::{WebSocketDataPayload, WebSocketServerFrame};
         let websocket = WebSocketServerFrame::Data {
-            channel_id: "signals".into(),
+            channel_key: "signals".into(),
             payload: WebSocketDataPayload::Signal(Box::new(signal.clone())),
         };
         let encoded = serde_json::to_value(&websocket).unwrap();
@@ -754,7 +754,7 @@ mod tests {
         );
         let decoded: WebSocketServerFrame = serde_json::from_value(encoded.clone()).unwrap();
         assert_eq!(serde_json::to_value(decoded).unwrap(), encoded);
-        let old = serde_json::json!({"kind":"data","channel_id":"signals","payload":&signal});
+        let old = serde_json::json!({"kind":"data","channel_key":"signals","payload":&signal});
         assert!(serde_json::from_value::<WebSocketServerFrame>(old).is_err());
         assert_eq!(
             serde_json::to_value(signal).unwrap()["kind"],

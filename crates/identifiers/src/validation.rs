@@ -75,27 +75,68 @@ pub(super) fn is_hash(value: &str) -> bool {
             .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
 }
 
-/// Validate the `ak:service_registration_receipt:<sha256-hex>` wire form. The
-/// suffix is the lower-case hex SHA-256 over the canonical receipt claims, so
-/// it is exactly 64 hex digits — unlike `is_hash`, which carries its own
-/// `<algo>:` prefix. Spec: id-kind-registry.json
-/// `special_forms[service_registration_receipt]`; pattern matches
-/// service-operation-dtos.schema.json
-/// `^ak:service_registration_receipt:[0-9a-f]{64}$`.
-pub fn is_service_registration_receipt_id(value: &str) -> bool {
-    is_hex_identifier(value, "ak:service_registration_receipt:")
+/// Validate a canonical unpadded Base64URL encoding of a fixed 32-octet value
+/// (43 characters with zero pad bits in the final sextet `[AEIMQUYcgkosw048]`).
+pub fn is_canonical_base64url_32(encoded: &str) -> bool {
+    encoded.len() == 43
+        && encoded
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+        && matches!(
+            encoded.as_bytes()[42],
+            b'A' | b'E'
+                | b'I'
+                | b'M'
+                | b'Q'
+                | b'U'
+                | b'Y'
+                | b'c'
+                | b'g'
+                | b'k'
+                | b'o'
+                | b's'
+                | b'w'
+                | b'0'
+                | b'4'
+                | b'8'
+        )
+        && URL_SAFE_NO_PAD.decode(encoded).ok().is_some_and(|decoded| {
+            decoded.len() == 32 && URL_SAFE_NO_PAD.encode(&decoded) == encoded
+        })
 }
 
-pub(super) fn is_hex_identifier(value: &str, prefix: &str) -> bool {
-    match value.strip_prefix(prefix) {
-        Some(digest) => {
-            digest.len() == 64
-                && digest
-                    .bytes()
-                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-        }
-        None => false,
-    }
+/// Validate a canonical unpadded Base64URL encoding of a fixed 19-octet value
+/// (26 characters with zero pad bits in the final sextet `[AQgw]`).
+pub fn is_canonical_base64url_19(encoded: &str) -> bool {
+    encoded.len() == 26
+        && encoded
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+        && matches!(encoded.as_bytes()[25], b'A' | b'Q' | b'g' | b'w')
+        && URL_SAFE_NO_PAD.decode(encoded).ok().is_some_and(|decoded| {
+            decoded.len() == 19 && URL_SAFE_NO_PAD.encode(&decoded) == encoded
+        })
+}
+
+/// Validate the `ak:organization_registration_challenge:<43-char-base64url>` wire form.
+pub fn is_organization_registration_challenge_id(value: &str) -> bool {
+    value
+        .strip_prefix(OrganizationRegistrationChallengeId::KIND_PREFIX)
+        .is_some_and(is_canonical_base64url_32)
+}
+
+/// Validate the `ak:organization_registration_receipt:<44-char-suite-tagged-token>`
+/// wire form (fixed SHA-256 suite code `0x01`).
+pub fn is_organization_registration_receipt_id(value: &str) -> bool {
+    decode_digest_token(value, OrganizationRegistrationReceiptId::KIND_PREFIX)
+        .is_some_and(|token| token[0] == DigestSuiteCode::Sha256.as_u8())
+}
+
+/// Validate the `ak:service_registration_receipt:<44-char-suite-tagged-token>`
+/// wire form (fixed SHA-256 suite code `0x01`).
+pub fn is_service_registration_receipt_id(value: &str) -> bool {
+    decode_digest_token(value, ServiceRegistrationReceiptId::KIND_PREFIX)
+        .is_some_and(|token| token[0] == DigestSuiteCode::Sha256.as_u8())
 }
 
 /// Validate the `ak:trust_domain:<scope>` wire form. Scope MUST be lowercase
@@ -147,4 +188,43 @@ pub fn new_prefixed_uuid7(prefix: &str) -> String {
         "{prefix} is an event-derived kind: its id MUST come from          <Kind>Id::from_event_id, never from a freshly minted identifier"
     );
     format!("{prefix}{}", uuid_v7_at(platform_unix_ms()))
+}
+
+/// Canonical 48-character multibase Base58btc X25519 public key (`z6LS...`,
+/// decoding to 34 octets `[0xec, 0x01] || 32-byte key`).
+pub fn is_x25519_multikey(value: &str) -> bool {
+    const ALPHABET: &[u8; 58] = b"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+    if value.len() != 48 || !value.starts_with("z6LS") {
+        return false;
+    }
+    let body = &value.as_bytes()[1..];
+    if body.first() == Some(&b'1') {
+        return false;
+    }
+    let mut bytes = [0_u8; 34];
+    let mut length = 0_usize;
+    for &ch in body {
+        let Some(digit) = ALPHABET.iter().position(|&c| c == ch) else {
+            return false;
+        };
+        let mut carry = digit as u32;
+        for slot in bytes[..length].iter_mut() {
+            carry += (*slot as u32) * 58;
+            *slot = (carry & 0xff) as u8;
+            carry >>= 8;
+        }
+        while carry > 0 {
+            if length >= bytes.len() {
+                return false;
+            }
+            bytes[length] = (carry & 0xff) as u8;
+            length += 1;
+            carry >>= 8;
+        }
+    }
+    if length != 34 {
+        return false;
+    }
+    bytes.reverse();
+    bytes[0] == 0xec && bytes[1] == 0x01
 }

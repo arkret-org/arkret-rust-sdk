@@ -86,7 +86,7 @@ impl EventId {
 }
 
 pub(super) fn is_blob_ref(value: &str) -> bool {
-    value.strip_prefix("ak:blob:").is_some_and(is_hash)
+    decode_digest_token(value, BlobRef::KIND_PREFIX).is_some()
 }
 
 /// `device-message.schema.json` to-device correlation coordinate:
@@ -107,17 +107,9 @@ pub(super) fn is_device_message_transaction_id(value: &str) -> bool {
 }
 
 pub(super) fn is_push_target_id(value: &str) -> bool {
-    const PREFIX: &str = "ak:pseudonym:push:";
-    let Some(encoded) = value.strip_prefix(PREFIX) else {
-        return false;
-    };
-    if encoded.len() != 43 {
-        return false;
-    }
-    let Ok(decoded) = URL_SAFE_NO_PAD.decode(encoded) else {
-        return false;
-    };
-    decoded.len() == 32 && URL_SAFE_NO_PAD.encode(decoded) == encoded
+    value
+        .strip_prefix("ak:pseudonym:push:")
+        .is_some_and(is_canonical_base64url_32)
 }
 
 pub(super) fn is_sha256_digest(value: &str) -> bool {
@@ -198,26 +190,183 @@ impl EventIdentityKey {
 }
 
 impl BlobRef {
-    /// Verify stored bytes using the digest suite named by this reference.
-    pub fn matches_bytes(&self, bytes: &[u8]) -> bool {
-        let Some(digest) = self.as_str().strip_prefix("ak:blob:") else {
-            return false;
+    pub const KIND_PREFIX: &'static str = "ak:blob:";
+
+    /// Encode an explicit registered digest suite and 32-octet digest as a
+    /// canonical 33-octet `ak:blob:<44-char>` reference.
+    pub fn from_digest(suite: arkret_canonical::DigestSuite, digest: [u8; 32]) -> Self {
+        let code = match suite {
+            arkret_canonical::DigestSuite::Sha256 => DigestSuiteCode::Sha256,
+            arkret_canonical::DigestSuite::Blake3 => DigestSuiteCode::Blake3,
         };
-        let Some((suite, _)) = digest.split_once(':') else {
-            return false;
-        };
-        arkret_canonical::canonical::digest_with_suite(suite, bytes)
-            .is_ok_and(|actual| actual == digest)
+        Self::from_suite_and_digest(code, digest)
     }
 
-    /// Create a content-addressed `ak:blob:sha256:...` reference from raw bytes.
+    /// Encode an explicit registered digest suite code and 32-octet digest as a
+    /// canonical 33-octet `ak:blob:<44-char>` reference.
+    pub fn from_suite_and_digest(suite: DigestSuiteCode, digest: [u8; 32]) -> Self {
+        let mut token = [0_u8; 33];
+        token[0] = suite.as_u8();
+        token[1..].copy_from_slice(&digest);
+        Self(encode_digest_token(Self::KIND_PREFIX, token))
+    }
+
+    /// Encode a raw 32-octet SHA-256 digest as `ak:blob:<44-char>`.
+    pub fn from_sha256(digest: [u8; 32]) -> Self {
+        Self::from_suite_and_digest(DigestSuiteCode::Sha256, digest)
+    }
+
+    /// Encode a raw 32-octet BLAKE3 digest as `ak:blob:<44-char>`.
+    pub fn from_blake3(digest: [u8; 32]) -> Self {
+        Self::from_suite_and_digest(DigestSuiteCode::Blake3, digest)
+    }
+
+    /// Hash raw bytes under `suite` and encode the resulting `BlobRef`.
+    pub fn from_bytes_with_suite(suite: DigestSuiteCode, bytes: &[u8]) -> Self {
+        let digest = arkret_canonical::canonical::digest_bytes(suite.digest_suite(), bytes);
+        Self::from_suite_and_digest(suite, digest)
+    }
+
+    /// Create a content-addressed SHA-256 `ak:blob:<44-char>` reference from raw bytes.
     pub fn from_bytes(bytes: &[u8]) -> Self {
-        Self(format!("ak:blob:{}", sha256_digest(bytes)))
+        Self::from_bytes_with_suite(DigestSuiteCode::Sha256, bytes)
+    }
+
+    /// Create a content-addressed BLAKE3 `ak:blob:<44-char>` reference from raw bytes.
+    pub fn from_blake3_bytes(bytes: &[u8]) -> Self {
+        Self::from_bytes_with_suite(DigestSuiteCode::Blake3, bytes)
+    }
+
+    /// Convert a validated `<suite>:<64-hex>` [`Hash`] into its 33-octet `BlobRef`.
+    pub fn from_content_digest(value: &Hash) -> Result<Self> {
+        let (suite_name, hex) = value
+            .as_str()
+            .split_once(':')
+            .ok_or_else(|| IdentifierError::InvalidId(value.as_str().to_owned()))?;
+        let suite = match suite_name {
+            "sha256" => DigestSuiteCode::Sha256,
+            "blake3" => DigestSuiteCode::Blake3,
+            _ => return Err(IdentifierError::InvalidId(value.as_str().to_owned())),
+        };
+        let mut digest = [0_u8; 32];
+        for (index, octet) in digest.iter_mut().enumerate() {
+            *octet = u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16)
+                .map_err(|_| IdentifierError::InvalidId(value.as_str().to_owned()))?;
+        }
+        Ok(Self::from_suite_and_digest(suite, digest))
+    }
+
+    /// Return the decoded 33-octet `suite_code || digest` payload.
+    pub fn token_bytes(&self) -> [u8; 33] {
+        decode_digest_token(&self.0, Self::KIND_PREFIX)
+            .expect("validated BlobRef carries a canonical 33-octet digest token")
+    }
+
+    /// Extract the validated digest suite code and 32-octet digest.
+    pub fn suite_and_digest(&self) -> (DigestSuiteCode, [u8; 32]) {
+        let token = self.token_bytes();
+        let suite = DigestSuiteCode::try_from(token[0])
+            .expect("validated BlobRef carries an active digest suite code");
+        let mut digest = [0_u8; 32];
+        digest.copy_from_slice(&token[1..]);
+        (suite, digest)
+    }
+
+    pub fn digest_suite_code(&self) -> DigestSuiteCode {
+        self.suite_and_digest().0
+    }
+
+    pub fn digest_bytes(&self) -> [u8; 32] {
+        self.suite_and_digest().1
+    }
+
+    /// Render the carried digest in `<suite>:<64-lowercase-hex>` wire form.
+    pub fn content_digest(&self) -> Hash {
+        let (suite, digest) = self.suite_and_digest();
+        let mut hex = String::with_capacity(64);
+        for byte in digest {
+            use std::fmt::Write as _;
+            write!(&mut hex, "{byte:02x}").expect("writing to String cannot fail");
+        }
+        Hash(format!("{}:{hex}", suite.as_str()))
+    }
+
+    /// Verify stored bytes using the digest suite carried by this reference.
+    pub fn matches_bytes(&self, bytes: &[u8]) -> bool {
+        let (suite, expected) = self.suite_and_digest();
+        arkret_canonical::canonical::digest_bytes(suite.digest_suite(), bytes) == expected
     }
 }
 
-pub(super) fn sha256_digest(bytes: &[u8]) -> String {
-    arkret_canonical::canonical::sha256_digest(bytes)
+impl OrganizationRegistrationChallengeId {
+    pub const KIND_PREFIX: &'static str = "ak:organization_registration_challenge:";
+
+    pub fn from_bytes(challenge: [u8; 32]) -> Self {
+        Self(format!(
+            "{}{}",
+            Self::KIND_PREFIX,
+            URL_SAFE_NO_PAD.encode(challenge)
+        ))
+    }
+
+    pub fn challenge_bytes(&self) -> [u8; 32] {
+        let encoded = self
+            .0
+            .strip_prefix(Self::KIND_PREFIX)
+            .expect("validated challenge id carries its prefix");
+        let decoded = URL_SAFE_NO_PAD
+            .decode(encoded)
+            .expect("validated challenge id carries base64url bytes");
+        decoded
+            .try_into()
+            .expect("validated challenge id decodes to 32 bytes")
+    }
+}
+
+impl OrganizationRegistrationReceiptId {
+    pub const KIND_PREFIX: &'static str = "ak:organization_registration_receipt:";
+
+    pub fn from_digest(digest: [u8; 32]) -> Self {
+        let mut token = [0_u8; 33];
+        token[0] = DigestSuiteCode::Sha256.as_u8();
+        token[1..].copy_from_slice(&digest);
+        Self(encode_digest_token(Self::KIND_PREFIX, token))
+    }
+
+    pub fn from_sha256_bytes(bytes: &[u8]) -> Self {
+        Self::from_digest(arkret_canonical::canonical::sha256_bytes(bytes))
+    }
+
+    pub fn digest_bytes(&self) -> [u8; 32] {
+        let token = decode_digest_token(&self.0, Self::KIND_PREFIX)
+            .expect("validated receipt id carries a canonical digest token");
+        let mut digest = [0_u8; 32];
+        digest.copy_from_slice(&token[1..]);
+        digest
+    }
+}
+
+impl ServiceRegistrationReceiptId {
+    pub const KIND_PREFIX: &'static str = "ak:service_registration_receipt:";
+
+    pub fn from_digest(digest: [u8; 32]) -> Self {
+        let mut token = [0_u8; 33];
+        token[0] = DigestSuiteCode::Sha256.as_u8();
+        token[1..].copy_from_slice(&digest);
+        Self(encode_digest_token(Self::KIND_PREFIX, token))
+    }
+
+    pub fn from_sha256_bytes(bytes: &[u8]) -> Self {
+        Self::from_digest(arkret_canonical::canonical::sha256_bytes(bytes))
+    }
+
+    pub fn digest_bytes(&self) -> [u8; 32] {
+        let token = decode_digest_token(&self.0, Self::KIND_PREFIX)
+            .expect("validated receipt id carries a canonical digest token");
+        let mut digest = [0_u8; 32];
+        digest.copy_from_slice(&token[1..]);
+        digest
+    }
 }
 
 impl Did {

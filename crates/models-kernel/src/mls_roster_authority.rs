@@ -745,7 +745,7 @@ mod removal_target_tests {
             serde_json::from_value(selector.clone()).unwrap();
         let mut response = selector.clone();
         response.as_object_mut().unwrap().extend(json!({
-            "public_tree_ref":format!("ak:blob:{}",arkret_canonical::canonical::digest(arkret_canonical::DigestSuite::Sha256,b"tree")),
+            "public_tree_ref":arkret_wire::BlobRef::from_bytes(b"tree"),
             "epoch":"4","current_key_access_revision":"8","covered_key_access_revision":"6",
             "removal_leaf_indices":[1,8],"governance_station_id":"ak:did_core:webvh:z6mkfixturestation",
             "governance_generation":"2"

@@ -155,7 +155,7 @@ impl HumanPcrOriginalsFixture {
             capability_certificates: Vec::new(),
         };
         let endpoint_auth_bundle = arkret_wire::EndpointAuthBundleEntry {
-            endpoint_bundle_id: bundle.content_id()?,
+            endpoint_bundle_ref: bundle.content_ref()?,
             bundle,
         };
         let descriptor = FoundingDeviceDescriptor {

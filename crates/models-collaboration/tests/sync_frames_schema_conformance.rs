@@ -523,7 +523,7 @@ fn state_at_window_start_matches_its_schema_shape_and_order() {
             "actor_profiles": [{
                 "actor_id": actor("ak:did_core:web:alice.example"),
                 "display_name": "Alice",
-                "avatar_blob_ref": "ak:blob:sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+                "avatar_blob_ref": arkret_wire::BlobRef::from_sha256([0x2c; 32]),
             }],
             "realm_metadata": {
                 "title": "Design",
@@ -725,12 +725,7 @@ fn account_frame_field_order_matches_the_schema() {
     // the schema order is asserted against the populated members only.
     let expected = members_at(&schema_text(ACCOUNT_FRAME), &["properties"])
         .into_iter()
-        .filter(|key| {
-            !matches!(
-                key.as_str(),
-                "reconnect_after_ms" | "sidecar_windows"
-            )
-        })
+        .filter(|key| !matches!(key.as_str(), "reconnect_after_ms" | "sidecar_windows"))
         .collect::<Vec<_>>();
     assert_eq!(declaration_order(&frame), expected);
 }
@@ -1222,8 +1217,8 @@ fn account_filter_rejects_retired_and_out_of_bound_members_on_both_sides() {
 fn websocket_client_open_frame_validates_against_the_schema() {
     let value = json!({
         "kind": "open",
-        "channel_id": "events-1",
-        "operation_id": "ak.self.committed_event.stream.subscribe.v1",
+        "channel_key": "events-1",
+        "operation": "ak.self.committed_event.stream.subscribe.v1",
         "parameters": {"stream_refs": [{"kind":"realm","realm_id":REALM_A}]},
     });
     validate_fragment(WEBSOCKET_FRAME, "#/$defs/open_events", &value);
@@ -1236,8 +1231,8 @@ fn websocket_client_open_frame_validates_against_the_schema() {
 fn websocket_signal_channel_takes_no_parameters() {
     let value = json!({
         "kind": "open",
-        "channel_id": "signal-1",
-        "operation_id": "ak.self.signal.stream.subscribe.v1",
+        "channel_key": "signal-1",
+        "operation": "ak.self.signal.stream.subscribe.v1",
         "parameters": {},
     });
     validate_fragment(WEBSOCKET_FRAME, "#/$defs/open_signal", &value);

@@ -131,4 +131,3 @@ pub use verifier::{
     verify_event_proof_with_binding, verify_native_with_binding, verify_native_with_document,
     verify_native_with_document_relationship,
 };
-

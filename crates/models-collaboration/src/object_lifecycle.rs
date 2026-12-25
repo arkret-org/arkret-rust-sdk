@@ -3,7 +3,7 @@
 //! The `arkret` umbrella re-exports these owner-defined shapes at its root.
 
 use arkret_canonical::Timestamp;
-use arkret_wire::{SemanticRef, SpaceId};
+use arkret_wire::{SemanticRef, SpaceId, StreamCommitId};
 use serde::{Deserialize, Serialize};
 
 // ── Space lifecycle payloads ────────────────────────────────────────────
@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 #[serde(deny_unknown_fields)]
 pub struct SpaceStateTransitionPayload {
     pub space_id: SpaceId,
+    pub expected_commit_id: StreamCommitId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<String>,
@@ -26,6 +27,7 @@ pub struct SpaceStateTransitionPayload {
 #[serde(deny_unknown_fields)]
 pub struct SpaceObjectTombstonePayload {
     pub space_id: SpaceId,
+    pub expected_commit_id: StreamCommitId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<String>,

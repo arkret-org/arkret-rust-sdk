@@ -168,7 +168,8 @@ pub(super) fn verify_round_closure(
         observed_at,
         resolver,
     )?;
-    if closure.operation.lineage.contact_round_id.as_ref() != Some(&closure.contact_round_id)
+    if closure.operation.lineage.contact_round_digest.as_ref()
+        != Some(&closure.contact_round_digest)
         || op.trust_domain_id() != domain
         || !((op.holder() == holder && op.peer() == peer)
             || (op.holder() == peer && op.peer() == holder))
@@ -178,7 +179,7 @@ pub(super) fn verify_round_closure(
         ));
     }
     Ok(VerifiedContactTerminalFence {
-        round: closure.contact_round_id.clone(),
+        round: closure.contact_round_digest.clone(),
         holder: op.holder().clone(),
         peer: op.peer().clone(),
         event_id: op.event().event_id.clone(),
@@ -232,7 +233,7 @@ pub(super) fn verify_current_material_inner(
         proof,
         expected_holder,
         expected_peer,
-        proof.contact_round_id.as_ref(),
+        proof.contact_round_digest.as_ref(),
         observed_at,
         resolver,
     )?;
@@ -286,7 +287,7 @@ pub(super) fn verify_current_material_inner(
             })?;
         let closed_by = closure
             .as_ref()
-            .filter(|c| Some(&c.round) == proof.contact_round_id.as_ref())
+            .filter(|c| Some(&c.round) == proof.contact_round_digest.as_ref())
             .map(|c| c.event_id.clone());
         intervals.push(VerifiedContactScopeInterval {
             scope: instance.contact_scope,
@@ -309,7 +310,7 @@ pub(super) fn verify_current_material_inner(
         }
     }
     let direction = proof
-        .contact_round_id
+        .contact_round_digest
         .as_ref()
         .map(|round| VerifiedContactDirection {
             issuer: expected_holder.clone(),
@@ -482,7 +483,7 @@ pub fn verify_contact_current_refresh_response(
     let PeerContactSubmitRequestBody::CurrentRefresh {
         requester,
         trust_domain_id,
-        initial_contact_round_id,
+        initial_contact_round_digest,
         known_revision,
         grant_event_ids,
         contact_address,
@@ -537,9 +538,9 @@ pub fn verify_contact_current_refresh_response(
         || !arkret_wire::ProtocolTimeToleranceScenario::ContactOperation
             .accepts_at(control_receipt.received_at, observed_at)
         || proof.revision < *known_revision
-        || initial_contact_round_id
+        || initial_contact_round_digest
             .as_ref()
-            .is_some_and(|root| Some(root) != proof.initial_contact_round_id.as_ref())
+            .is_some_and(|root| Some(root) != proof.initial_contact_round_digest.as_ref())
         || material
             .historical_intervals
             .iter()

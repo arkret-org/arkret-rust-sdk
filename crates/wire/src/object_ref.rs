@@ -9,8 +9,8 @@ static OBJECT_REF: LazyLock<Regex> = LazyLock::new(|| {
         concat!(
             r"^((?:ak:realm:[A-Za-z0-9_-]{44}|",
             r"ak:(space|actor_profile|strand|message|relation|event|grant|invite|realm_invite_link|call):[A-Za-z0-9_-]{44}|",
-            r"ak:(policy|blob):[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})|",
-            r"ak:blob:(sha256|blake3):[0-9a-f]{64}|did:[a-z0-9]+:[A-Za-z0-9._:%-]+|(sha256|blake3):[0-9a-f]{64})$"
+            r"ak:policy:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})|",
+            r"ak:blob:[A-Za-z0-9_-]{44}|did:[a-z0-9]+:[A-Za-z0-9._:%-]+|(sha256|blake3):[0-9a-f]{64})$"
         ),
     )
     .expect("object_ref regex compiles")
@@ -18,7 +18,13 @@ static OBJECT_REF: LazyLock<Regex> = LazyLock::new(|| {
 
 #[must_use]
 pub fn is_object_ref(value: &str) -> bool {
-    value.len() <= 512 && OBJECT_REF.is_match(value)
+    if value.len() > 512 || !OBJECT_REF.is_match(value) {
+        return false;
+    }
+    if value.starts_with("ak:blob:") {
+        return crate::BlobRef::new(value).is_ok();
+    }
+    true
 }
 
 /// Built-in attribution paths. Extension paths require committed definitions.

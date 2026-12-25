@@ -40,7 +40,7 @@ pub use arkret_wire::{
 ///
 /// This value deliberately cannot carry a service DID: the grammar is the
 /// exact non-enumerating token shape published by
-/// `EventDeliveryTargetStatus.target_id`.
+/// `EventDeliveryTargetStatus.delivery_target_key`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(transparent)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -60,7 +60,8 @@ impl EventDeliveryTargetId {
                 .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'));
         if !valid {
             return Err(WireError::Protocol(
-                "event delivery target_id must match ^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$".to_owned(),
+                "event delivery delivery_target_key must match ^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$"
+                    .to_owned(),
             ));
         }
         Ok(Self(value))
@@ -105,7 +106,7 @@ pub enum EventDeliveryTargetState {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct EventDeliveryTargetStatus {
-    pub target_id: EventDeliveryTargetId,
+    pub delivery_target_key: EventDeliveryTargetId,
     pub status: EventDeliveryTargetState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -124,10 +125,11 @@ fn validate_event_delivery_targets(
     }
     if targets
         .windows(2)
-        .any(|rows| rows[0].target_id >= rows[1].target_id)
+        .any(|rows| rows[0].delivery_target_key >= rows[1].delivery_target_key)
     {
         return Err(WireError::Protocol(
-            "event delivery targets must be strictly sorted by unique target_id".to_owned(),
+            "event delivery targets must be strictly sorted by unique delivery_target_key"
+                .to_owned(),
         ));
     }
     Ok(())
@@ -184,12 +186,12 @@ mod event_delivery_status_tests {
 
             "targets": [
                 {
-                    "target_id": "A_frozen_target_0001",
+                    "delivery_target_key": "A_frozen_target_0001",
                     "status": "delivered",
                     "service_id": "ak:did_core:web:station.example"
                 },
                 {
-                    "target_id": "B_frozen_target_0002",
+                    "delivery_target_key": "B_frozen_target_0002",
                     "status": "pending_delivery"
                 }
             ]
@@ -211,7 +213,7 @@ mod event_delivery_status_tests {
     #[test]
     fn delivery_status_rejects_invalid_opaque_ids_and_noncanonical_sets() {
         let mut invalid_id = outcome_value();
-        invalid_id["targets"][0]["target_id"] = json!("ak:did_core:web:station.example");
+        invalid_id["targets"][0]["delivery_target_key"] = json!("ak:did_core:web:station.example");
         assert!(serde_json::from_value::<EventDeliveryStatusResponseBody>(invalid_id).is_err());
 
         let mut unsorted = outcome_value();
@@ -219,11 +221,11 @@ mod event_delivery_status_tests {
         assert!(serde_json::from_value::<EventDeliveryStatusResponseBody>(unsorted).is_err());
 
         let mut duplicate = outcome_value();
-        duplicate["targets"][1]["target_id"] = json!("A_frozen_target_0001");
+        duplicate["targets"][1]["delivery_target_key"] = json!("A_frozen_target_0001");
         assert!(serde_json::from_value::<EventDeliveryStatusResponseBody>(duplicate).is_err());
 
         let target = json!({
-            "target_id": "A_frozen_target_0001",
+            "delivery_target_key": "A_frozen_target_0001",
             "status": "delivered",
             "unregistered_member": true
         });
@@ -235,7 +237,7 @@ mod event_delivery_status_tests {
         let targets = (0..=MAX_EVENT_DELIVERY_TARGETS)
             .map(|index| {
                 json!({
-                    "target_id": format!("T{index:015}"),
+                    "delivery_target_key": format!("T{index:015}"),
                     "status": "pending_route"
                 })
             })

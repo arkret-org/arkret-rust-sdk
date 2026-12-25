@@ -27,7 +27,7 @@ fn cursor_negative_fixture_cases_all_reject() {
     let [vector] = vectors.as_slice() else {
         unreachable!()
     };
-    assert_eq!(vector["vector_id"].as_str(), Some(VECTOR_ID));
+    assert_eq!(vector["vector"].as_str(), Some(VECTOR_ID));
 
     let cases = vector["cases"].as_array().expect("vector cases");
     assert_eq!(cases.len(), 15, "case inventory pinned to the spec fixture");
@@ -68,7 +68,7 @@ fn cursor_negative_fixture_case_inventory_is_pinned() {
     let [vector] = fixture["vectors"].as_array().unwrap().as_slice() else {
         panic!("expected one cursor vector");
     };
-    assert_eq!(vector["vector_id"], VECTOR_ID);
+    assert_eq!(vector["vector"], VECTOR_ID);
     let mut names: Vec<String> = vector["cases"]
         .as_array()
         .expect("vector cases")

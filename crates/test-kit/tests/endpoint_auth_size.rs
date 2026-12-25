@@ -77,7 +77,7 @@ fn delegate(
         .unwrap();
     bundle.capability_certificates.push(certificate);
     EndpointAuthBundleEntry {
-        endpoint_bundle_id: bundle.content_id().unwrap(),
+        endpoint_bundle_ref: bundle.content_ref().unwrap(),
         bundle,
     }
 }
@@ -113,7 +113,7 @@ fn verified(
     let verification_method =
         DidUrl::new(format!("{}#{device_id}", fixture.resolution.did)).unwrap();
     SignerKeyResolution::CurrentDeviceResolved {
-        endpoint_bundle_id: entry.endpoint_bundle_id.clone(),
+        endpoint_bundle_ref: entry.endpoint_bundle_ref.clone(),
         selector: SignerKeyQuerySelector::CurrentAdmission {
             sender: CurrentSignerKeyQuerySender::AccountDevice {
                 actor: ActorId::account(fixture.account.clone()),
@@ -161,7 +161,7 @@ fn messages(
         recipient_account_id: response.recipient_account_id.clone(),
         recipient_actor_id: None,
         queries: vec![],
-        known_endpoint_bundle_ids: vec![],
+        known_endpoint_bundle_refs: vec![],
     };
     (request, response)
 }
@@ -188,17 +188,17 @@ fn verified_webvh_path_sizes_and_cache_savings() {
             bytes(entry),
             bytes(&response.endpoint_auth_bundles),
             bytes(&response),
-            entry.endpoint_bundle_id
+            entry.endpoint_bundle_ref
         );
         response.endpoint_auth_bundles.clear();
         assert!(response.validate_for_request(&request).is_err());
         request
-            .known_endpoint_bundle_ids
-            .push(entry.endpoint_bundle_id.clone());
+            .known_endpoint_bundle_refs
+            .push(entry.endpoint_bundle_ref.clone());
         response.validate_for_request(&request).unwrap();
         println!("cached_response={}", bytes(&response));
-        assert_eq!(bytes(&response), 424);
-        request.known_endpoint_bundle_ids.clear();
+        assert_eq!(bytes(&response), 398);
+        request.known_endpoint_bundle_refs.clear();
     }
 }
 
@@ -237,7 +237,7 @@ fn two_hop_batch(rotations: u8) -> (SignerKeysQueryRequestBody, SignerKeyQueryRe
                 vec![],
             )
             .unwrap();
-        entry.endpoint_bundle_id = entry.bundle.content_id().unwrap();
+        entry.endpoint_bundle_ref = entry.bundle.content_ref().unwrap();
     }
     let first = delegate(&fixture.endpoint_auth_bundle, 95, 96, at);
     let (mut request, mut response) = messages(&fixture);
@@ -258,7 +258,7 @@ fn measure(
 ) -> usize {
     response
         .endpoint_auth_bundles
-        .sort_by(|a, b| a.endpoint_bundle_id.cmp(&b.endpoint_bundle_id));
+        .sort_by(|a, b| a.endpoint_bundle_ref.cmp(&b.endpoint_bundle_ref));
     let size = bytes(response);
     println!(
         "selectors={} request={} dictionary={} response={} limit={}",
@@ -275,7 +275,7 @@ fn measure(
 #[test]
 fn full_batch_at_inception_is_within_budget() {
     let (request, mut response) = two_hop_batch(0);
-    assert_eq!(measure(&request, &mut response), 352_459);
+    assert_eq!(measure(&request, &mut response), 349_131);
     response.validate_for_request(&request).unwrap();
 }
 
@@ -291,7 +291,7 @@ fn rotated_history_response_limit_is_enforced_without_truncation() {
         64 * 1024
     );
     let (request, mut response) = two_hop_batch(3);
-    assert_eq!(measure(&request, &mut response), 554_379);
+    assert_eq!(measure(&request, &mut response), 551_051);
     response.validate_for_request(&request).unwrap();
 
     let (mut request, mut response) = two_hop_batch(11);
@@ -309,7 +309,7 @@ fn rotated_history_response_limit_is_enforced_without_truncation() {
         request.queries.pop().unwrap();
         response
             .endpoint_auth_bundles
-            .retain(|entry| Some(&entry.endpoint_bundle_id) != row.endpoint_bundle_id());
+            .retain(|entry| Some(&entry.endpoint_bundle_ref) != row.endpoint_bundle_ref());
     }
     assert!(rejected > 0);
     response.validate_for_request(&request).unwrap();
@@ -336,7 +336,7 @@ fn frozen_signer_slots_reject_swapped_device_originals_and_preserve_unavailable(
     }
     response
         .endpoint_auth_bundles
-        .sort_by(|a, b| a.endpoint_bundle_id.cmp(&b.endpoint_bundle_id));
+        .sort_by(|a, b| a.endpoint_bundle_ref.cmp(&b.endpoint_bundle_ref));
     let wire: SignerKeyQueryResponseWire =
         serde_json::from_value(serde_json::to_value(&response).unwrap()).unwrap();
     assert_eq!(wire.clone().bind(&request).unwrap(), response);

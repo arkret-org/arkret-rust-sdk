@@ -8,7 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushRule {
-    pub rule_id: String,
+    pub rule_key: String,
     pub kind: PushRuleKind,
     pub enabled: bool,
     #[serde(deserialize_with = "deserialize_push_rule_locus")]
@@ -234,9 +234,9 @@ fn validate_rules(rules: &[PushRule]) -> Result<(), &'static str> {
     for rule in rules {
         if rule.conditions.len() > 16
             || rule.evaluation_locus != "client"
-            || rule.rule_id.is_empty()
-            || rule.rule_id.starts_with("ak:")
-            || !ids.insert(rule.rule_id.as_str())
+            || rule.rule_key.is_empty()
+            || rule.rule_key.starts_with("ak:")
+            || !ids.insert(rule.rule_key.as_str())
             || !valid_set(&rule.actions, 5)
             || (rule.actions.contains(&PushRuleAction::DontNotify) && rule.actions.len() != 1)
         {
@@ -322,7 +322,7 @@ mod tests {
     #[test]
     fn ordered_private_rules_round_trip_and_use_disclosed_count_intervals() {
         let body = serde_json::json!({"rules":[{
-            "rule_id":"participating", "enabled":true, "kind":"content", "evaluation_locus":"client",
+            "rule_key":"participating", "enabled":true, "kind":"content", "evaluation_locus":"client",
             "conditions":[{"kind":"watch_state","pattern":["participating","all"]},
                           {"kind":"member_count","pattern":{"op":"lte","value":10}}],
             "actions":["notify","highlight"]
@@ -343,7 +343,7 @@ mod tests {
     #[test]
     fn push_rules_reject_server_evaluation_locus() {
         let error = serde_json::from_value::<PushRule>(serde_json::json!({
-            "rule_id": "server-message",
+            "rule_key": "server-message",
             "kind": "underride",
             "enabled": true,
             "evaluation_locus": "server",
@@ -355,7 +355,7 @@ mod tests {
         assert!(error.contains("unsupported_feature"));
 
         let client: PushRule = serde_json::from_value(serde_json::json!({
-            "rule_id": "client-message",
+            "rule_key": "client-message",
             "kind": "underride",
             "enabled": true,
             "evaluation_locus": "client",
@@ -367,7 +367,7 @@ mod tests {
 
         for (field, value) in [("kind", "future"), ("actions", "future")] {
             let mut document = serde_json::json!({
-                "rule_id": "closed-enum",
+                "rule_key": "closed-enum",
                 "kind": "underride",
                 "enabled": true,
                 "evaluation_locus": "client",
@@ -383,7 +383,7 @@ mod tests {
         }
 
         let missing_locus = serde_json::json!({
-            "rule_id": "missing-locus",
+            "rule_key": "missing-locus",
             "kind": "underride",
             "enabled": true,
             "conditions": [],

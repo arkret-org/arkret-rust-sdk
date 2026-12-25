@@ -162,7 +162,8 @@ fn atomic_receipt_requires_all_arrays_and_rejects_partial_progress() {
     for field in [
         "capability_revoke_commit_refs",
         "membership_state_commit_refs",
-        "local_effect_refs",
+        "applied_fence_refs",
+        "revoked_widget_token_ids",
         "effective_stream_head",
     ] {
         let mut missing = value.clone();
@@ -170,7 +171,13 @@ fn atomic_receipt_requires_all_arrays_and_rejects_partial_progress() {
         assert!(!receipt_schema_accepts(&missing));
         assert!(serde_json::from_value::<AppletRevokeResponseBody>(missing).is_err());
     }
-    for field in ["status", "steps", "revoked_refs", "rejections"] {
+    for field in [
+        "status",
+        "steps",
+        "revoked_refs",
+        "rejections",
+        "local_effect_refs",
+    ] {
         let mut expanded = value.clone();
         expanded[field] = json!([]);
         assert!(!receipt_schema_accepts(&expanded));
@@ -180,12 +187,19 @@ fn atomic_receipt_requires_all_arrays_and_rejects_partial_progress() {
 
 #[test]
 fn fences_distinguish_first_use_empty_replay_and_reinstallation() {
+    use arkret_models_applet::{AppletFenceRef, AppletFenceScope};
     let mut plan: AppletRevokePlan =
         serde_json::from_value(fixture()["preview_plan_digest_kat"]["revoke_plan"].clone())
             .unwrap();
     let receipt: AppletRevokeResponseBody =
         serde_json::from_value(fixture()["receipt"].clone()).unwrap();
-    assert_eq!(plan.local_effects().unwrap(), receipt.local_effect_refs);
+    assert_eq!(
+        plan.local_effects().unwrap(),
+        (
+            receipt.applied_fence_refs.clone(),
+            receipt.revoked_widget_token_ids.clone()
+        )
+    );
     let mut swapped = plan.clone();
     swapped.planned_fence_refs.reverse();
     assert!(swapped.local_effects().is_err());
@@ -195,17 +209,20 @@ fn fences_distinguish_first_use_empty_replay_and_reinstallation() {
         AppletRevokePlan::fences(&plan.registration_event_id, plan.revoke_mode, false, false);
     let first = arkret_canonical::canonical_sha256(&plan).unwrap();
     assert_eq!(
-        plan.local_effects().unwrap()[0].as_str(),
-        format!("ak:applet_fence:{}:widget", plan.registration_event_id)
+        plan.local_effects().unwrap().0,
+        vec![AppletFenceRef::new(
+            plan.registration_event_id.clone(),
+            AppletFenceScope::Widget,
+        )]
     );
     plan.planned_fence_refs =
         AppletRevokePlan::fences(&plan.registration_event_id, plan.revoke_mode, false, true);
-    assert!(plan.local_effects().unwrap().is_empty());
+    assert!(plan.local_effects().unwrap().0.is_empty());
     let repeated = arkret_canonical::canonical_sha256(&plan).unwrap();
     assert_ne!(first, repeated);
     plan.registration_event_id = receipt.capability_revoke_commit_refs[0].event_id.clone();
     assert_ne!(repeated, arkret_canonical::canonical_sha256(&plan).unwrap());
-    plan.planned_fence_refs = receipt.local_effect_refs;
+    plan.planned_fence_refs = receipt.applied_fence_refs;
     assert!(plan.local_effects().is_err());
 }
 
@@ -218,17 +235,24 @@ fn full_widget_inventory_and_both_fences_fit_one_receipt() {
         .map(|i| format!("ak:widget_token:01904100-0000-7000-8000-{i:012}"))
         .collect();
     assert!(schema_accepts(&json!(plan)));
-    for invalid in [plan.planned_fence_refs[0].as_str(), "ak:widget_token:001"] {
+    for invalid in ["not-a-widget-token", "ak:widget_token:001"] {
         let mut bad = plan.clone();
         bad.widget_token_refs[0] = invalid.to_owned();
         assert!(bad.local_effects().is_err());
         assert!(!schema_accepts(&json!(bad)));
     }
-    let effects = plan.local_effects().unwrap();
-    assert_eq!(effects.len(), 258);
-    assert!(effects.windows(2).all(|pair| pair[0] < pair[1]));
+    let (fences, tokens) = plan.local_effects().unwrap();
+    assert_eq!(fences.len(), 2);
+    assert_eq!(tokens.len(), 256);
+    assert!(fences.windows(2).all(|pair| pair[0] < pair[1]));
+    assert!(
+        tokens
+            .windows(2)
+            .all(|pair| pair[0].as_str().as_bytes() < pair[1].as_str().as_bytes())
+    );
     let mut receipt = fixture()["receipt"].clone();
-    receipt["local_effect_refs"] = json!(effects);
+    receipt["applied_fence_refs"] = json!(fences);
+    receipt["revoked_widget_token_ids"] = json!(tokens);
     assert!(receipt_schema_accepts(&receipt));
     plan.widget_token_refs
         .push("ak:widget_token:01904100-0000-7000-8000-000000000256".into());

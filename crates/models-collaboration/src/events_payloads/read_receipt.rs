@@ -5,8 +5,6 @@ use arkret_canonical::serde_helpers::deserialize_non_null_optional;
 use crate::internal_prelude::*;
 use crate::objects::read_receipts::{ReadReceiptDisclosure, ReadReceiptVisibility};
 
-
-
 impl ReadReceiptPolicyPayload {
     /// Resolve defaults for this scope only after its current/absence proof succeeds.
     pub fn resolved(&self) -> crate::objects::read_receipts::ReadReceiptPolicy {

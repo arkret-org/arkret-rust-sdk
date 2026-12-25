@@ -10,6 +10,7 @@ impl RealmDetailBaseline {
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EventContainer {
     pub events: Vec<Event>,
 }

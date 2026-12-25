@@ -24,6 +24,7 @@ pub enum CapabilitySubject {
 
 /// Claim-based subject predicate from `capability-grant.schema.json#/properties/subject/oneOf/1`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ConditionSubjectSelector {
     pub kind: ConditionSubjectSelectorKind,
     pub required_claims: Vec<GrantConstraintClaimRequirement>,
@@ -415,9 +416,9 @@ pub struct GhostChannelBinding {
     #[serde(with = "arkret_wire::applet_protocol")]
     pub protocol: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub instance_id: String,
+    pub external_instance_id: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub location_id: String,
+    pub external_location_id: String,
     pub strand_id: arkret_wire::StrandId,
 }
 
@@ -425,10 +426,10 @@ impl GhostChannelBinding {
     pub fn validate(&self) -> Result<()> {
         GhostExternalNamespace {
             protocol: self.protocol.clone(),
-            instance_id: self.instance_id.clone(),
+            external_instance_id: self.external_instance_id.clone(),
         }
         .validate()?;
-        arkret_wire::validate_bounded_non_typed_identifier(&self.location_id, 256)
+        arkret_wire::validate_bounded_non_typed_identifier(&self.external_location_id, 256)
             .map_err(|reason| WireError::Protocol(reason.into()))
     }
 }
@@ -454,7 +455,7 @@ fn validate_binding_set<T: PartialEq>(
 pub struct GrantConstraint {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
-    pub constraint_id: Option<String>,
+    pub constraint_key: Option<String>,
     pub constraint_kind: GrantConstraintKind,
     pub effect: GrantConstraintEffect,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -524,7 +525,7 @@ pub struct GrantConstraint {
     pub denied_space_ids: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifiers")]
-    pub allowed_session_ids: Vec<String>,
+    pub allowed_session_chain_handles: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub allowed_relation_kinds: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -714,7 +715,7 @@ mod lookup_tests {
         );
         binding.ghost_lookup_namespaces = Some(vec![GhostExternalNamespace {
             protocol: "slack".into(),
-            instance_id: "T123".into(),
+            external_instance_id: "T123".into(),
         }]);
         let subject = CapabilitySubject::Actor(service);
         let resolve = arkret_wire::CapabilityActionId::REALM_GHOST_RESOLVE.to_owned();

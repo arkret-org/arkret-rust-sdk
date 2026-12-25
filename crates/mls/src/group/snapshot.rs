@@ -169,12 +169,12 @@ impl ArkretMlsGroup {
                 .own_leaf_node()
                 .ok_or_else(|| Error::Protocol("active MLS snapshot lacks local leaf".into()))?;
             if own.signature_key().as_slice() != restored.identity.signer.public()
-                || crate::identity::endpoint_bundle_id(own)?.as_ref()
+                || crate::identity::endpoint_bundle_ref(own)?.as_ref()
                     != restored
                         .identity
                         .endpoint_auth_bundle
                         .as_ref()
-                        .map(|entry| &entry.endpoint_bundle_id)
+                        .map(|entry| &entry.endpoint_bundle_ref)
             {
                 return Err(Error::Protocol(
                     "MLS snapshot endpoint differs from local leaf".into(),

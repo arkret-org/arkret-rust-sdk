@@ -144,7 +144,7 @@ pub mod wire_strings;
 pub use accepted_device_possession::*;
 pub use accountability_scope::{AccountabilityScopeKind, AccountabilityScopeSet};
 pub use agent_runtime_key_claim::*;
-pub use applet_revoke_mode::AppletRevokeMode;
+pub use applet_revoke_mode::{AppletFenceRef, AppletFenceScope, AppletRevokeMode};
 pub use arkret_identifiers::*;
 pub use authored_event::AuthoredEvent;
 pub use authority_commit::*;

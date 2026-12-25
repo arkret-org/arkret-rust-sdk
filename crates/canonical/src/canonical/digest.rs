@@ -88,6 +88,16 @@ impl ContentHasher {
             Self::Blake3(hasher) => format!("blake3:{}", blake3::Hasher::finalize(hasher.as_ref())),
         }
     }
+
+    pub fn finish_bytes(self) -> (DigestSuite, [u8; 32]) {
+        match self {
+            Self::Sha256(hasher) => (DigestSuite::Sha256, hasher.finalize().into()),
+            Self::Blake3(hasher) => (
+                DigestSuite::Blake3,
+                *blake3::Hasher::finalize(hasher.as_ref()).as_bytes(),
+            ),
+        }
+    }
 }
 
 /// Compute the raw 32-byte digest under an explicit active suite.

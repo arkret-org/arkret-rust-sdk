@@ -2,7 +2,7 @@
 fn shared_controls_use_the_opened_channel_schema() {
     let ingress = WebSocketFrameIngress::new(262_144, None);
     for kind in ["checkpoint", "catchup_complete"] {
-        let bytes=serde_json::to_vec(&serde_json::json!({"kind":"control","channel_id":"events","payload":{"kind":kind,"cursor":"ak:cursor:b3BhcXVlLXJlc3VtZQ"}})).unwrap();
+        let bytes=serde_json::to_vec(&serde_json::json!({"kind":"control","channel_key":"events","payload":{"kind":kind,"cursor":"ak:cursor:b3BhcXVlLXJlc3VtZQ"}})).unwrap();
         let frame = ingress
             .decode_server_frame_for_channels(&bytes, |_| {
                 Some(WebSocketOperationId::CommittedEventStreamSubscribe)
@@ -26,7 +26,7 @@ fn shared_controls_use_the_opened_channel_schema() {
     for &operation in WebSocketOperationId::ALL {
         let frame = ingress
             .decode_server_frame_for_channels(
-                br#"{"kind":"control","channel_id":"known","payload":{"kind":"unauthorized"}}"#,
+                br#"{"kind":"control","channel_key":"known","payload":{"kind":"unauthorized"}}"#,
                 |_| Some(operation),
             )
             .unwrap();
@@ -55,7 +55,7 @@ fn shared_controls_use_the_opened_channel_schema() {
             _ => panic!("control was assigned by union order"),
         }
     }
-    assert!(ingress.decode_server_frame_for_channels(br#"{"kind":"control","channel_id":"known","payload":{"kind":"checkpoint","cursor":"opaque-resume","cursor":"duplicate"}}"#, |_|Some(WebSocketOperationId::CommittedEventStreamSubscribe)).is_err());
+    assert!(ingress.decode_server_frame_for_channels(br#"{"kind":"control","channel_key":"known","payload":{"kind":"checkpoint","cursor":"opaque-resume","cursor":"duplicate"}}"#, |_|Some(WebSocketOperationId::CommittedEventStreamSubscribe)).is_err());
 }
 
 #[test]
@@ -63,31 +63,31 @@ fn server_ingress_checks_selectors_before_parameters() {
     let ingress = WebSocketFrameIngress::new(262_144, None);
     for (frame, code) in [
         (
-            serde_json::json!({"kind":"open","channel_id":"events-1","parameters":null}),
+            serde_json::json!({"kind":"open","channel_key":"events-1","parameters":null}),
             arkret_wire::ErrorCode::InvalidRequest,
         ),
         (
-            serde_json::json!({"kind":"open","channel_id":"events-1","operation_id":"ak.self.committed_event.stream.unregistered.v1","parameters":null}),
+            serde_json::json!({"kind":"open","channel_key":"events-1","operation":"ak.self.committed_event.stream.unregistered.v1","parameters":null}),
             arkret_wire::ErrorCode::Unsupported,
         ),
         (
-            serde_json::json!({"kind":"open","channel_id":"events-1","operation_id":"ak.self.signal.command.send.v1","parameters":{"invalid":true}}),
+            serde_json::json!({"kind":"open","channel_key":"events-1","operation":"ak.self.signal.command.send.v1","parameters":{"invalid":true}}),
             arkret_wire::ErrorCode::Unsupported,
         ),
     ] {
-        let WebSocketClientIngress::SelectorRefused { channel_id, error } = ingress
+        let WebSocketClientIngress::SelectorRefused { channel_key, error } = ingress
             .decode_server_ingress(&serde_json::to_vec(&frame).unwrap())
             .unwrap()
         else {
             panic!("selector refusal must precede parameter decoding");
         };
-        assert_eq!(channel_id, "events-1");
+        assert_eq!(channel_key, "events-1");
         assert_eq!(error.code, code);
     }
     for frame in [
-        serde_json::json!({"kind":"open","channel_id":"events-1","operation_id":"events","parameters":{}}),
-        serde_json::json!({"kind":"open","channel_id":"events-1","unknown":true}),
-        serde_json::json!({"kind":"open","channel_id":"events-1","operation_id":"ak.self.signal.stream.subscribe.v1","parameters":{"after":"ak:cursor:b2xk"}}),
+        serde_json::json!({"kind":"open","channel_key":"events-1","operation":"events","parameters":{}}),
+        serde_json::json!({"kind":"open","channel_key":"events-1","unknown":true}),
+        serde_json::json!({"kind":"open","channel_key":"events-1","operation":"ak.self.signal.stream.subscribe.v1","parameters":{"after":"ak:cursor:b2xk"}}),
     ] {
         assert_eq!(
             ingress
@@ -97,10 +97,10 @@ fn server_ingress_checks_selectors_before_parameters() {
             Some(WebSocketCloseCode::ProtocolError)
         );
     }
-    assert!(matches!(ingress.decode_server_ingress(br#"{"kind":"open","channel_id":"signal-1","operation_id":"ak.self.signal.stream.subscribe.v1","parameters":{}}"#).unwrap(),WebSocketClientIngress::Frame(WebSocketClientFrame::Open {parameters:WebSocketOpenParameters::Signal(_),..})));
+    assert!(matches!(ingress.decode_server_ingress(br#"{"kind":"open","channel_key":"signal-1","operation":"ak.self.signal.stream.subscribe.v1","parameters":{}}"#).unwrap(),WebSocketClientIngress::Frame(WebSocketClientFrame::Open {parameters:WebSocketOpenParameters::Signal(_),..})));
     assert_eq!(
         ingress
-            .decode_server_ingress(br#"{"kind":"open","channel_id":"a","channel_id":"b"}"#)
+            .decode_server_ingress(br#"{"kind":"open","channel_key":"a","channel_key":"b"}"#)
             .unwrap_err()
             .close_code,
         Some(WebSocketCloseCode::ProtocolError)
@@ -134,7 +134,7 @@ fn instant() -> Timestamp {
     Timestamp::from_utc_calendar(2026, 9, 16, 12, 0, 0).unwrap()
 }
 
-fn connection_id() -> String {
+fn connection_nonce() -> String {
     "conn-00000000000000000001".to_owned()
 }
 
@@ -144,7 +144,7 @@ fn nonce() -> String {
 
 fn challenge() -> WebSocketServerFrame {
     WebSocketServerFrame::Challenge {
-        connection_id: connection_id(),
+        connection_nonce: connection_nonce(),
         nonce: nonce(),
         expires_at: instant(),
     }
@@ -159,8 +159,8 @@ fn welcome() -> WebSocketServerFrame {
 
 fn events_open(channel: &str) -> WebSocketClientFrame {
     WebSocketClientFrame::Open {
-        channel_id: channel.to_owned(),
-        operation_id: WebSocketOperationId::CommittedEventStreamSubscribe,
+        channel_key: channel.to_owned(),
+        operation: WebSocketOperationId::CommittedEventStreamSubscribe,
         parameters: WebSocketOpenParameters::Events(WebSocketEventsOpenParameters {
             stream_refs: Some(vec![StreamRef::Realm {
                 realm_id: arkret_wire::RealmId::new(
@@ -194,7 +194,7 @@ fn challenge_then_welcome_reaches_ready_and_records_limits() {
     let state = ready();
     assert_eq!(state.phase(), WebSocketConnectionPhase::Ready);
     assert_eq!(state.limits(), Some(&limits()));
-    assert_eq!(state.connection_id(), Some(connection_id().as_str()));
+    assert_eq!(state.connection_nonce(), Some(connection_nonce().as_str()));
 }
 
 #[test]
@@ -222,7 +222,7 @@ fn max_channels_is_enforced_locally() {
 fn a_frame_for_an_unopened_channel_is_refused() {
     let mut state = ready();
     let frame = WebSocketServerFrame::Opened {
-        channel_id: "c9".to_owned(),
+        channel_key: "c9".to_owned(),
     };
     assert!(
         state
@@ -236,8 +236,8 @@ fn a_frame_for_an_unopened_channel_is_refused() {
 #[test]
 fn open_parameters_must_match_the_channel_operation() {
     let frame = WebSocketClientFrame::Open {
-        channel_id: "c1".to_owned(),
-        operation_id: WebSocketOperationId::SignalStreamSubscribe,
+        channel_key: "c1".to_owned(),
+        operation: WebSocketOperationId::SignalStreamSubscribe,
         parameters: WebSocketOpenParameters::Events(WebSocketEventsOpenParameters::default()),
     };
     assert!(frame.validate().is_err());
@@ -254,10 +254,10 @@ fn signal_open_parameters_are_a_closed_empty_object() {
 }
 
 #[test]
-fn an_empty_parameters_object_follows_its_operation_id() {
+fn an_empty_parameters_object_follows_its_operation() {
     // `{}` is legal for both the Signal channel and the account channel, so
-    // the shape the frame decodes to must come from `operation_id` alone.
-    for (operation_id, expected) in [
+    // the shape the frame decodes to must come from `operation` alone.
+    for (operation, expected) in [
         (
             "ak.self.signal.stream.subscribe.v1",
             WebSocketOpenParameters::Signal(WebSocketSignalOpenParameters {}),
@@ -269,8 +269,8 @@ fn an_empty_parameters_object_follows_its_operation_id() {
     ] {
         let value = json!({
             "kind": "open",
-            "channel_id": "channel-1",
-            "operation_id": operation_id,
+            "channel_key": "channel-1",
+            "operation": operation,
             "parameters": {},
         });
         let frame: WebSocketClientFrame = serde_json::from_value(value.clone()).unwrap();
@@ -289,8 +289,8 @@ fn open_parameters_of_the_wrong_shape_are_rejected_at_decode() {
     // some other channel's parameters.
     let error = serde_json::from_value::<WebSocketClientFrame>(json!({
         "kind": "open",
-        "channel_id": "channel-1",
-        "operation_id": "ak.self.signal.stream.subscribe.v1",
+        "channel_key": "channel-1",
+        "operation": "ak.self.signal.stream.subscribe.v1",
         "parameters": {"stream_refs": []},
     }))
     .expect_err("the Signal channel takes no members");
@@ -308,12 +308,12 @@ fn a_drain_moves_the_connection_out_of_ready_but_keeps_per_channel_cursors() {
     state.observe_client(&events_open("c1")).unwrap();
     state
         .observe_server(&WebSocketServerFrame::Opened {
-            channel_id: "c1".to_owned(),
+            channel_key: "c1".to_owned(),
         })
         .unwrap();
     state
         .observe_server(&WebSocketServerFrame::ChannelControl {
-            channel_id: "c1".to_owned(),
+            channel_key: "c1".to_owned(),
             payload: WebSocketChannelControlPayload::Events(Box::new(
                 CommittedEventSubscribeFrame {
                     stream_heads: None,
@@ -409,9 +409,9 @@ fn server_frame_kind_tags_match_the_schema() {
     assert_eq!(control["payload"]["kind"], json!("drain"));
 }
 
-/// Channel scope is indicated by channel_id alone.
+/// Channel scope is indicated by channel_key alone.
 #[test]
-fn a_shared_kind_tag_is_disambiguated_by_channel_id() {
+fn a_shared_kind_tag_is_disambiguated_by_channel_key() {
     let frame = WebSocketServerFrame::ConnectionControl {
         payload: WebSocketConnectionDrainPayload {
             kind: WebSocketDrainMarker::Drain,
@@ -432,14 +432,14 @@ fn a_shared_kind_tag_is_disambiguated_by_channel_id() {
 #[test]
 fn client_frame_kind_tags_match_the_schema() {
     let value = serde_json::to_value(WebSocketClientFrame::Pong {
-        ping_id: "ping-0000000000001".to_owned(),
+        ping_nonce: "ping-0000000000001".to_owned(),
     })
     .unwrap();
     assert_eq!(value["kind"], json!("pong"));
     let open = serde_json::to_value(events_open("c1")).unwrap();
     assert_eq!(open["kind"], json!("open"));
     assert_eq!(
-        open["operation_id"],
+        open["operation"],
         json!("ak.self.committed_event.stream.subscribe.v1")
     );
 }
@@ -459,7 +459,7 @@ fn ingress_enforces_bytes_before_json_and_rejects_duplicate_members() {
         Some(WebSocketCloseCode::MessageTooBig)
     );
     let duplicate =
-        br#"{"kind":"pong","ping_id":"ping-0000000000001","ping_id":"ping-0000000000002"}"#;
+        br#"{"kind":"pong","ping_nonce":"ping-0000000000001","ping_nonce":"ping-0000000000002"}"#;
     assert_eq!(
         ingress
             .decode_client_frame(duplicate)
@@ -468,7 +468,7 @@ fn ingress_enforces_bytes_before_json_and_rejects_duplicate_members() {
         Some(WebSocketCloseCode::ProtocolError)
     );
     let parsed = ingress
-        .decode_client_frame(br#"{"kind":"pong","ping_id":"ping-0000000000001"}"#)
+        .decode_client_frame(br#"{"kind":"pong","ping_nonce":"ping-0000000000001"}"#)
         .unwrap();
     assert!(matches!(parsed, WebSocketClientFrame::Pong { .. }));
 }
@@ -478,13 +478,13 @@ fn a_channel_rejects_control_payload_from_another_operation() {
     let mut state = ready();
     state
         .observe_client(&WebSocketClientFrame::Open {
-            channel_id: "signal-1".to_owned(),
-            operation_id: WebSocketOperationId::SignalStreamSubscribe,
+            channel_key: "signal-1".to_owned(),
+            operation: WebSocketOperationId::SignalStreamSubscribe,
             parameters: WebSocketOpenParameters::Signal(Default::default()),
         })
         .unwrap();
     let frame = WebSocketServerFrame::ChannelControl {
-        channel_id: "signal-1".to_owned(),
+        channel_key: "signal-1".to_owned(),
         payload: WebSocketChannelControlPayload::Events(Box::new(CommittedEventSubscribeFrame {
             stream_heads: None,
             anchored_stream_commits: None,
@@ -504,20 +504,21 @@ fn a_channel_rejects_control_payload_from_another_operation() {
     );
     assert!(!state.channel("signal-1").unwrap().closed);
 
-    let heartbeat = br#"{"channel_id":"signal-1","kind":"control","payload":{"kind":"heartbeat"}}"#;
+    let heartbeat =
+        br#"{"channel_key":"signal-1","kind":"control","payload":{"kind":"heartbeat"}}"#;
     let parsed = WebSocketFrameIngress::new(4096, None)
         .decode_server_frame(heartbeat)
         .unwrap();
     state.observe_server(&parsed).unwrap();
 
     let wire =
-        br#"{"channel_id":"signal-1","kind":"control","payload":{"kind":"resync_required"}}"#;
+        br#"{"channel_key":"signal-1","kind":"control","payload":{"kind":"resync_required"}}"#;
     let parsed = WebSocketFrameIngress::new(4096, None)
         .decode_server_frame(wire)
         .unwrap();
     assert!(state.observe_server(&parsed).is_err());
 
-    let unopened = br#"{"channel_id":"never-opened","kind":"data","payload":{"cursor":"ak:cursor:YWNjountY3Vyc29yLTAwMDE","kind":"delta"}}"#;
+    let unopened = br#"{"channel_key":"never-opened","kind":"data","payload":{"cursor":"ak:cursor:YWNjountY3Vyc29yLTAwMDE","kind":"delta"}}"#;
     let parsed = WebSocketFrameIngress::new(4096, None)
         .decode_server_frame(unopened)
         .unwrap();

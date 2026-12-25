@@ -464,7 +464,7 @@ fn verify_runtime_authorization(
     let issuer = event
         .account_device_producer()?
         .ok_or_else(|| runtime_invalid("controller device proof required"))?;
-    if entry.endpoint_bundle_id != view.endpoint_bundle_id
+    if entry.endpoint_bundle_ref != view.endpoint_bundle_ref
         || event.event_id != view.authorized_event_ref
         || commit.event_ref != event.event_id
         || commit.commit_id != connection.authority_commit_id
@@ -694,7 +694,7 @@ mod tests {
             .finish(&proposal, now, &anchor.anchor_signing_key, issuer)
             .unwrap();
         entry.bundle.capability_certificates.push(certificate);
-        entry.endpoint_bundle_id = entry.bundle.content_id().unwrap();
+        entry.endpoint_bundle_ref = entry.bundle.content_ref().unwrap();
         let verify = |subject: &EndpointSubject, at, pins: &EndpointAuthPins| {
             let Ok(verifier) =
                 arkret_identity::WebvhEndpointVerifier::new(&entry, &f.account, at, pins)
@@ -872,16 +872,12 @@ mod tests {
 
     #[test]
     fn formal_historical_signer_key_response_decodes_for_the_client() {
-        let bundle = arkret_wire::EndpointAuthBundleId::new(format!(
-            "ak:endpoint_bundle:sha256:{}",
-            "a".repeat(64)
-        ))
-        .unwrap();
+        let bundle = arkret_wire::EndpointBundleRef::from_digest([0xaa; 32]);
         let outcome: SignerKeyQueryResponseWire = serde_json::from_value(json!({
             "request_id": "ak:request:01904100-0000-7000-8000-000000000001",
             "stream_ref": {"kind":"realm","realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"},
             "resolutions": [{
-                "principal_kind":"agent","endpoint_bundle_id":bundle,
+                "principal_kind":"agent","endpoint_bundle_ref":bundle,
                 "status": "resolved",
                 "key": {
                     "public_key_base64url": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -906,7 +902,7 @@ mod tests {
         .expect("the formal Station response must decode before endpoint validation");
 
         let request = SignerKeysQueryRequestBody {
-            known_endpoint_bundle_ids:vec![bundle],
+            known_endpoint_bundle_refs: vec![bundle],
             request_id: outcome.request_id.clone(),
             stream_ref: outcome.stream_ref.clone(),
             recipient_account_id: Some(serde_json::from_value(json!({

@@ -45,7 +45,9 @@ pub fn verify_mls_roster_recovery_record(
         .ok_or_else(|| roster_error("recovery requires an actual Account signer"))?;
     let recovery_source = recovery_source.restore(original)?;
     if recovery_source.origin_resolution.service_id != account.station_id {
-        return Err(roster_error("recovery source does not belong to the signing Station"));
+        return Err(roster_error(
+            "recovery source does not belong to the signing Station",
+        ));
     }
     arkret_identity::content_scope_cleanup::verify_mls_recovery_source(&recovery_source)
         .map_err(roster_error)?;
@@ -187,7 +189,7 @@ pub fn verify_mls_recovery_roster_path(
     if !public.leaves().map_err(roster_error)?.iter().any(|leaf| {
         leaf.actor_id == replacement.actor_id
             && leaf.signature_key.as_str() == replacement.signature_key_base64url
-            && leaf.endpoint_bundle_id.as_ref() == producer_signer_fact.user_bundle_id()
+            && leaf.endpoint_bundle_ref.as_ref() == producer_signer_fact.user_bundle_ref()
     }) {
         return Err(roster_error(
             "recovery leaf differs from the historical producer endpoint",
@@ -493,7 +495,7 @@ pub fn verify_mls_claim_add_proposal(
     {
         let leaf = crate::verify_add_proposal_leaf_at(&wire, claim_attestation.claimed_at)
             .map_err(roster_error)?;
-        if leaf.endpoint_bundle_id != claim_attestation.endpoint_bundle_id
+        if leaf.endpoint_bundle_ref != claim_attestation.endpoint_bundle_ref
             || leaf.actor_id != claim_attestation.actor_id
             || leaf.leaf_signature_key != claim_attestation.leaf_signature_key_base64url
         {

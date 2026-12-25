@@ -13,7 +13,7 @@ pub struct ContactScopeInstance {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactRoundBasis {
-    pub contact_round_id: Hash,
+    pub contact_round_digest: Hash,
     pub contact_round: ContactRound,
     pub request_receipts: Vec<RequestAcceptanceReceipt>,
     pub normal_response_receipt: NormalResponseAcceptanceReceipt,
@@ -33,7 +33,7 @@ pub struct ContactInitialIdentity {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactRoundClosure {
-    pub contact_round_id: Hash,
+    pub contact_round_digest: Hash,
     pub operation: ContactTombstoneEvidence,
 }
 
@@ -87,7 +87,7 @@ pub struct ContactCurrentMaterial {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactRoundEvidenceBundle {
-    pub contact_round_id: Hash,
+    pub contact_round_digest: Hash,
     pub contact_round: ContactRound,
     pub request_receipts: Vec<RequestAcceptanceReceipt>,
     pub normal_response_receipt: NormalResponseAcceptanceReceipt,
@@ -191,10 +191,10 @@ pub(super) fn contact_round_participants(round: &ContactRound) -> [ActorId; 2] {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactScopeUpdatePayload {
     pub trust_domain_id: arkret_wire::TrustDomainId,
-    pub initial_contact_round_id: Hash,
+    pub initial_contact_round_digest: Hash,
     pub schema: ContactScopeUpdateSchema,
     pub peer: ContactPeer,
-    pub contact_round_id: Hash,
+    pub contact_round_digest: Hash,
     pub revision: u64,
     #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: EventId,
@@ -447,7 +447,7 @@ pub enum PeerContactSubmitRequestBody {
             skip_serializing_if = "Option::is_none",
             deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
         )]
-        initial_contact_round_id: Option<Hash>,
+        initial_contact_round_digest: Option<Hash>,
         known_revision: u64,
         grant_event_ids: Vec<EventId>,
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]

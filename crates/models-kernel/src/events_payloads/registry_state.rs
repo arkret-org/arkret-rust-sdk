@@ -61,13 +61,15 @@ pub enum PolicyActionSubject {
 }
 
 impl PolicyActionStatePayload {
-    /// The tagged subject; exactly one of `policy_id` and `action_id`.
+    /// The tagged subject; exactly one of `policy_id` and `policy_action_name`.
     pub fn subject(&self) -> Result<PolicyActionSubject> {
-        match (&self.policy_id, &self.action_id) {
+        match (&self.policy_id, &self.policy_action_name) {
             (Some(policy_id), None) => Ok(PolicyActionSubject::Policy(policy_id.clone())),
-            (None, Some(action_id)) => Ok(PolicyActionSubject::Action(action_id.clone())),
+            (None, Some(policy_action_name)) => {
+                Ok(PolicyActionSubject::Action(policy_action_name.clone()))
+            }
             _ => Err(invalid(
-                "policy action payload carries exactly one of policy_id and action_id",
+                "policy action payload carries exactly one of policy_id and policy_action_name",
             )),
         }
     }
@@ -128,7 +130,7 @@ mod tests {
         .unwrap();
         by_policy.validate().unwrap();
         let by_action: PolicyActionStatePayload = serde_json::from_value(json!({
-            "action_id": "approve-release",
+            "policy_action_name": "approve-release",
             "value": document
         }))
         .unwrap();
@@ -138,18 +140,18 @@ mod tests {
         assert!(neither.validate().is_err());
         let both: PolicyActionStatePayload = serde_json::from_value(json!({
             "policy_id": "ak:policy:0198ff00-0000-7000-8000-000000000001",
-            "action_id": "approve-release",
+            "policy_action_name": "approve-release",
             "value": document
         }))
         .unwrap();
         assert!(both.validate().is_err());
         assert!(
             serde_json::from_value::<PolicyActionStatePayload>(json!({
-                "action_id": "ak:policy:0198ff00-0000-7000-8000-000000000001",
+                "policy_action_name": "ak:policy:0198ff00-0000-7000-8000-000000000001",
                 "value": document
             }))
             .is_err(),
-            "a Realm-local action id stays outside the ak: namespace"
+            "a Realm-local policy_action_name stays outside the ak: namespace"
         );
         let mut zero_quorum = by_policy.clone();
         zero_quorum.value.min_approver_count = 0;

@@ -369,18 +369,10 @@ mod tests {
             PUBLISHED_TEST_KEY_FINGERPRINTS[0]
         );
 
-        let x = base64url_decode(
-            fixture["denied_public_keys"]["p256"]["x"]
-                .as_str()
-                .unwrap(),
-        )
-        .unwrap();
-        let y = base64url_decode(
-            fixture["denied_public_keys"]["p256"]["y"]
-                .as_str()
-                .unwrap(),
-        )
-        .unwrap();
+        let x =
+            base64url_decode(fixture["denied_public_keys"]["p256"]["x"].as_str().unwrap()).unwrap();
+        let y =
+            base64url_decode(fixture["denied_public_keys"]["p256"]["y"].as_str().unwrap()).unwrap();
         let mut p256 = vec![0x04];
         p256.extend(x);
         p256.extend(y);
@@ -390,7 +382,8 @@ mod tests {
             PUBLISHED_TEST_KEY_FINGERPRINTS[1]
         );
 
-        let mldsa = base64url_decode(fixture["denied_public_keys"]["ml_dsa_65"].as_str().unwrap()).unwrap();
+        let mldsa =
+            base64url_decode(fixture["denied_public_keys"]["ml_dsa_65"].as_str().unwrap()).unwrap();
         assert_eq!(
             public_key_fingerprint(&PublicKeyFingerprintInput::MlDsa65Fips204(&mldsa)).unwrap(),
             PUBLISHED_TEST_KEY_FINGERPRINTS[2]

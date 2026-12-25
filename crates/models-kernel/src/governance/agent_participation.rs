@@ -97,7 +97,7 @@ pub struct AgentParticipationObservation {
     pub grant_ref: arkret_wire::SessionGrantRef,
     pub agent_key_authorization_ref: arkret_wire::EventId,
     pub verification_method: arkret_wire::DidUrl,
-    pub session_id: String,
+    pub session_chain_handle: String,
     pub observed_at: arkret_canonical::Timestamp,
     pub expires_at: arkret_canonical::Timestamp,
     pub entries: Vec<AgentParticipationView>,
@@ -142,7 +142,7 @@ impl AgentParticipationObservation {
             grant_ref: metadata.grant_ref(),
             agent_key_authorization_ref: agent_key_authorization_ref.clone(),
             verification_method: verification_method.clone(),
-            session_id: metadata.session_id.clone(),
+            session_chain_handle: metadata.session_chain_handle.clone(),
             observed_at: metadata.not_before,
             expires_at: metadata.expires_at,
             entries,
@@ -169,7 +169,7 @@ impl AgentParticipationObservation {
             || self.agent_key_authorization_ref != next.agent_key_authorization_ref
             || self.verification_method != next.verification_method
             || self.grant_ref.issuer_id != next.grant_ref.issuer_id
-            || self.session_id != next.session_id
+            || self.session_chain_handle != next.session_chain_handle
             || next.observed_at < self.observed_at
         {
             return Err("participation observation changed owner or moved backwards".into());
@@ -218,7 +218,7 @@ mod observation_tests {
                 [9; 32],
             ),
             verification_method: arkret_wire::DidUrl::new("did:web:agent.example#runtime").unwrap(),
-            session_id: "session".into(),
+            session_chain_handle: "session".into(),
             observed_at: "2026-10-05T00:00:00.000Z".parse().unwrap(),
             expires_at: "2026-10-05T00:05:00.000Z".parse().unwrap(),
             entries: vec![AgentParticipationView {
@@ -278,7 +278,7 @@ mod observation_tests {
             session_anchor_at: expected.observed_at,
             not_before: expected.observed_at,
             expires_at: expected.expires_at,
-            session_id: expected.session_id.clone(),
+            session_chain_handle: expected.session_chain_handle.clone(),
             credential_class: SessionGrantCredentialClass::Standard,
             holder_binding: SessionGrantHolderBinding::AgentRuntime {
                 agent_id: expected.agent_account.principal_id.clone(),

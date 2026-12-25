@@ -52,7 +52,7 @@ impl From<DidMethod> for String {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum JoinPolicyGate {
     ClaimRequired {
-        gate_id: JoinPolicyGateId,
+        gate_key: JoinPolicyGateId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         auto_resolve: Option<bool>,
         required_claims: Vec<String>,
@@ -62,7 +62,7 @@ pub enum JoinPolicyGate {
         trusted_issuer_ids: Vec<DidCoreId>,
     },
     ChallengeResponse {
-        gate_id: JoinPolicyGateId,
+        gate_key: JoinPolicyGateId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         auto_resolve: Option<bool>,
         provider_did: Did,
@@ -70,7 +70,7 @@ pub enum JoinPolicyGate {
         max_proof_age_ms: u64,
     },
     ParentMembership {
-        gate_id: JoinPolicyGateId,
+        gate_key: JoinPolicyGateId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         auto_resolve: Option<bool>,
         /// Every source must have a current active `join_gate_from` link from
@@ -82,7 +82,7 @@ pub enum JoinPolicyGate {
         require_min_membership: JoinPolicyRequiredMembership,
     },
     PrincipalAdmission {
-        gate_id: JoinPolicyGateId,
+        gate_key: JoinPolicyGateId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         auto_resolve: Option<bool>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -101,7 +101,7 @@ pub enum JoinPolicyGate {
         denied_principal_ids: Option<Vec<DidCoreId>>,
     },
     Cooldown {
-        gate_id: JoinPolicyGateId,
+        gate_key: JoinPolicyGateId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         auto_resolve: Option<bool>,
         min_interval_since_leave_ms: u64,

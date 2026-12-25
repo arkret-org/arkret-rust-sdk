@@ -7,21 +7,21 @@ pub enum ResolvedKeyWire {
         key: CurrentDeviceSigningKey,
     },
     CurrentAgent {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef,
         key: ResolvedSignerKey,
     },
     CurrentDevice {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef,
         key: CurrentDeviceSigningKey,
     },
     Account {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef,
         key: ResolvedSignerKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         accepted_at: Timestamp,
     },
     Agent {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
+        endpoint_bundle_ref: arkret_wire::EndpointBundleRef,
         key: ResolvedSignerKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         accepted_at: Timestamp,
@@ -66,23 +66,23 @@ impl SignerKeyResolutionWire {
                     SignerKeyResolution::CurrentRealmDeviceResolved { selector, key }
                 }
                 ResolvedKeyWire::CurrentAgent {
-                    endpoint_bundle_id,
+                    endpoint_bundle_ref,
                     key,
                 } => SignerKeyResolution::CurrentResolved {
-                    endpoint_bundle_id,
+                    endpoint_bundle_ref,
                     selector,
                     key,
                 },
                 ResolvedKeyWire::CurrentDevice {
-                    endpoint_bundle_id,
+                    endpoint_bundle_ref,
                     key,
                 } => SignerKeyResolution::CurrentDeviceResolved {
-                    endpoint_bundle_id,
+                    endpoint_bundle_ref,
                     selector,
                     key,
                 },
                 ResolvedKeyWire::Account {
-                    endpoint_bundle_id,
+                    endpoint_bundle_ref,
                     key,
                     accepted_at,
                 } if matches!(
@@ -93,14 +93,14 @@ impl SignerKeyResolutionWire {
                 ) =>
                 {
                     SignerKeyResolution::HistoricalResolved {
-                        endpoint_bundle_id,
+                        endpoint_bundle_ref,
                         selector,
                         key,
                         accepted_at,
                     }
                 }
                 ResolvedKeyWire::Agent {
-                    endpoint_bundle_id,
+                    endpoint_bundle_ref,
                     key,
                     accepted_at,
                 } if matches!(
@@ -111,7 +111,7 @@ impl SignerKeyResolutionWire {
                 ) =>
                 {
                     SignerKeyResolution::HistoricalResolved {
-                        endpoint_bundle_id,
+                        endpoint_bundle_ref,
                         selector,
                         key,
                         accepted_at,
@@ -170,23 +170,23 @@ impl TryFrom<&SignerKeyResolution> for SignerKeyResolutionWire {
             }
             SignerKeyResolution::Unavailable { .. } => return Ok(Self::Unavailable {}),
             SignerKeyResolution::CurrentResolved {
-                endpoint_bundle_id,
+                endpoint_bundle_ref,
                 key,
                 ..
             } => ResolvedKeyWire::CurrentAgent {
-                endpoint_bundle_id: endpoint_bundle_id.clone(),
+                endpoint_bundle_ref: endpoint_bundle_ref.clone(),
                 key: key.clone(),
             },
             SignerKeyResolution::CurrentDeviceResolved {
-                endpoint_bundle_id,
+                endpoint_bundle_ref,
                 key,
                 ..
             } => ResolvedKeyWire::CurrentDevice {
-                endpoint_bundle_id: endpoint_bundle_id.clone(),
+                endpoint_bundle_ref: endpoint_bundle_ref.clone(),
                 key: key.clone(),
             },
             SignerKeyResolution::HistoricalResolved {
-                endpoint_bundle_id,
+                endpoint_bundle_ref,
                 key,
                 accepted_at,
                 ..
@@ -198,13 +198,13 @@ impl TryFrom<&SignerKeyResolution> for SignerKeyResolutionWire {
             ) =>
             {
                 ResolvedKeyWire::Account {
-                    endpoint_bundle_id: endpoint_bundle_id.clone(),
+                    endpoint_bundle_ref: endpoint_bundle_ref.clone(),
                     key: key.clone(),
                     accepted_at: *accepted_at,
                 }
             }
             SignerKeyResolution::HistoricalResolved {
-                endpoint_bundle_id,
+                endpoint_bundle_ref,
                 key,
                 accepted_at,
                 ..
@@ -216,7 +216,7 @@ impl TryFrom<&SignerKeyResolution> for SignerKeyResolutionWire {
             ) =>
             {
                 ResolvedKeyWire::Agent {
-                    endpoint_bundle_id: endpoint_bundle_id.clone(),
+                    endpoint_bundle_ref: endpoint_bundle_ref.clone(),
                     key: key.clone(),
                     accepted_at: *accepted_at,
                 }
@@ -377,21 +377,21 @@ impl SignerKeyQueryResponseBody {
             ));
         }
         let cached = request
-            .known_endpoint_bundle_ids
+            .known_endpoint_bundle_refs
             .iter()
             .collect::<BTreeSet<_>>();
         arkret_wire::validate_endpoint_auth_dictionary(
             &self.endpoint_auth_bundles,
             self.resolutions
                 .iter()
-                .filter_map(SignerKeyResolution::endpoint_bundle_id)
+                .filter_map(SignerKeyResolution::endpoint_bundle_ref)
                 .filter(|id| !cached.contains(*id)),
         )?;
         for resolution in &self.resolutions {
-            if let Some(id) = resolution.endpoint_bundle_id()
+            if let Some(id) = resolution.endpoint_bundle_ref()
                 && let Ok(index) = self
                     .endpoint_auth_bundles
-                    .binary_search_by(|row| row.endpoint_bundle_id.cmp(id))
+                    .binary_search_by(|row| row.endpoint_bundle_ref.cmp(id))
             {
                 resolution.validate_original(&self.endpoint_auth_bundles[index].bundle)?;
             }

@@ -158,7 +158,7 @@ fn independent_epoch_and_rotated_recipient_get_independent_encapsulations() {
     };
     let original = seal(f.draft.clone(), f.roots.clone(), &f.public);
     let mut fresh = f.roots[0].clone();
-    fresh.secret_id = "next_epoch".into();
+    fresh.secret_key = "next_epoch".into();
     fresh.root_context.epoch += 1;
     fresh.root_context.group_state_ref =
         arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [37; 32]);

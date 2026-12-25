@@ -56,7 +56,7 @@ mod tests {
         SigningKey,
     ) {
         let request: PushRegistrationHandoffRequestBody = serde_json::from_value(json!({
-            "registration_id": "registration_0123456789abcdef",
+            "push_registration_handle": "registration_0123456789abcdef",
             "push_target_id": "ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8",
             "state": "active",
             "push_key": "provider-secret",
@@ -72,7 +72,7 @@ mod tests {
             .parse::<arkret_canonical::Timestamp>()
             .unwrap();
         let mut receipt = PushRegistrationInstallationReceipt {
-            registration_id: request.registration_id().clone(),
+            push_registration_handle: request.push_registration_handle().clone(),
             push_target_id: request.push_target_id().clone(),
             state: PushRegistrationHandoffState::Active,
             request_digest: request.request_digest().unwrap(),
@@ -121,7 +121,8 @@ mod tests {
     #[test]
     fn rejects_binding_tampering_before_signature_verification() {
         let (request, mut receipt, source, destination, signing_key) = fixture();
-        receipt.registration_id = PushRegistrationId::new("other_registration_0123456789").unwrap();
+        receipt.push_registration_handle =
+            PushRegistrationId::new("other_registration_0123456789").unwrap();
         let sig = receipt.proof.signature.as_mut().unwrap();
         let first = sig.remove(0);
         sig.insert(0, if first == 'A' { 'B' } else { 'A' });

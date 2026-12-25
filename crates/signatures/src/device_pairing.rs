@@ -15,7 +15,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use ed25519_dalek::Signer as _;
 use serde::Serialize;
 
-const SERVER_TRANSCRIPT: &str = "ak.device-pairing.challenge.v1";
+const SERVER_TRANSCRIPT: &str = "ak.device_pairing.challenge.v1";
 
 #[derive(Clone, Debug)]
 pub struct ServerDevicePairingChallenge {
@@ -397,7 +397,7 @@ mod tests {
         let challenge = ServerDevicePairingChallenge {
             client_nonce: DevicePairingNonce::new("AAAAAAAAAAAAAAAAAAAAAA").unwrap(),
             device_pairing_request_id: DevicePairingRequestId::new(
-                "device_pairing_request:01904100-0000-7000-8000-000000000002".to_owned(),
+                "ak:device_pairing_request:01904100-0000-7000-8000-000000000002".to_owned(),
             )
             .unwrap(),
             expires_at: "2026-07-26T00:10:00.000Z".parse::<Timestamp>().unwrap(),

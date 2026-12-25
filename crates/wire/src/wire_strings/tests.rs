@@ -176,7 +176,7 @@ fn non_empty_wire_strings_round_trip_as_strings() {
         serde_json::from_str::<MlsGroupId>(&format!("\"{GROUP_ID}\"")).unwrap(),
         group_id
     );
-    // The pre-2218 reversible encoding and every other length fail closed.
+    // The pre-2218 reversible encoding, every other length, and non-zero pad bits fail closed.
     for rejected in [
         "",
         "Z3JvdXA",
@@ -184,6 +184,8 @@ fn non_empty_wire_strings_round_trip_as_strings() {
         "QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R",
         "QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R4=",
         "QjKOSorlqs3IquY7OikTUTy/Z0mMiL0X2mK4jAOT4R4",
+        "QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R5",
+        "QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R_",
     ] {
         assert!(MlsGroupId::new(rejected).is_err(), "{rejected}");
         assert!(
@@ -368,4 +370,95 @@ fn did_reference_lengths_follow_common_ids() {
     let key = format!("did:key:z{}", "a".repeat(2048 - "did:key:z".len()));
     assert!(DidKey::new(&key).is_ok());
     assert!(DidKey::new(format!("{key}x")).is_err());
+}
+
+#[test]
+fn wire_carriers_match_shared_tagged_digest_terminal_sextet_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../arkret/spec/v1/artifacts/fixtures/tagged-digest-terminal-sextet-fixture.json"
+    ))
+    .unwrap();
+
+    for case in fixture["cases"].as_array().unwrap() {
+        let case_id = case["case_id"].as_str().unwrap();
+        let token = case["token"].as_str().unwrap();
+        if let Some(typed_event_id) = case
+            .get("typed_event_id")
+            .and_then(serde_json::Value::as_str)
+        {
+            assert!(crate::EventId::new(typed_event_id).is_ok(), "{case_id}");
+            assert!(
+                crate::SignerEvidenceRef::new(format!("ak:signer_evidence:{token}")).is_ok(),
+                "{case_id}"
+            );
+            assert!(
+                crate::EndpointBundleRef::new(format!("ak:endpoint_bundle:{token}")).is_ok(),
+                "{case_id}"
+            );
+        }
+        if let Some(typed_blob_ref) = case
+            .get("typed_blob_ref")
+            .and_then(serde_json::Value::as_str)
+        {
+            assert!(crate::BlobRef::new(typed_blob_ref).is_ok(), "{case_id}");
+        }
+    }
+
+    for case in fixture["negative_cases"].as_array().unwrap() {
+        let case_id = case["case_id"].as_str().unwrap();
+        let carrier_kind = case["carrier_kind"].as_str().unwrap();
+        let input = case["input"].as_str().unwrap();
+        match carrier_kind {
+            "suite_tagged_33_byte" => {
+                if input.starts_with("ak:event:") {
+                    assert!(crate::EventId::new(input).is_err(), "{case_id}");
+                } else if input.starts_with("ak:blob:") {
+                    assert!(crate::BlobRef::new(input).is_err(), "{case_id}");
+                } else if input.starts_with("ak:signer_evidence:") {
+                    assert!(crate::SignerEvidenceRef::new(input).is_err(), "{case_id}");
+                } else {
+                    panic!("unexpected suite_tagged_33_byte prefix in {case_id}: {input}");
+                }
+            }
+            "raw_32_byte_base64url" => {
+                let peer = case["canonical_peer"].as_str().unwrap();
+                assert!(MlsGroupId::new(peer).is_ok(), "{case_id}");
+                assert!(MlsGroupId::new(input).is_err(), "{case_id}");
+            }
+            "organization_registration_challenge_32_byte" => {
+                let peer = case["canonical_peer"].as_str().unwrap();
+                assert!(
+                    crate::OrganizationRegistrationChallengeId::new(peer).is_ok(),
+                    "{case_id}"
+                );
+                assert!(
+                    crate::OrganizationRegistrationChallengeId::new(input).is_err(),
+                    "{case_id}"
+                );
+            }
+            "raw_64_byte_base64url" => {
+                let peer = case["canonical_peer"].as_str().unwrap();
+                assert!(
+                    arkret_canonical::serde_helpers::signature_64::valid(peer),
+                    "{case_id}"
+                );
+                assert!(
+                    !arkret_canonical::serde_helpers::signature_64::valid(input),
+                    "{case_id}"
+                );
+            }
+            "raw_19_byte_base64url" => {
+                let peer = case["canonical_peer"].as_str().unwrap();
+                assert!(
+                    arkret_identifiers::is_canonical_base64url_19(peer),
+                    "{case_id}"
+                );
+                assert!(
+                    !arkret_identifiers::is_canonical_base64url_19(input),
+                    "{case_id}"
+                );
+            }
+            other => panic!("unexpected carrier_kind {other} in {case_id}"),
+        }
+    }
 }

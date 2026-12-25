@@ -110,7 +110,7 @@ pub(super) fn is_valid_push_count_bucket(value: &str) -> bool {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushDeviceRoute {
-    pub registration_id: PushRegistrationId,
+    pub push_registration_handle: PushRegistrationId,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -286,11 +286,11 @@ impl PushNotifyResponseBody {
             .notification
             .devices
             .iter()
-            .map(|route| &route.registration_id)
+            .map(|route| &route.push_registration_handle)
             .collect();
         for outcome in &self.outcomes {
             outcome.validate()?;
-            if !pending.remove(&outcome.registration_id) {
+            if !pending.remove(&outcome.push_registration_handle) {
                 return Err("unrequested or duplicate installation outcome".into());
             }
         }
@@ -302,18 +302,18 @@ impl PushNotifyResponseBody {
 }
 
 impl PushGatewaySubmissionOutcome {
-    pub fn accepted(registration_id: PushRegistrationId) -> Self {
+    pub fn accepted(push_registration_handle: PushRegistrationId) -> Self {
         Self {
-            registration_id,
+            push_registration_handle,
             gateway_status: PushNotifyGatewayStatus::Accepted,
             reason_code: None,
             retry_after_ms: None,
         }
     }
 
-    pub fn duplicate(registration_id: PushRegistrationId) -> Self {
+    pub fn duplicate(push_registration_handle: PushRegistrationId) -> Self {
         Self {
-            registration_id,
+            push_registration_handle,
             gateway_status: PushNotifyGatewayStatus::Duplicate,
             reason_code: None,
             retry_after_ms: None,
@@ -321,12 +321,12 @@ impl PushGatewaySubmissionOutcome {
     }
 
     pub fn rejected(
-        registration_id: PushRegistrationId,
+        push_registration_handle: PushRegistrationId,
         reason_code: PushNotifyReasonCode,
         retry_after_ms: Option<u64>,
     ) -> Self {
         Self {
-            registration_id,
+            push_registration_handle,
             gateway_status: PushNotifyGatewayStatus::Rejected,
             reason_code: Some(reason_code),
             retry_after_ms,
@@ -474,12 +474,12 @@ pub fn validate_push_notify_contract_shape(request: &PushNotifyRequestBody) -> R
     if notification.devices.is_empty() {
         return Err("notification.devices must contain at least one device".to_owned());
     }
-    let mut registration_ids = HashSet::with_capacity(notification.devices.len());
+    let mut registration_handles = HashSet::with_capacity(notification.devices.len());
     for device in &notification.devices {
-        if !registration_ids.insert(device.registration_id.as_str()) {
+        if !registration_handles.insert(device.push_registration_handle.as_str()) {
             return Err(format!(
-                "notification.devices contains duplicate registration_id `{}`",
-                device.registration_id.as_str()
+                "notification.devices contains duplicate push_registration_handle `{}`",
+                device.push_registration_handle.as_str()
             ));
         }
     }

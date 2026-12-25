@@ -35,6 +35,7 @@ pub use arkret_wire::MessageCreationContext;
 #[serde(deny_unknown_fields)]
 struct MessageRevisePayloadWire {
     message_id: MessageId,
+    expected_commit_id: StreamCommitId,
     creation_context: MessageCreationContext,
     #[serde(default)]
     track_name: Option<MessageTrackName>,
@@ -82,6 +83,7 @@ impl<'de> Deserialize<'de> for MessageRevisePayload {
         }
         Ok(Self {
             message_id: wire.message_id,
+            expected_commit_id: wire.expected_commit_id,
             creation_context: wire.creation_context,
             track_name: wire.track_name,
             content: wire.content,

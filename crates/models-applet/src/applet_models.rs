@@ -12,10 +12,11 @@ use arkret_models_identity::authenticated_signer_resolution_evidence::{
     AuthenticatedSignerKind, AuthenticatedSignerResolutionEvidence,
 };
 use arkret_wire::{
-    ActorId, AppletId, AppletRevokeMode, BlobRef, CommittedEventRef, Did, DidCoreId, DidUrl, Event,
+    ActorId, AppletId, BlobRef, CommittedEventRef, Did, DidCoreId, DidUrl, Event,
     EventAdmissionSubmission, EventId, GrantId, Hash, PayloadSigner, RealmId, ReasonCode, Result,
     ScopeRef, SignalEnvelope, SignerEvidenceRef, StreamCommitId, WireError, canonical,
 };
+pub use arkret_wire::{AppletFenceRef, AppletFenceScope, AppletRevokeMode};
 use serde::{Deserialize, Serialize};
 
 use crate::applet::{AppletPackage, AppletRegistrationEpochEvidence, GhostExternalTuple};

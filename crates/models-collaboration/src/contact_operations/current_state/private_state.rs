@@ -75,12 +75,12 @@ impl ContactPrivateState {
             ));
         }
         let root = operation
-            .initial_contact_round_id()
+            .initial_contact_round_digest()
             .cloned()
             .or_else(|| match operation {
                 ContactOperationEvidence::Response {
                     response_receipt, ..
-                } => Some(response_receipt.contact_round_id.clone()),
+                } => Some(response_receipt.contact_round_digest.clone()),
                 _ => None,
             });
         if let Some(root) = root {
@@ -91,7 +91,7 @@ impl ContactPrivateState {
                 || self
                     .initial_identity
                     .as_ref()
-                    .is_some_and(|known| known.round.contact_round_id != root)
+                    .is_some_and(|known| known.round.contact_round_digest != root)
             {
                 return Err(invalid(
                     "observed operation changes immutable first identity",
@@ -103,9 +103,12 @@ impl ContactPrivateState {
             self.close_round(closure)?;
         }
         if matches!(operation, ContactOperationEvidence::ScopeUpdate { .. }) {
-            let round = operation.event().payload.get("contact_round_id");
+            let round = operation.event().payload.get("contact_round_digest");
             if self.round_basis.as_ref().is_some_and(|basis| {
-                serde_json::to_value(&basis.contact_round_id).ok().as_ref() == round
+                serde_json::to_value(&basis.contact_round_digest)
+                    .ok()
+                    .as_ref()
+                    == round
             }) {
                 let scopes = operation.granted_scopes()?;
                 if let Some(direction) = self
@@ -190,8 +193,8 @@ impl ContactPrivateState {
                 .any(|event| event.event_id == operation.event().event_id)
                 || serde_json::to_value(&operation.event().payload)
                     .ok()
-                    .and_then(|v| v.get("contact_round_id").cloned())
-                    == serde_json::to_value(&r.contact_round_id).ok()
+                    .and_then(|v| v.get("contact_round_digest").cloned())
+                    == serde_json::to_value(&r.contact_round_digest).ok()
         });
         if established
             && !matches!(
@@ -254,11 +257,11 @@ impl ContactPrivateState {
         if self
             .observed_closure
             .as_ref()
-            .is_some_and(|c| c.contact_round_id == basis.contact_round_id)
+            .is_some_and(|c| c.contact_round_digest == basis.contact_round_digest)
             || self.directions.iter().any(|d| {
                 d.closed_round
                     .as_ref()
-                    .is_some_and(|c| c.contact_round_id == basis.contact_round_id)
+                    .is_some_and(|c| c.contact_round_digest == basis.contact_round_digest)
             })
         {
             return Err(invalid(
@@ -267,9 +270,9 @@ impl ContactPrivateState {
         }
         let root = basis.request_receipts[0]
             .core
-            .initial_contact_round_id
+            .initial_contact_round_digest
             .as_ref()
-            .unwrap_or(&basis.contact_round_id);
+            .unwrap_or(&basis.contact_round_digest);
         if self
             .initial_root_floor
             .as_ref()
@@ -286,7 +289,7 @@ impl ContactPrivateState {
             events: events.clone(),
         };
         if let Some(prior) = &self.initial_identity {
-            if basis.contact_round_id == prior.round.contact_round_id {
+            if basis.contact_round_digest == prior.round.contact_round_digest {
                 if prior.round != basis || prior.events != events {
                     return Err(invalid("first establishment originals changed"));
                 }
@@ -294,7 +297,8 @@ impl ContactPrivateState {
                 || contact_round_participants(&prior.round.contact_round)
                     != contact_round_participants(&basis.contact_round)
                 || basis.request_receipts.iter().any(|r| {
-                    r.core.initial_contact_round_id.as_ref() != Some(&prior.round.contact_round_id)
+                    r.core.initial_contact_round_digest.as_ref()
+                        != Some(&prior.round.contact_round_digest)
                 })
             {
                 return Err(invalid(
@@ -336,7 +340,9 @@ impl ContactPrivateState {
     /// its exact round in the durable closure index before dropping old heads.
     pub fn close_round(&mut self, closure: ContactRoundClosure) -> arkret_wire::Result<()> {
         closure.operation.validate_shape()?;
-        if closure.operation.lineage.contact_round_id.as_ref() != Some(&closure.contact_round_id) {
+        if closure.operation.lineage.contact_round_digest.as_ref()
+            != Some(&closure.contact_round_digest)
+        {
             return Err(invalid("closure round differs from original tombstone"));
         }
         let close = closure.operation.operation();
@@ -350,26 +356,26 @@ impl ContactPrivateState {
             return Err(invalid("closure changes full pair or trust domain"));
         }
         if self.initial_identity.as_ref().is_some_and(|initial| {
-            close.initial_contact_round_id() != Some(&initial.round.contact_round_id)
+            close.initial_contact_round_digest() != Some(&initial.round.contact_round_digest)
         }) {
             return Err(invalid("closure changes fixed first identity"));
         }
         if self
             .initial_root_floor
             .as_ref()
-            .is_some_and(|known| close.initial_contact_round_id() != Some(known))
+            .is_some_and(|known| close.initial_contact_round_digest() != Some(known))
         {
             return Err(invalid("closure changes observed first identity"));
         }
-        if let Some(root) = close.initial_contact_round_id() {
+        if let Some(root) = close.initial_contact_round_digest() {
             self.initial_root_floor = Some(root.clone());
         }
         self.observed_closure = Some(Box::new(closure.clone()));
         for direction in &mut self.directions {
             let preserve_active = direction.closed_round.as_ref().is_some_and(|known| {
                 self.round_basis.as_ref().is_some_and(|r| {
-                    known.contact_round_id == r.contact_round_id
-                        && closure.contact_round_id != r.contact_round_id
+                    known.contact_round_digest == r.contact_round_digest
+                        && closure.contact_round_digest != r.contact_round_digest
                 })
             });
             if !preserve_active {
@@ -378,7 +384,7 @@ impl ContactPrivateState {
             if self
                 .round_basis
                 .as_ref()
-                .is_some_and(|r| r.contact_round_id == closure.contact_round_id)
+                .is_some_and(|r| r.contact_round_digest == closure.contact_round_digest)
             {
                 direction.scope_instances.clear();
                 direction.scope_grants.clear();
@@ -396,19 +402,19 @@ impl ContactPrivateState {
             && material
                 .initial_identity
                 .as_ref()
-                .map(|i| &i.round.contact_round_id)
+                .map(|i| &i.round.contact_round_digest)
                 != Some(root)
         {
             return Err(invalid("current recovery changes observed first identity"));
         }
         if let Some(close) = &self.observed_scope_update
             && close.holder() == material.head_operation.holder()
-            && close.event().payload.get("contact_round_id")
+            && close.event().payload.get("contact_round_digest")
                 == material
                     .head_operation
                     .event()
                     .payload
-                    .get("contact_round_id")
+                    .get("contact_round_digest")
         {
             let retained = close.granted_scopes()?;
             if material.current_proof.scope_instances.iter().any(|i| {
@@ -425,11 +431,11 @@ impl ContactPrivateState {
         if let Some(root) = self
             .observed_closure
             .as_ref()
-            .and_then(|c| c.operation.lineage.initial_contact_round_id.as_ref())
+            .and_then(|c| c.operation.lineage.initial_contact_round_digest.as_ref())
             && material
                 .initial_identity
                 .as_ref()
-                .map(|i| &i.round.contact_round_id)
+                .map(|i| &i.round.contact_round_digest)
                 != Some(root)
         {
             return Err(invalid(
@@ -462,8 +468,8 @@ impl ContactPrivateState {
                 ));
             }
             if let Some(closure) = &prior.closed_round
-                && material.current_proof.contact_round_id.as_ref()
-                    == Some(&closure.contact_round_id)
+                && material.current_proof.contact_round_digest.as_ref()
+                    == Some(&closure.contact_round_digest)
                 && !material.current_proof.scope_instances.is_empty()
             {
                 return Err(invalid("current response revives a known closed round"));
@@ -480,7 +486,7 @@ impl ContactPrivateState {
                     return Ok(());
                 }
                 if let (Some(old), Some(new)) = (&self.round_basis, &material.round_evidence)
-                    && old.contact_round_id != new.contact_round_id
+                    && old.contact_round_digest != new.contact_round_digest
                 {
                     return Err(invalid(
                         "same original operation establishes conflicting rounds",
@@ -492,7 +498,7 @@ impl ContactPrivateState {
             self.initial_identity = material.initial_identity.clone();
         }
         if let Some(initial) = &self.initial_identity {
-            self.initial_root_floor = Some(initial.round.contact_round_id.clone());
+            self.initial_root_floor = Some(initial.round.contact_round_digest.clone());
         }
         let resets_round = material.round_evidence.is_none()
             && matches!(
@@ -514,17 +520,17 @@ impl ContactPrivateState {
             let closed = self
                 .observed_closure
                 .as_ref()
-                .is_some_and(|c| c.contact_round_id == basis.contact_round_id)
+                .is_some_and(|c| c.contact_round_digest == basis.contact_round_digest)
                 || self.directions.iter().any(|d| {
                     d.closed_round
                         .as_ref()
-                        .is_some_and(|c| c.contact_round_id == basis.contact_round_id)
+                        .is_some_and(|c| c.contact_round_digest == basis.contact_round_digest)
                 });
             if !closed
                 || self
                     .round_basis
                     .as_ref()
-                    .is_some_and(|known| known.contact_round_id == basis.contact_round_id)
+                    .is_some_and(|known| known.contact_round_digest == basis.contact_round_digest)
             {
                 self.round_basis = Some(basis);
                 self.round_events = material.round_events.unwrap_or_default();
@@ -574,7 +580,7 @@ impl ContactPrivateState {
             }
         }
         let bundle = ContactRoundEvidenceBundle {
-            contact_round_id: basis.contact_round_id.clone(),
+            contact_round_digest: basis.contact_round_digest.clone(),
             contact_round: basis.contact_round.clone(),
             request_receipts: basis.request_receipts.clone(),
             normal_response_receipt: basis.normal_response_receipt.clone(),
@@ -611,7 +617,7 @@ pub fn peer_contact_control_result_digest(
         ));
     }
     Hash::new(arkret_canonical::domain_prefixed_canonical_sha256(
-        "ak.peer-contact.control-result.v1",
+        "ak.peer_contact.control_result.v1",
         &ResultTranscript {
             request_digest,
             operation_kind,

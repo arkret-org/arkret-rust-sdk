@@ -54,15 +54,14 @@ impl Client {
     }
 
     pub(crate) fn operation_retry_key(&self, operation: ServiceOperationId) -> Option<RetryKey> {
-        let (actor, destination) = if let Some((source, destination)) =
-            &self.service_signature_identity
-        {
-            (ActorId::service(source.clone()), destination.clone())
-        } else if let Some((metadata, destination)) = &self.managed_device_signature_identity {
-            (metadata.actor_id.clone(), destination.clone())
-        } else {
-            self.retry_identity.clone()?
-        };
+        let (actor, destination) =
+            if let Some((source, destination)) = &self.service_signature_identity {
+                (ActorId::service(source.clone()), destination.clone())
+            } else if let Some((metadata, destination)) = &self.managed_device_signature_identity {
+                (metadata.actor_id.clone(), destination.clone())
+            } else {
+                self.retry_identity.clone()?
+            };
         Some(RetryKey {
             actor,
             destination,

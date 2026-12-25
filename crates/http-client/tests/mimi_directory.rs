@@ -53,7 +53,7 @@ fn directory() -> ProviderDirectory {
             "protocol_draft":"draft-ietf-mimi-protocol-06","content_draft":"draft-ietf-mimi-content-08",
             "room_policy_draft":"draft-ietf-mimi-room-policy-03","identifier_draft":"draft-kohbrok-mimi-identifiers-01",
             "base_url":"https://provider.example/_arkret/open/mimi","provider_id":"mimi://provider.example",
-            "endpoints":[{"endpoint_id":"notify","relative_path":"/_arkret/peer/mimi/strands/{strand_id}/notify"}],
+            "endpoints":[{"endpoint_kind":"notify","relative_path":"/_arkret/peer/mimi/strands/{strand_id}/notify"}],
             "features":["notify"],"mls_cipher_suites":["MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519"],
             "content_profiles":["application/mimi-content"],"room_policy_components":["membership"]
         },
@@ -84,8 +84,14 @@ fn full_binding_accepts_and_derives_only_registered_root_relative_urls() {
     assert!(url.path().starts_with("/_arkret/peer/mimi/strands/"));
     assert!(url.path().ends_with("/notify"));
     assert!(verified.endpoint("unregistered").is_none());
-    let binding: serde_json::Value =
-        serde_json::from_slice(directory().proof_binding_bytes().unwrap().strip_prefix(b"ak.mimi_provider_directory_proof.v1\n").unwrap()).unwrap();
+    let binding: serde_json::Value = serde_json::from_slice(
+        directory()
+            .proof_binding_bytes()
+            .unwrap()
+            .strip_prefix(b"ak.mimi_provider_directory_proof.v1\n")
+            .unwrap(),
+    )
+    .unwrap();
     assert_eq!(binding["context"], "ak.mimi_provider_directory_proof.v1");
     assert_eq!(binding.as_object().unwrap().len(), 9);
     assert!(binding.get("proof").is_none());
@@ -130,17 +136,26 @@ fn projection_digest_and_all_security_metadata_substitutions_fail() {
 fn projection_only_and_adjacent_context_signatures_are_not_directory_proofs() {
     let mut value = directory();
     value.proof.signature = arkret_wire::Base64UrlString::new(
-        arkret_signatures::sign_native_ed25519(&key(), &value.unsigned_projection_bytes().unwrap())
-    ).unwrap();
+        arkret_signatures::sign_native_ed25519(&key(), &value.unsigned_projection_bytes().unwrap()),
+    )
+    .unwrap();
     assert!(!accepts(value));
     let mut value = directory();
-    let mut binding: serde_json::Value =
-        serde_json::from_slice(value.proof_binding_bytes().unwrap().strip_prefix(b"ak.mimi_provider_directory_proof.v1\n").unwrap()).unwrap();
+    let mut binding: serde_json::Value = serde_json::from_slice(
+        value
+            .proof_binding_bytes()
+            .unwrap()
+            .strip_prefix(b"ak.mimi_provider_directory_proof.v1\n")
+            .unwrap(),
+    )
+    .unwrap();
     binding["context"] = json!(arkret_wire::ProofContextId::EVENT_PROOF_V1);
-    let message = arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::EVENT_PROOF_V1, &binding).unwrap();
-    value.proof.signature = arkret_wire::Base64UrlString::new(
-        arkret_signatures::sign_native_ed25519(&key(), &message)
-    ).unwrap();
+    let message =
+        arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::EVENT_PROOF_V1, &binding)
+            .unwrap();
+    value.proof.signature =
+        arkret_wire::Base64UrlString::new(arkret_signatures::sign_native_ed25519(&key(), &message))
+            .unwrap();
     assert!(!accepts(value));
 }
 
@@ -257,22 +272,15 @@ fn closed_capabilities_required_members_and_unsafe_paths_fail_even_when_signed()
 }
 
 #[test]
-fn unknown_extensions_neither_change_signature_nor_effective_routing() {
-    let mut value = directory();
-    value
-        .extra
-        .insert("base_url".into(), json!("https://evil.example"));
-    value.mimi.extra.insert(
-        "endpoint_override".into(),
-        json!({"notify":"https://evil.example"}),
-    );
-    let verified = authority().verify(value, None, &[], now()).unwrap();
-    assert!(verified.directory().extra.is_empty());
-    assert!(verified.directory().mimi.extra.is_empty());
-    assert_eq!(
-        verified.endpoint("notify").unwrap().host_str(),
-        Some("provider.example")
-    );
+fn unknown_extensions_are_rejected_at_deserialization() {
+    let base = serde_json::to_value(directory()).unwrap();
+    let mut top_level_extra = base.clone();
+    top_level_extra["base_url"] = json!("https://evil.example");
+    assert!(serde_json::from_value::<ProviderDirectory>(top_level_extra).is_err());
+
+    let mut nested_extra = base;
+    nested_extra["mimi"]["endpoint_override"] = json!({"notify":"https://evil.example"});
+    assert!(serde_json::from_value::<ProviderDirectory>(nested_extra).is_err());
 }
 
 #[test]

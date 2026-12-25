@@ -149,13 +149,12 @@ pub fn direct_conversation_structure_admits(
                         })
                 })
         }
-        EventKind::StrandArchive | EventKind::StrandRestore => {
-            target_chat("target_ref").is_some_and(chat)
-                && payload
-                    .get("target_ref")
-                    .and_then(serde_json::Value::as_str)
-                    != Some(main_strand_id.as_str())
-        }
+        EventKind::StrandArchive | EventKind::StrandRestore => serde_json::from_value::<
+            arkret_models_kernel::governance::realm_lifecycle::StrandStateTransitionPayload,
+        >(payload.clone())
+        .is_ok_and(|body| {
+            body.strand_id != *main_strand_id && strands.get(&body.strand_id).is_some_and(chat)
+        }),
         EventKind::SpaceCreate => serde_json::from_value::<SpaceCreatePayload>(payload.clone())
             .is_ok_and(|body| {
                 let space = body.object;
@@ -187,9 +186,14 @@ pub fn direct_conversation_structure_admits(
                         })
                 })
         }
-        EventKind::SpaceArchive | EventKind::SpaceRestore | EventKind::SpaceTombstone => {
-            target_topic()
-        }
+        EventKind::SpaceArchive | EventKind::SpaceRestore => serde_json::from_value::<
+            crate::object_lifecycle::SpaceStateTransitionPayload,
+        >(payload.clone())
+        .is_ok_and(|body| spaces.get(&body.space_id).is_some_and(topic)),
+        EventKind::SpaceTombstone => serde_json::from_value::<
+            crate::object_lifecycle::SpaceObjectTombstonePayload,
+        >(payload.clone())
+        .is_ok_and(|body| spaces.get(&body.space_id).is_some_and(topic)),
         _ => false,
     }
 }
@@ -314,7 +318,7 @@ impl DirectConversationFoundingPlan {
         let event_ids = events.map(|event| event.event_id.clone());
         let material = serde_json::json!({ "event_ids": event_ids });
         let canonical = canonical::canonical_json_bytes(&material)?;
-        let mut transcript = b"ak.direct-conversation.founding-unit.v1\n".to_vec();
+        let mut transcript = b"ak.direct_conversation.founding_unit.v1\n".to_vec();
         transcript.extend_from_slice(&canonical);
         Ok(Self {
             realm_id,

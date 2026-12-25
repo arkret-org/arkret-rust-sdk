@@ -2,7 +2,7 @@ use super::*;
 
 fn focus_json() -> Value {
     serde_json::json!({
-        "focus_id": "focus-eu-1",
+        "focus_handle": "focus-eu-1",
         "focus_kind": "livekit",
         "region": "eu-west",
         "token_endpoint": "https://media.example/token",
@@ -25,7 +25,7 @@ fn media_service_focus_round_trips_every_property() {
 #[test]
 fn media_service_focus_omits_absent_optional_members() {
     let focus: MediaServiceFocus = serde_json::from_value(serde_json::json!({
-        "focus_id": "focus-1",
+        "focus_handle": "focus-1",
         "focus_kind": "arkret_native",
         "token_endpoint": "https://media.example/token",
         "connect_url": "https://media.example/rtc"
@@ -35,7 +35,7 @@ fn media_service_focus_omits_absent_optional_members() {
     assert_eq!(
         serde_json::to_value(&focus).unwrap(),
         serde_json::json!({
-            "focus_id": "focus-1",
+            "focus_handle": "focus-1",
             "focus_kind": "arkret_native",
             "token_endpoint": "https://media.example/token",
             "connect_url": "https://media.example/rtc"
@@ -52,7 +52,12 @@ fn media_service_focus_rejects_unknown_member() {
 
 #[test]
 fn media_service_focus_rejects_missing_required_member() {
-    for required in ["focus_id", "focus_kind", "token_endpoint", "connect_url"] {
+    for required in [
+        "focus_handle",
+        "focus_kind",
+        "token_endpoint",
+        "connect_url",
+    ] {
         let mut json = focus_json();
         json.as_object_mut().unwrap().remove(required);
         serde_json::from_value::<MediaServiceFocus>(json)
@@ -82,7 +87,7 @@ fn media_service_focus_kind_registry_is_closed() {
 #[test]
 fn media_service_focus_validate_rejects_bad_profiles() {
     let mut json = focus_json();
-    json["focus_id"] = serde_json::json!("ak:focus");
+    json["focus_handle"] = serde_json::json!("ak:focus");
     assert!(serde_json::from_value::<MediaServiceFocus>(json).is_err());
 
     let mut json = focus_json();

@@ -142,27 +142,13 @@ pub struct StrandView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub rank: Option<String>,
-    /// Derived current full ActorIds, Station identity preserved, from visible
-    /// active `Relation(relation_kind=assigned_to, from_ref=strand_id)`. Empty
-    /// means the Strand is unassigned for this projection caller.
-    #[serde(
-        default,
-        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
-    )]
-    pub assigned_actor_ids: arkret_canonical::OptionalField<Vec<ActorId>>,
-    /// Read-only active `assigned_to` Relation edges backing
-    /// `assigned_actor_ids`; clients use `relation_id` to tombstone one.
+    /// Read-only active `assigned_to` Relation edges; clients use
+    /// `relation_id` to tombstone one.
     #[serde(
         default,
         skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
     )]
     pub assigned_to_relations: arkret_canonical::OptionalField<Vec<ProjectionAssignedToRelation>>,
-    /// Derived, never independent storage: `true` exactly when `strand_id`
-    /// equals the parent Realm projection default_strand_id pointer written by
-    /// `ak.realm.settings.update`. A stale pointer never resolves to `true`
-    /// because the reducer rejects `set_default_strand` against a
-    /// non-existent Strand.
-    pub is_default_strand: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub created_by: Option<ActorId>,
@@ -279,9 +265,7 @@ mod projection_row_tests {
             "board_space_id": SPACE,
             "list_space_id": SPACE,
             "rank": "a0",
-            "assigned_actor_ids": [actor_value()],
             "assigned_to_relations": [assigned_relation_value()],
-            "is_default_strand": true,
             "created_by": actor_value(),
             "created_at": "2026-08-14T00:00:00.000Z",
             "updated_by": actor_value(),
@@ -372,7 +356,7 @@ mod projection_row_tests {
         assert_rejects_unknown_member::<StrandView>(strand_row_value());
         assert_rejects_each_omitted_required_member::<StrandView>(
             strand_row_value(),
-            &["strand_id", "realm_id", "state", "is_default_strand"],
+            &["strand_id", "realm_id", "state"],
         );
     }
 
@@ -387,14 +371,9 @@ mod projection_row_tests {
     }
 
     #[test]
-    fn strand_row_projects_the_derived_default_flag_and_assignment_edges() {
+    fn strand_row_projects_assignment_edges() {
         let row: StrandView = serde_json::from_value(strand_row_value()).unwrap();
-        assert!(row.is_default_strand);
-        assert_eq!(row.assigned_actor_ids.len(), 1);
-        assert_eq!(
-            row.assigned_to_relations[0].actor_id,
-            row.assigned_actor_ids[0]
-        );
+        assert_eq!(row.assigned_to_relations.len(), 1);
         assert_eq!(row.assigned_to_relations[0].relation_id.as_str(), RELATION);
     }
 }

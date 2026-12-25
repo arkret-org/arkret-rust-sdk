@@ -2,7 +2,6 @@
 //! here are shape inputs, not evidence of native authority admission.
 
 use arkret_canonical::base64url_encode;
-use arkret_canonical::canonical::sha256_digest;
 use arkret_crypto::call_recording::RecordingStreamOutput;
 use arkret_models_crypto::MlsGovernanceBindingPayload;
 use arkret_wire::{
@@ -26,7 +25,7 @@ fn scope() -> ScopeRef {
     .unwrap()
 }
 fn blob(bytes: &[u8]) -> BlobRef {
-    BlobRef::new(format!("ak:blob:{}", sha256_digest(bytes))).unwrap()
+    BlobRef::from_bytes(bytes)
 }
 fn actor() -> ActorId {
     ActorId::account(AccountId::new(

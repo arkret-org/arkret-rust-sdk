@@ -46,23 +46,27 @@ fn assert_closed_target<T: DeserializeOwned + Serialize>(
 
 #[test]
 fn strand_update_and_tracks_update_use_strand_id() {
-    for (event_kind, patch) in [
-        (
-            "ak.strand.update",
-            json!({"metadata.title": {"$op": "set", "value": "Title"}}),
-        ),
-        (
-            "ak.strand.tracks.update",
-            json!({"tracks.discussion.enabled": {"$op": "set", "value": true}}),
-        ),
-    ] {
-        assert_closed_target::<StrandPatchPayload>(
-            event_kind,
-            "strand_id",
-            "strand",
-            json!({"strand_id": format!("ak:strand:{TOKEN}"), "patch": patch}),
-        );
-    }
+    use arkret_models_collaboration::events_payloads::StrandTracksUpdatePayload;
+    assert_closed_target::<StrandPatchPayload>(
+        "ak.strand.update",
+        "strand_id",
+        "strand",
+        json!({
+            "strand_id": format!("ak:strand:{TOKEN}"),
+            "patch": {"metadata.title": {"$op": "set", "value": "Title"}},
+            "expected_commit_id": format!("ak:stream_commit:{TOKEN}"),
+        }),
+    );
+    assert_closed_target::<StrandTracksUpdatePayload>(
+        "ak.strand.tracks.update",
+        "strand_id",
+        "strand",
+        json!({
+            "strand_id": format!("ak:strand:{TOKEN}"),
+            "patch": {"tracks.discussion.enabled": {"$op": "set", "value": true}},
+            "expected_commit_id": format!("ak:stream_commit:{TOKEN}"),
+        }),
+    );
 }
 
 #[test]
@@ -71,7 +75,11 @@ fn profile_update_uses_actor_profile_id() {
         "ak.actor_profile.update",
         "actor_profile_id",
         "actor_profile",
-        json!({"actor_profile_id": format!("ak:actor_profile:{TOKEN}"), "patch": {"display_name": {"$op": "set", "value": "Name"}}}),
+        json!({
+            "actor_profile_id": format!("ak:actor_profile:{TOKEN}"),
+            "patch": {"display_name": {"$op": "set", "value": "Name"}},
+            "expected_commit_id": format!("ak:stream_commit:{TOKEN}"),
+        }),
     );
 }
 

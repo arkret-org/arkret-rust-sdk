@@ -12,20 +12,8 @@ pub fn long_text_prefix(normalized: &str) -> &str {
     &normalized[..end]
 }
 
-pub(super) fn hash_blob_ref_suite_and_hex(blob_ref: &str) -> Option<(&str, &str)> {
-    let rest = blob_ref.strip_prefix("ak:blob:")?;
-    let (suite, hex) = rest.split_once(':')?;
-    if !matches!(suite, "sha256" | "blake3") {
-        return None;
-    }
-    if hex.len() != 64
-        || !hex
-            .bytes()
-            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-    {
-        return None;
-    }
-    Some((suite, hex))
+pub(super) fn is_valid_blob_ref(blob_ref: &str) -> bool {
+    arkret_wire::BlobRef::new(blob_ref).is_ok()
 }
 
 impl ContentBlock {
@@ -172,10 +160,9 @@ impl ContentBlock {
 
         if plaintext_branch {
             let blob_ref = self.extra_str("blob_ref").unwrap_or_default();
-            if hash_blob_ref_suite_and_hex(blob_ref).is_none() {
+            if !is_valid_blob_ref(blob_ref) {
                 return Err(WireError::Protocol(
-                    "long_text blob_ref must be hash-addressed ak:blob:(sha256|blake3):<64 hex>"
-                        .to_owned(),
+                    "long_text blob_ref must be content-addressed ak:blob:<44-char>".to_owned(),
                 ));
             }
             if self.extra_u64("size_bytes").is_none() {
@@ -193,9 +180,9 @@ impl ContentBlock {
                     "E2EE long_text requires stream AEAD".into(),
                 ));
             };
-            if hash_blob_ref_suite_and_hex(stream.blob_ref.as_str()).is_none() {
+            if !is_valid_blob_ref(stream.blob_ref.as_str()) {
                 return Err(WireError::Protocol(
-                    "E2EE long_text requires hash-addressed blob_ref".into(),
+                    "E2EE long_text requires content-addressed blob_ref".into(),
                 ));
             }
         }

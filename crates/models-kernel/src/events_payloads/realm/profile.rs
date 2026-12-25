@@ -41,6 +41,41 @@ impl RealmProfile {
     }
 }
 
+/// Guarded event payload for `ak.realm.profile`
+/// (`event-payload.schema.json#/$defs/realm_profile_payload`).
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RealmProfilePayload {
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub expected_commit_id: Option<StreamCommitId>,
+    pub profile: RealmProfile,
+}
+
+impl RealmProfilePayload {
+    pub fn new(expected_commit_id: Option<StreamCommitId>, profile: RealmProfile) -> Self {
+        Self {
+            expected_commit_id,
+            profile,
+        }
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        if self.profile.schema != SchemaId::REALM_PROFILE_V1 || self.profile.title.is_empty() {
+            return Err(WireError::Protocol(
+                "schema_violation: invalid Realm profile".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn to_value(&self) -> Result<Value> {
+        self.validate()?;
+        serde_json::to_value(self).map_err(|error| {
+            WireError::Protocol(format!("Realm profile payload serialize: {error}"))
+        })
+    }
+}
+
 // `ak.realm.lifecycle.set` and `ak.realm.tombstone` are the only Realm terminal/archive lifecycle
 // payloads in v1.
 
@@ -128,7 +163,7 @@ pub const ORGANIZATION_STATEMENT_TRANSCRIPT_KIND: &str =
 #[derive(Debug, Serialize)]
 pub(super) struct OrganizationStatementTranscript<'a> {
     pub(super) kind: &'a str,
-    pub(super) statement_id: &'a str,
+    pub(super) statement_handle: &'a str,
     pub(super) realm_id: &'a RealmId,
     pub(super) organization_id: &'a DidCoreId,
     pub(super) relationship: &'a RealmOrganizationRelationship,
@@ -147,9 +182,9 @@ pub(super) struct OrganizationStatementTranscript<'a> {
     )]
     pub(super) expires_at: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) supersedes_statement_id: Option<&'a String>,
+    pub(super) supersedes_statement_handle: Option<&'a String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) revokes_statement_id: Option<&'a String>,
+    pub(super) revokes_statement_handle: Option<&'a String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) stream_commit_ref: Option<&'a StreamCommitId>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -164,11 +199,11 @@ pub(super) struct OrganizationStatementTranscript<'a> {
 
 impl RealmOrganizationPayload {
     pub fn validate(&self) -> Result<()> {
-        for statement_id in std::iter::once(self.statement_id.as_str())
-            .chain(self.supersedes_statement_id.as_deref())
-            .chain(self.revokes_statement_id.as_deref())
+        for statement_handle in std::iter::once(self.statement_handle.as_str())
+            .chain(self.supersedes_statement_handle.as_deref())
+            .chain(self.revokes_statement_handle.as_deref())
         {
-            validate_bounded_non_typed_identifier(statement_id, 256)
+            validate_bounded_non_typed_identifier(statement_handle, 256)
                 .map_err(|reason| WireError::Protocol(reason.into()))?;
         }
         Ok(())
@@ -192,7 +227,7 @@ pub fn realm_organization_statement_signing_bytes(
     let authorization = &payload.authorization;
     let transcript = OrganizationStatementTranscript {
         kind: ORGANIZATION_STATEMENT_TRANSCRIPT_KIND,
-        statement_id: &payload.statement_id,
+        statement_handle: &payload.statement_handle,
         realm_id,
         organization_id: &payload.organization_id,
         relationship: &payload.relationship,
@@ -201,8 +236,8 @@ pub fn realm_organization_statement_signing_bytes(
         issued_at: payload.issued_at,
         not_before: payload.not_before,
         expires_at: payload.expires_at,
-        supersedes_statement_id: payload.supersedes_statement_id.as_ref(),
-        revokes_statement_id: payload.revokes_statement_id.as_ref(),
+        supersedes_statement_handle: payload.supersedes_statement_handle.as_ref(),
+        revokes_statement_handle: payload.revokes_statement_handle.as_ref(),
         stream_commit_ref: payload.stream_commit_ref.as_ref(),
         organization_policy_ref: payload.organization_policy_ref.as_ref(),
         issuer: &authorization.issuer_id,
@@ -254,7 +289,7 @@ pub enum RealmMediaCallMode {
 // `event-payload.schema.json#/$defs/media_service_focus`.
 pub struct MediaServiceFocus {
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub focus_id: NonEmptyString,
+    pub focus_handle: NonEmptyString,
     pub focus_kind: MediaBackendKind,
     #[serde(
         default,
@@ -285,11 +320,13 @@ pub struct MediaServiceFocus {
 
 impl MediaServiceFocus {
     /// Enforces the profile constraints the derived `Deserialize` cannot carry:
-    /// the `non_typed_identifier_floor` on `focus_id` and the URL scheme
+    /// the `non_typed_identifier_floor` on `focus_handle` and the URL scheme
     /// patterns on the three endpoint fields.
     pub fn validate(&self) -> Result<()> {
-        if validate_bounded_non_typed_identifier(self.focus_id.as_str(), 256).is_err() {
-            return media_schema_violation("media service focus_id must not use the ak: namespace");
+        if validate_bounded_non_typed_identifier(self.focus_handle.as_str(), 256).is_err() {
+            return media_schema_violation(
+                "media service focus_handle must not use the ak: namespace",
+            );
         }
         if !is_url_with_scheme(&self.token_endpoint, "https://") {
             return media_schema_violation("media service token_endpoint must be an https URL");
@@ -407,7 +444,6 @@ impl RealmMediaServiceValue {
 }
 
 /// `realm_settings.media_service` payload.
-///
 pub(super) fn media_schema_violation<T>(message: &str) -> Result<T> {
     Err(WireError::Protocol(format!("schema_violation: {message}")))
 }
@@ -439,7 +475,7 @@ pub struct GhostExternalNamespace {
     #[serde(with = "arkret_wire::applet_protocol")]
     pub protocol: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub instance_id: String,
+    pub external_instance_id: String,
 }
 
 impl GhostExternalNamespace {
@@ -449,12 +485,13 @@ impl GhostExternalNamespace {
                 "invalid Ghost external protocol".into(),
             ));
         }
-        validate_bounded_non_typed_identifier(&self.instance_id, 256)
+        validate_bounded_non_typed_identifier(&self.external_instance_id, 256)
             .map_err(|reason| WireError::Protocol(reason.into()))
     }
 
     pub fn contains(&self, external_ref: &GhostExternalRef) -> bool {
-        self.protocol == external_ref.protocol && self.instance_id == external_ref.instance_id
+        self.protocol == external_ref.protocol
+            && self.external_instance_id == external_ref.external_instance_id
     }
 }
 
@@ -465,7 +502,7 @@ pub struct GhostExternalRef {
     #[serde(with = "arkret_wire::applet_protocol")]
     pub protocol: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub instance_id: String,
+    pub external_instance_id: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub external_user_id: String,
 }
@@ -498,7 +535,7 @@ impl RealmGhostCreatePayload {
     pub fn validate(&self) -> Result<()> {
         GhostExternalNamespace {
             protocol: self.external_ref.protocol.clone(),
-            instance_id: self.external_ref.instance_id.clone(),
+            external_instance_id: self.external_ref.external_instance_id.clone(),
         }
         .validate()?;
         validate_bounded_non_typed_identifier(&self.external_ref.external_user_id, 256)
@@ -536,6 +573,7 @@ pub struct RealmGhostStatusValue {
 #[serde(deny_unknown_fields)]
 pub struct RealmGhostProfileUpdatePayload {
     pub realm_ghost_id: RealmGhostId,
+    pub expected_commit_id: StreamCommitId,
     #[serde(deserialize_with = "deserialize_ghost_display_name")]
     pub display_name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -547,6 +585,7 @@ pub struct RealmGhostProfileUpdatePayload {
 #[serde(deny_unknown_fields)]
 pub struct RealmGhostStatusSetPayload {
     pub realm_ghost_id: RealmGhostId,
+    pub expected_commit_id: StreamCommitId,
     pub status: RealmGhostStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]

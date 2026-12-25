@@ -386,17 +386,24 @@ pub fn handle_claim_proof_signing_bytes(proof: &PayloadProof) -> Result<Vec<u8>>
         .as_ref()
         .ok_or_else(|| protocol("handle claim proof requires payload_digest"))?;
     let domain = match proof.domain.as_deref() {
-        Some(domain @ (HANDLE_CLAIM_PROOF_DOMAIN | HANDLE_CLAIM_STATUS_DOMAIN | HANDLE_CLAIM_REVOCATION_DOMAIN)) => domain,
+        Some(
+            domain @ (HANDLE_CLAIM_PROOF_DOMAIN
+            | HANDLE_CLAIM_STATUS_DOMAIN
+            | HANDLE_CLAIM_REVOCATION_DOMAIN),
+        ) => domain,
         _ => return Err(protocol("invalid handle claim proof domain")),
     };
-    arkret_wire::native_signing_bytes(domain, &HandleClaimProofSigningInput {
-        verification_method: &proof.verification_method,
-        payload_digest,
-        created_at: proof.created_at,
-        domain: &proof.domain,
-        audience: &proof.audience,
-        proof_purpose: &proof.proof_purpose,
-    })
+    arkret_wire::native_signing_bytes(
+        domain,
+        &HandleClaimProofSigningInput {
+            verification_method: &proof.verification_method,
+            payload_digest,
+            created_at: proof.created_at,
+            domain: &proof.domain,
+            audience: &proof.audience,
+            proof_purpose: &proof.proof_purpose,
+        },
+    )
     .map_err(|error| protocol(error.to_string()))
 }
 

@@ -20,7 +20,7 @@ fn operation_lists_follow_registry_order() {
                 ProfileOperationDirection::Provide => "provide",
                 ProfileOperationDirection::Consume => "consume",
             };
-            json!({"direction":direction,"operation_id":op.operation_id,"binding_kind":op.binding_kind})
+            json!({"direction":direction,"operation":op.operation_id,"binding_kind":op.binding_kind})
         }).collect();
         assert_eq!(
             Value::Array(actual),
@@ -83,7 +83,7 @@ fn serialized_values_and_required_text_match_the_registries() {
     for feature in FEATURES {
         let row = lookup(
             &registry["feature_registry"]["features"],
-            "feature_id",
+            "feature",
             feature.feature_id,
         );
         assert_eq!(

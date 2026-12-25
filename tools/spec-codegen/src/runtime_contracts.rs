@@ -45,25 +45,23 @@ fn generate_http_signature_contract(inputs: &SpecInputs) -> Result<String> {
     let profile = registry
         .freshness_profiles
         .iter()
-        .find(|profile| {
-            profile.freshness_profile_id == registry.common_contract.freshness_profile_id
-        })
+        .find(|profile| profile.freshness_profile == registry.common_contract.freshness_profile)
         .ok_or_else(|| {
             anyhow::anyhow!(
                 "HTTP signature common contract references unknown freshness profile {}",
-                registry.common_contract.freshness_profile_id
+                registry.common_contract.freshness_profile
             )
         })?;
     let max_lifetime = profile.max_signature_lifetime_seconds.ok_or_else(|| {
         anyhow::anyhow!(
             "HTTP signature freshness profile {} has no max_signature_lifetime_seconds",
-            profile.freshness_profile_id
+            profile.freshness_profile
         )
     })?;
     let created_skew = profile.created_skew_seconds.ok_or_else(|| {
         anyhow::anyhow!(
             "HTTP signature freshness profile {} has no created_skew_seconds",
-            profile.freshness_profile_id
+            profile.freshness_profile
         )
     })?;
     if max_lifetime <= 0 || created_skew < 0 {
@@ -79,7 +77,7 @@ fn generate_http_signature_contract(inputs: &SpecInputs) -> Result<String> {
         bail!("HTTP signature scenario ids must be unique");
     }
     for scenario in &registry.scenarios {
-        if scenario.freshness_profile_id != profile.freshness_profile_id {
+        if scenario.freshness_profile != profile.freshness_profile {
             bail!(
                 "HTTP signature scenario {} does not use the common freshness profile",
                 scenario.scenario_id
@@ -101,7 +99,7 @@ fn generate_http_signature_contract(inputs: &SpecInputs) -> Result<String> {
         &format!(
             "http_signature_scenarios={}, freshness_profile={}",
             registry.scenarios.len(),
-            profile.freshness_profile_id
+            profile.freshness_profile
         ),
     );
     output.push_str(
@@ -141,7 +139,7 @@ pub struct HttpSignatureScenarioDescriptor {\n\
     writeln!(
         output,
         "pub const HTTP_SIGNATURE_FRESHNESS_PROFILE_ID: &str = {};",
-        rust_string(&profile.freshness_profile_id)
+        rust_string(&profile.freshness_profile)
     )
     .expect("write to String");
     writeln!(
@@ -215,7 +213,7 @@ pub struct HttpSignatureScenarioDescriptor {\n\
             rust_string(&scenario.scenario_id),
             string_slice(&scenario.additional_covered_components),
             string_slice(&scenario.required_headers),
-            rust_string(&scenario.freshness_profile_id),
+            rust_string(&scenario.freshness_profile),
             string_slice(&scenario.operations),
         )
         .expect("write to String");
@@ -417,7 +415,7 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
         .operations
         .operations
         .iter()
-        .map(|row| row.operation_id.as_str())
+        .map(|row| row.operation.as_str())
         .collect::<BTreeSet<_>>();
     let approval = &inputs.capability_actions.approval_requirement_eligibility;
     let eligibility_kinds = approval
@@ -482,11 +480,11 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
         bail!("approval evidence carrier ids must be unique");
     }
     for carrier in &approval.carriers {
-        if !operations.contains(carrier.operation_id.as_str()) {
+        if !operations.contains(carrier.operation.as_str()) {
             bail!(
                 "approval evidence carrier {} references unknown operation {}",
                 carrier.carrier_id,
-                carrier.operation_id
+                carrier.operation
             );
         }
         if !matches!(
@@ -598,7 +596,7 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
                 .operations
                 .operations
                 .iter()
-                .find(|operation| operation.operation_id == carrier.operation_id)
+                .find(|operation| operation.operation == carrier.operation)
                 .and_then(|operation| operation.durable_effect.as_ref())
                 .is_some_and(|effect| {
                     effect.kind == "event_log"
@@ -897,7 +895,7 @@ fn generate_registry_descriptors(inputs: &SpecInputs) -> String {
         .iter()
         .filter(|row| row.status == "active")
         .collect::<Vec<_>>();
-    schemas.sort_by_key(|row| &row.schema_id);
+    schemas.sort_by_key(|row| &row.schema);
     let mut patterns = inputs
         .account_data
         .account_data_key_patterns
@@ -1044,7 +1042,7 @@ pub const REGISTERED_ID_KINDS: &[IdKindDescriptor] = &[
             "    ApprovalEvidenceCarrierDescriptor {{ carrier_id: {}, carrier_class: {}, operation_id: {}, request_schema_ref: {}, carrier_schema_ref: {}, carrier_field: {}, evidence_schema_ref: {}, allowed_target_kinds: {} }},",
             rust_string(&row.carrier_id),
             rust_string(&row.carrier_class),
-            rust_string(&row.operation_id),
+            rust_string(&row.operation),
             rust_string(&row.request_schema_ref),
             rust_string(&row.carrier_schema_ref),
             rust_string(&row.carrier_field),
@@ -1092,7 +1090,7 @@ pub const REGISTERED_ID_KINDS: &[IdKindDescriptor] = &[
         writeln!(
             output,
             "    SchemaDescriptor {{ schema_id: SchemaId::{}, file: {} }},",
-            associated_name(&row.schema_id, &["ak.schema.", "ak."]),
+            associated_name(&row.schema, &["ak.schema.", "ak."]),
             rust_string(&row.file)
         )
         .expect("write to String");

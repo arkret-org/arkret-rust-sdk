@@ -52,9 +52,7 @@ pub use arkret_http_client::submit_membership_with_grant;
 pub use arkret_identity::contact_authorization;
 #[cfg(feature = "extension-realm-actor")]
 pub use arkret_identity::managed_actor_authoring;
-pub use arkret_identity::mls_join_delegation::{
-    verify_membership_grant_author,
-};
+pub use arkret_identity::mls_join_delegation::verify_membership_grant_author;
 #[cfg(all(feature = "extension-call", feature = "client"))]
 pub mod call_recording;
 mod sdk_error;
@@ -86,17 +84,16 @@ pub use arkret_crypto as crypto;
 pub use arkret_crypto::{account_data_crypto, identity_root, search_shard};
 pub use arkret_egress_policy as network_policy;
 pub use arkret_event_draft::{
-    AppletBridgeErrorBuilder, EVENT_PAYLOAD_BINDINGS, EventContentDraft,
-    EventContentEnvelope, EventContentEnvelopesExt, EventDraftKindConformanceVector,
-    EventDraftKindRegistry, EventDraftKindSpec, EventDraftKindValidation, EventIntent,
-    EventMetadataSendGate, EventMetadataSendGateExt, EventPayloadBinding, EventPayloadExt,
-    EventSpec, GhostActorProfileRequest, LocalOperationDraft,
-    LocalOperationSpec, MessageEventPayload, MlsEnvelopeOperationExt, ProjectedEventOperation,
-    ProjectionContext, RsvpAuthoring, RsvpResponseBranch, StrandCreateObject, TypedEventDraft,
-    accountability_grant_intent, apply_rank_rebalance, bootstrap,
-    event_draft_kind_conformance_vectors, local_operation_spec, prepare_rank_rebalance,
-    rank_between, rank_exhausted,
-    validate_event_for_submit, validate_event_payload,
+    AppletBridgeErrorBuilder, EVENT_PAYLOAD_BINDINGS, EventContentDraft, EventContentEnvelope,
+    EventContentEnvelopesExt, EventDraftKindConformanceVector, EventDraftKindRegistry,
+    EventDraftKindSpec, EventDraftKindValidation, EventIntent, EventMetadataSendGate,
+    EventMetadataSendGateExt, EventPayloadBinding, EventPayloadExt, EventSpec,
+    GhostActorProfileRequest, LocalOperationDraft, LocalOperationSpec, MessageEventPayload,
+    MlsEnvelopeOperationExt, ProjectedEventOperation, ProjectionContext, RsvpAuthoring,
+    RsvpResponseBranch, StrandCreateObject, TypedEventDraft, accountability_grant_intent,
+    apply_rank_rebalance, bootstrap, event_draft_kind_conformance_vectors, local_operation_spec,
+    prepare_rank_rebalance, rank_between, rank_exhausted, validate_event_for_submit,
+    validate_event_payload,
 };
 #[cfg(feature = "client")]
 pub use arkret_http_client as http_client;
@@ -106,8 +103,8 @@ pub use arkret_http_client::service_resolution_fetcher::{
 };
 pub use arkret_identifiers as identifiers;
 pub use arkret_identifiers::{
-    ActorProfileId, AppletId, BackupId, BackupSeriesId, BlobId, BlobRef, BlockId, CallId,
-    CallRecordingId, ConsentId, DeviceId, DeviceMessageId, DeviceMessageTransactionId, Did,
+    ActorProfileId, AppletId, BackupId, BackupSeriesId, BlobRef, BlockId, CallId, CallRecordingId,
+    ConsentId, DeviceId, DeviceMessageId, DeviceMessageTransactionId, DevicePairingRequestId, Did,
     DidCoreId, EventId, GrantId, Hash, Hlc, InviteId, InviteLocatorId, LocalOperationId, MessageId,
     MessageStreamId, NotificationProjectionId, PolicyId, RealmAuthorityHandoffId, RealmId,
     RealmInviteLinkId, RealmSnapshotId, ReceiptId, RecoverySessionId, RelationId, RequestId,
@@ -245,6 +242,9 @@ pub use arkret_models_collaboration::strand_watch_operations::*;
 pub use arkret_models_collaboration::sync_frames::current_states::*;
 pub use arkret_models_collaboration::sync_frames::websocket::*;
 pub use arkret_models_collaboration::{contact_operations, direct_conversation};
+pub use arkret_models_crypto::account_content_backup::{
+    KeyBackupUnlockProof, KeysBackupsUnlockRequestBody,
+};
 pub use arkret_models_crypto::artifacts_keys::*;
 pub use arkret_models_crypto::authority_set_policy::*;
 pub use arkret_models_crypto::encrypted_attachment::*;
@@ -267,9 +267,6 @@ pub use arkret_models_crypto::mls_records::{
 };
 pub use arkret_models_crypto::protected_payload::{
     MlsEncryptedPayload, MlsPayloadType, PlainPayload, ProtectedPayload,
-};
-pub use arkret_models_crypto::account_content_backup::{
-    KeyBackupUnlockProof, KeysBackupsUnlockRequestBody,
 };
 pub use arkret_models_crypto::recovery_policy::*;
 pub use arkret_models_crypto::recovery_session::*;
@@ -463,7 +460,7 @@ pub use arkret_signatures::{
     realm_organization, realm_organization_statement_sign, service_identity, webvh,
 };
 pub use arkret_wire::accepted_device_possession::*;
-pub use arkret_wire::applet_revoke_mode::AppletRevokeMode;
+pub use arkret_wire::applet_revoke_mode::{AppletFenceRef, AppletFenceScope, AppletRevokeMode};
 pub use arkret_wire::authored_event::AuthoredEvent;
 pub use arkret_wire::authority_commit::*;
 pub use arkret_wire::consent_scope::*;
@@ -510,16 +507,16 @@ pub use arkret_wire::webvh_parameters::{
 pub use arkret_wire::wire_presence::WirePresence;
 pub use arkret_wire::wire_strings::*;
 pub use arkret_wire::{
-    AccountDataKey, BindingKind, CapabilityActionId, DIGEST_SUITES, DidFreshnessProfileId,
-    DidFreshnessRiskTier, EXPORTER_LABELS, EventKind, ExporterLabelId, GenesisSalt, HPKE_SUITES,
-    IdempotencyKey, KeyPackageClaimId, KeyPackageRef, MLS_CIPHERSUITES, MLS_EXTENSIONS,
-    MlsCiphersuiteId, PROOF_CONTEXTS, PayloadSigner, ProfileId, ProfileRole, ProofContextId,
-    ProtocolOpaqueId, ProtocolSignature, QUERY_AUTH_PARAMETER_NAMES, RELATION_KIND_DESCRIPTORS,
-    ReservationHandle, ResourceSelectorKind, SERVICE_KIND_DESCRIPTORS,
-    SERVICE_OPERATION_DESCRIPTORS, SIGNATURE_ALGORITHMS, SchemaId, ServiceKind,
-    ServiceOperationDescriptor, ServiceOperationId, SignerEvidenceRef, SpaceSelectorId, WireError,
-    WireResourceSelector, XExtensionMap, contains_query_auth_material, error_codes, event_spec,
-    is_query_auth_parameter,
+    AccountDataKey, AppletFenceRef, AppletFenceScope, BindingKind, CapabilityActionId,
+    DIGEST_SUITES, DidFreshnessProfileId, DidFreshnessRiskTier, EXPORTER_LABELS, EndpointBundleRef,
+    EventKind, ExporterLabelId, GenesisSalt, HPKE_SUITES, IdempotencyKey, KeyPackageClaimId,
+    KeyPackageRef, MLS_CIPHERSUITES, MLS_EXTENSIONS, MlsCiphersuiteId, PROOF_CONTEXTS,
+    PayloadSigner, ProfileId, ProfileRole, ProofContextId, ProtocolOpaqueId, ProtocolSignature,
+    QUERY_AUTH_PARAMETER_NAMES, RELATION_KIND_DESCRIPTORS, ReservationHandle, ResourceSelectorKind,
+    SERVICE_KIND_DESCRIPTORS, SERVICE_OPERATION_DESCRIPTORS, SIGNATURE_ALGORITHMS, SchemaId,
+    ServiceKind, ServiceOperationDescriptor, ServiceOperationId, SignerEvidenceRef,
+    SpaceSelectorId, WireError, WireResourceSelector, XExtensionMap, contains_query_auth_material,
+    error_codes, event_spec, is_query_auth_parameter,
 };
 pub use sdk_error::{Error, Result};
 
@@ -565,8 +562,8 @@ pub use arkret_crypto::{
     AeadNonceReplayTracker, compose_aead_nonce, verify_aead_sender_nonce,
 };
 pub use arkret_identifiers::hlc::{
-    AUTHORIZATION_START_MS, HlcComponents, HlcFutureDrift, compare_hlc,
-    parse_hlc, time_until_hlc, validate_hlc_format, validate_hlc_future_drift,
+    AUTHORIZATION_START_MS, HlcComponents, HlcFutureDrift, compare_hlc, parse_hlc, time_until_hlc,
+    validate_hlc_format, validate_hlc_future_drift,
 };
 pub use arkret_models_collaboration::{
     SignalAgentProductAuthority, SignalDeliveryAuthority, SignalProductAuthority, SignalStreamFrame,

@@ -5,7 +5,7 @@ use super::*;
 #[serde(deny_unknown_fields)]
 pub struct AppletInstallResponseBody {
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub install_id: String,
+    pub install_handle: String,
     pub applet_id: AppletId,
     pub service_id: DidCoreId,
     #[serde(rename = "registration_event_id")]
@@ -107,7 +107,7 @@ pub struct AppletRevokePlan {
     pub membership_removals: Vec<AppletMembershipRemoveIntent>,
     pub widget_token_refs: Vec<String>,
     pub registration_event_id: EventId,
-    pub planned_fence_refs: Vec<AppletRevokeLocalEffectRef>,
+    pub planned_fence_refs: Vec<AppletFenceRef>,
 }
 
 impl AppletRevokePlan {
@@ -116,27 +116,30 @@ impl AppletRevokePlan {
         mode: AppletRevokeMode,
         runtime_fenced: bool,
         widget_fenced: bool,
-    ) -> Vec<AppletRevokeLocalEffectRef> {
+    ) -> Vec<AppletFenceRef> {
         let mut refs = Vec::with_capacity(2);
         if !runtime_fenced && mode != AppletRevokeMode::RevokeWidgetOnly {
-            refs.push(AppletRevokeLocalEffectRef(format!(
-                "ak:applet_fence:{registration}:runtime"
-            )));
+            refs.push(AppletFenceRef::new(
+                registration.clone(),
+                AppletFenceScope::Runtime,
+            ));
         }
         if !widget_fenced && mode != AppletRevokeMode::RevokeRuntimeOnly {
-            refs.push(AppletRevokeLocalEffectRef(format!(
-                "ak:applet_fence:{registration}:widget"
-            )));
+            refs.push(AppletFenceRef::new(
+                registration.clone(),
+                AppletFenceScope::Widget,
+            ));
         }
         refs
     }
 
-    pub fn local_effects(&self) -> Result<Vec<AppletRevokeLocalEffectRef>> {
+    pub fn local_effects(&self) -> Result<(Vec<AppletFenceRef>, Vec<arkret_wire::WidgetTokenId>)> {
         let possible = Self::fences(&self.registration_event_id, self.revoke_mode, false, false);
-        if self
-            .planned_fence_refs
-            .windows(2)
-            .any(|pair| pair[0] >= pair[1])
+        if self.planned_fence_refs.len() > 2
+            || self
+                .planned_fence_refs
+                .windows(2)
+                .any(|pair| pair[0] >= pair[1])
             || self
                 .planned_fence_refs
                 .iter()
@@ -147,7 +150,7 @@ impl AppletRevokePlan {
             || self
                 .widget_token_refs
                 .windows(2)
-                .any(|pair| pair[0] >= pair[1])
+                .any(|pair| pair[0].as_bytes() >= pair[1].as_bytes())
             || self
                 .widget_token_refs
                 .iter()
@@ -159,11 +162,11 @@ impl AppletRevokePlan {
                 "Invalid Applet revoke inventory or fence".into(),
             ));
         }
-        let mut refs = self.planned_fence_refs.clone();
+        let mut widget_tokens = Vec::with_capacity(self.widget_token_refs.len());
         for item in &self.widget_token_refs {
-            refs.push(AppletRevokeLocalEffectRef::new(item.clone())?);
+            widget_tokens.push(item.parse()?);
         }
-        Ok(refs)
+        Ok((self.planned_fence_refs.clone(), widget_tokens))
     }
 }
 
@@ -174,51 +177,6 @@ pub struct AppletRevokePreviewResponseBody {
     pub revoke_plan: AppletRevokePlan,
 }
 
-/// Service-local revoke effect identity. Event and StreamCommit identifiers
-/// are rejected because only Event admission can produce the corresponding
-/// committed effect coordinate.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
-pub struct AppletRevokeLocalEffectRef(pub(super) String);
-
-impl AppletRevokeLocalEffectRef {
-    pub fn new(value: impl Into<String>) -> Result<Self> {
-        let value = value.into();
-        let fence = value
-            .strip_prefix("ak:applet_fence:")
-            .and_then(|payload| payload.rsplit_once(':'))
-            .is_some_and(|(event, kind)| {
-                event.parse::<EventId>().is_ok() && matches!(kind, "runtime" | "widget")
-            });
-        if !fence && value.parse::<arkret_wire::WidgetTokenId>().is_err() {
-            return Err(WireError::Protocol(
-                "expected an Applet fence or UUIDv7 Widget token".into(),
-            ));
-        }
-        Ok(Self(value))
-    }
-
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        self.0.as_str()
-    }
-}
-
-impl TryFrom<String> for AppletRevokeLocalEffectRef {
-    type Error = WireError;
-
-    fn try_from(value: String) -> Result<Self> {
-        Self::new(value)
-    }
-}
-
-impl From<AppletRevokeLocalEffectRef> for String {
-    fn from(value: AppletRevokeLocalEffectRef) -> Self {
-        value.0
-    }
-}
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -227,7 +185,8 @@ pub struct AppletRevokeResponseBody {
     pub effective_stream_head: arkret_wire::CommitStreamHead,
     pub capability_revoke_commit_refs: Vec<CommittedEventRef>,
     pub membership_state_commit_refs: Vec<CommittedEventRef>,
-    pub local_effect_refs: Vec<AppletRevokeLocalEffectRef>,
+    pub applied_fence_refs: Vec<AppletFenceRef>,
+    pub revoked_widget_token_ids: Vec<arkret_wire::WidgetTokenId>,
 }
 
 impl AppletRevokeRequestBody {
@@ -337,6 +296,7 @@ impl AppletRevokeResponseBody {
         request: &AppletRevokeRequestBody,
     ) -> Result<()> {
         self.validate_for_applet(&plan.applet_id, request)?;
+        let (planned_fences, planned_tokens) = plan.local_effects()?;
         if plan.service_id != request.service_id
             || plan.effective_scope != request.effective_scope
             || plan.reason_code != request.reason_code
@@ -344,7 +304,8 @@ impl AppletRevokeResponseBody {
             || canonical::canonical_sha256(plan)? != request.revoke_plan_digest.as_str()
             || plan.capability_revocations.len() != request.capability_revoke_events.len()
             || plan.membership_removals.len() != request.membership_state_events.len()
-            || self.local_effect_refs != plan.local_effects()?
+            || self.applied_fence_refs != planned_fences
+            || self.revoked_widget_token_ids != planned_tokens
         {
             return Err(WireError::Protocol(
                 "Applet revoke receipt differs from its selected plan".into(),
@@ -368,35 +329,31 @@ impl AppletRevokeResponseBody {
             || self.membership_state_commit_refs.len() != request.membership_state_events.len()
             || self.capability_revoke_commit_refs.len() > 64
             || self.membership_state_commit_refs.len() > 64
-            || self.local_effect_refs.len() > 258
+            || self.applied_fence_refs.len() > 2
             || self
-                .local_effect_refs
+                .applied_fence_refs
                 .windows(2)
                 .any(|pair| pair[0] >= pair[1])
+            || self.revoked_widget_token_ids.len() > 256
+            || self
+                .revoked_widget_token_ids
+                .windows(2)
+                .any(|pair| pair[0].as_str().as_bytes() >= pair[1].as_str().as_bytes())
+            || (request.revoke_mode == AppletRevokeMode::RevokeRuntimeOnly
+                && !self.revoked_widget_token_ids.is_empty())
             || (request.revoke_mode == AppletRevokeMode::RevokeWidgetOnly && count != 0)
         {
             return Err(invalid());
         }
-        let mut registration = None;
-        let mut tokens = 0;
-        for item in &self.local_effect_refs {
-            if item.as_str().starts_with("ak:widget_token:") {
-                tokens += 1;
-                if tokens > 256 || request.revoke_mode == AppletRevokeMode::RevokeRuntimeOnly {
-                    return Err(invalid());
-                }
-                continue;
-            }
-            let (event, kind) = item
-                .as_str()
-                .strip_prefix("ak:applet_fence:")
-                .and_then(|value| value.rsplit_once(':'))
-                .ok_or_else(invalid)?;
-            if event.parse::<EventId>().is_err()
-                || registration.replace(event).is_some_and(|old| old != event)
-                || !matches!(kind, "runtime" | "widget")
-                || (kind == "runtime" && request.revoke_mode == AppletRevokeMode::RevokeWidgetOnly)
-                || (kind == "widget" && request.revoke_mode == AppletRevokeMode::RevokeRuntimeOnly)
+        let mut registration: Option<&EventId> = None;
+        for fence in &self.applied_fence_refs {
+            if registration
+                .replace(&fence.registration_event_id)
+                .is_some_and(|old| old != &fence.registration_event_id)
+                || (fence.fence_scope == AppletFenceScope::Runtime
+                    && request.revoke_mode == AppletRevokeMode::RevokeWidgetOnly)
+                || (fence.fence_scope == AppletFenceScope::Widget
+                    && request.revoke_mode == AppletRevokeMode::RevokeRuntimeOnly)
             {
                 return Err(invalid());
             }

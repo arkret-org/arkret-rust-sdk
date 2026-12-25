@@ -203,7 +203,7 @@ pub(super) fn payload_schema_ref_for_event_entry(
                 schema.get("file").and_then(Value::as_str) == Some(file)
                     && schema.get("fragment").is_none()
             })?
-            .get("schema_id")
+            .get("schema")
             .and_then(Value::as_str)?;
         return Some(match fragment {
             Some(fragment) => format!("{schema_id}#{fragment}"),
@@ -550,10 +550,10 @@ mod tests {
         });
         let mut registry = json!({"schemas": [
             {"file":"schemas/search-service.schema.json",
-             "schema_id":"ak.schema.encrypted_index_manifest.v1",
+             "schema":"ak.schema.encrypted_index_manifest.v1",
              "fragment":"#/$defs/encrypted_index_manifest"},
             {"file":"schemas/search-service.schema.json",
-             "schema_id":"ak.schema.search_service.v1"},
+             "schema":"ak.schema.search_service.v1"},
         ]});
         assert_eq!(
             payload_schema_ref_for_event_entry(&event, &registry).as_deref(),
@@ -568,7 +568,7 @@ mod tests {
         let schema_registry = json!({
             "schemas": [{
                 "file": "schemas/event-payload.schema.json",
-                "schema_id": SchemaId::EVENT_PAYLOAD_V1
+                "schema": SchemaId::EVENT_PAYLOAD_V1
             }]
         });
         assert_eq!(
@@ -715,7 +715,7 @@ mod tests {
 
     fn realm_organization_active_payload() -> Value {
         json!({
-            "statement_id": "org-stmt-1",
+            "statement_handle": "org-stmt-1",
             "organization_id": "ak:did_core:webvh:example.test",
             "relationship": "owner",
             "status": "active",
@@ -749,7 +749,7 @@ mod tests {
             .map(String::as_str)
             .collect();
         for field in [
-            "statement_id",
+            "statement_handle",
             "organization_id",
             "relationship",
             "status",
@@ -777,10 +777,10 @@ mod tests {
             )
             .unwrap();
 
-        // Revoked positive case (carries revokes_statement_id).
+        // Revoked positive case (carries revokes_statement_handle).
         let mut revoked = realm_organization_active_payload();
         revoked["status"] = json!("revoked");
-        revoked["revokes_statement_id"] = json!("org-stmt-0");
+        revoked["revokes_statement_handle"] = json!("org-stmt-0");
         catalog
             .validate_payload("ak.realm.organization", &revoked)
             .unwrap();
@@ -791,14 +791,14 @@ mod tests {
     fn strong_catalog_rejects_invalid_realm_organization_statements() {
         let catalog = event_payload_validator_catalog_from_configured_spec_artifacts().unwrap();
 
-        // revoked status without revokes_statement_id.
+        // revoked status without revokes_statement_handle.
         let mut revoked_missing = realm_organization_active_payload();
         revoked_missing["status"] = json!("revoked");
         assert!(
             catalog
                 .validate_payload("ak.realm.organization", &revoked_missing)
                 .is_err(),
-            "revoked without revokes_statement_id must fail"
+            "revoked without revokes_statement_handle must fail"
         );
 
         // governance_service issuer without delegation_ref.

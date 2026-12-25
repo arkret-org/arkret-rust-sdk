@@ -10,7 +10,7 @@ fn attachment() -> Value {
         arkret_schema_conformance::spec_json_artifact("fixtures/blob-content-key-fixture.json")
             .unwrap();
     json!({
-        "blob_ref": format!("ak:blob:sha256:{}", "ab".repeat(32)),
+        "blob_ref": arkret_wire::BlobRef::from_sha256([0xab; 32]),
         "encrypted": true,
         "encryption_profile": "ak.blob.stream_aead.v1",
         "encryption_algorithm": "mls_exporter_aead_xchacha20poly1305_stream",
@@ -45,7 +45,7 @@ fn encrypted_media_resolves_by_resource_and_rejects_conflicting_authenticated_me
     for (field, changed) in [
         (
             "blob_ref",
-            json!(format!("ak:blob:sha256:{}", "ef".repeat(32))),
+            json!(arkret_wire::BlobRef::from_sha256([0xef; 32])),
         ),
         ("mime_type", json!("image/png")),
         ("size_bytes", json!(1)),
@@ -158,7 +158,7 @@ fn registered_media_and_thumbnail_paths_are_independent() {
     let mut main = attachment();
     main["media_type"] = json!("image/png");
     let mut preview = main.clone();
-    preview["blob_ref"] = json!(format!("ak:blob:sha256:{}", "cd".repeat(32)));
+    preview["blob_ref"] = json!(arkret_wire::BlobRef::from_sha256([0xcd; 32]));
     preview["content_key_salt"] = json!("qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo");
     let image = json!({
         "kind":"ak.content.image","body":"photo","attachment":main,

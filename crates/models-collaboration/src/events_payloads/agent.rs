@@ -198,23 +198,19 @@ impl AgentKeyRevokePayload {
 
 impl AgentActionRequestPayload {
     pub fn validate(&self) -> Result<()> {
-        validate_scoped_agent_handles(
-            std::iter::once(self.request_id.as_str()).chain(self.draft_id.as_deref()),
-        )
+        validate_scoped_agent_handles(self.draft_handle.as_deref())
     }
 }
 
 impl AgentActionRejectPayload {
     pub fn validate(&self) -> Result<()> {
-        validate_scoped_agent_handles([self.rejection_id.as_str(), self.request_id.as_str()])
+        validate_scoped_agent_handles([self.rejection_handle.as_str()])
     }
 }
 
 impl AgentActionApprovePayload {
     pub fn validate(&self) -> Result<()> {
-        validate_scoped_agent_handles(
-            std::iter::once(self.approval_id.as_str()).chain(self.request_id.as_deref()),
-        )
+        validate_scoped_agent_handles([self.approval_handle.as_str()])
     }
 
     /// Whether an Event covered by a StreamCommit with `committed_at` falls
@@ -372,7 +368,7 @@ mod tests {
 
     fn approve_value() -> Value {
         json!({
-            "approval_id": "approval-1",
+            "approval_handle": "approval-1",
             "agent_id": "ak:did_core:webvh:z6mkfixture:agent.example",
             "proposed_action": "publish",
             "target": { "kind": "event" },

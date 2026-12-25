@@ -71,15 +71,18 @@ fn build_agent_lifecycle_intent<K: EventSpec>(
     .into_intent(input.status_changed_at)
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn build_agent_pause_intent(
     agent_actor_id: ActorId,
     controller_actor_id: ActorId,
     principal_control_scope_ref: ScopeRef,
     pcr_genesis_event_id: EventId,
+    expected_commit_id: arkret_wire::StreamCommitId,
     reason: Option<arkret_wire::AuditReasonText>,
     status_changed_at: Timestamp,
 ) -> Result<EventIntent> {
     let payload = AgentPausePayload {
+        expected_commit_id,
         status_changed_at,
         reason,
     };
@@ -98,9 +101,11 @@ pub fn build_agent_resume_intent(
     controller_actor_id: ActorId,
     principal_control_scope_ref: ScopeRef,
     pcr_genesis_event_id: EventId,
+    expected_commit_id: arkret_wire::StreamCommitId,
     status_changed_at: Timestamp,
 ) -> Result<EventIntent> {
     let payload = AgentResumePayload {
+        expected_commit_id,
         status_changed_at,
         reason: None,
     };
@@ -120,6 +125,7 @@ pub fn build_agent_deactivate_intent(
     controller_actor_id: ActorId,
     principal_control_scope_ref: ScopeRef,
     pcr_genesis_event_id: EventId,
+    expected_commit_id: arkret_wire::StreamCommitId,
     expected_status: AgentLifecycleState,
     reason: Option<arkret_wire::AuditReasonText>,
     status_changed_at: Timestamp,
@@ -134,6 +140,7 @@ pub fn build_agent_deactivate_intent(
         }
     };
     let payload = AgentDeactivatePayload {
+        expected_commit_id,
         expected_status: expected_status.to_owned(),
         status_changed_at,
         reason,

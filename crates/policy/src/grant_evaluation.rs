@@ -137,7 +137,7 @@ pub struct AuthorizationOperation<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct QuotaReservation {
     pub grant_id: GrantId,
-    /// `constraint_id`, or the canonical hash of the constraint.
+    /// `constraint_key`, or the canonical hash of the constraint.
     pub constraint_key: String,
     /// The canonical counter key selected by `constraint_scope`.
     pub counter_key: String,

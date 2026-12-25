@@ -255,8 +255,8 @@ fn manifest() -> (
         governance_station_id: station,
         effective_scope: request.effective_scope.clone(),
         genesis_event_ref: event(),
-        group_info_ref: BlobRef::new(format!("ak:blob:sha256:{}", "1".repeat(64))).unwrap(),
-        ratchet_tree_ref: BlobRef::new(format!("ak:blob:sha256:{}", "2".repeat(64))).unwrap(),
+        group_info_ref: BlobRef::from_sha256([0x11; 32]),
+        ratchet_tree_ref: BlobRef::from_sha256([0x22; 32]),
         target_commit_event_ref: event(),
         target_epoch: 0,
         authority_head_commit_event_ref: event(),
@@ -313,12 +313,10 @@ fn roster_manifest_signature_transcript_rejects_mutations_and_wrong_domain() {
     let signed_manifest = manifest.clone();
     for mutate in [
         |manifest: &mut MlsRosterAuthorityManifest| {
-            manifest.group_info_ref =
-                BlobRef::new(format!("ak:blob:sha256:{}", "3".repeat(64))).unwrap();
+            manifest.group_info_ref = BlobRef::from_sha256([0x33; 32]);
         },
         |manifest: &mut MlsRosterAuthorityManifest| {
-            manifest.ratchet_tree_ref =
-                BlobRef::new(format!("ak:blob:sha256:{}", "4".repeat(64))).unwrap();
+            manifest.ratchet_tree_ref = BlobRef::from_sha256([0x44; 32]);
         },
     ] {
         let mut tampered = signed_manifest.clone();
@@ -437,7 +435,7 @@ fn agent_package(
         .unwrap();
     bundle.capability_certificates.push(cert);
     let entry = arkret_wire::EndpointAuthBundleEntry {
-        endpoint_bundle_id: bundle.content_id().unwrap(),
+        endpoint_bundle_ref: bundle.content_ref().unwrap(),
         bundle,
     };
     let identity = crate::ArkretMlsIdentity::new_agent(
@@ -495,7 +493,7 @@ pub(super) fn signed_two_page_roster() -> (
     let authorization = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [14; 32]);
     let (wire, package_ref, leaf_key, entry) = agent_package(at, &actor, &method, &authorization);
     let mut attestation = arkret_wire::KeyPackageClaimAttestation {
-        endpoint_bundle_id: Some(entry.endpoint_bundle_id.clone()),
+        endpoint_bundle_ref: Some(entry.endpoint_bundle_ref.clone()),
         issuer_station_id: station.clone(),
         source_station_id: station,
         claim_request_token: Base64UrlString::new("0123456789012345678901").unwrap(),
@@ -891,7 +889,7 @@ fn self_roster_station_uses_native_webvh_history_at_each_original_signature_time
         *proposal_wire_base64url = wire;
         proof.keypackage_ref = reference;
         proof.leaf_signature_key_base64url = key;
-        proof.endpoint_bundle_id = Some(entry.endpoint_bundle_id.clone());
+        proof.endpoint_bundle_ref = Some(entry.endpoint_bundle_ref.clone());
         proof.endpoint = EndpointId::AgentRuntime {
             verification_method: DidUrl::new(&method).unwrap(),
         };
@@ -1079,10 +1077,10 @@ fn roster_pages_measure_byte_bounded_short_page_and_verify_native_add_signature(
         .extend_from_slice(&pages[1].endpoint_auth_bundles);
     combined_page
         .endpoint_auth_bundles
-        .sort_by(|left, right| left.endpoint_bundle_id.cmp(&right.endpoint_bundle_id));
+        .sort_by(|left, right| left.endpoint_bundle_ref.cmp(&right.endpoint_bundle_ref));
     combined_page
         .endpoint_auth_bundles
-        .dedup_by(|left, right| left.endpoint_bundle_id == right.endpoint_bundle_id);
+        .dedup_by(|left, right| left.endpoint_bundle_ref == right.endpoint_bundle_ref);
     combined_page.next_cursor = None;
     assert!(
         arkret_canonical::canonical_json_bytes(&pages[1])

@@ -88,18 +88,15 @@ pub struct AgentAcceptedAuthorityBundle {
 #[serde(untagged, deny_unknown_fields)]
 pub enum AgentSignerDependency {
     AccountDevice {
-        #[serde(rename = "signer_resolution_evidence_id")]
         signer_resolution_evidence_ref: SignerEvidenceRef,
         account_device_signer_evidence: Box<AccountDeviceSignerEvidence>,
     },
     Service {
-        #[serde(rename = "signer_resolution_evidence_id")]
         signer_resolution_evidence_ref: SignerEvidenceRef,
         authenticated_signer_evidence: Box<AuthenticatedSignerResolutionEvidence>,
         service_resolution: Box<AuthenticatedServiceResolution>,
     },
     Agent {
-        #[serde(rename = "signer_resolution_evidence_id")]
         signer_resolution_evidence_ref: SignerEvidenceRef,
         agent_evidence: Box<AgentProducerEvidence>,
     },
@@ -161,7 +158,6 @@ pub struct AgentProducerBinding {
     #[serde(rename = "event_id")]
     pub event_ref: EventId,
     pub accepted_commit_id: StreamCommitId,
-    #[serde(rename = "signer_resolution_evidence_id")]
     pub signer_resolution_evidence_ref: SignerEvidenceRef,
 }
 
@@ -222,7 +218,7 @@ impl AgentAuthorityStateEvidence {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct AgentProducerEvidence {
-    pub endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
+    pub endpoint_bundle_ref: arkret_wire::EndpointBundleRef,
     pub authenticated_signer_evidence: AuthenticatedSignerResolutionEvidence,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub agent_authority_state_evidence: AgentAuthorityStateEvidence,

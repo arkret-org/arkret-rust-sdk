@@ -342,7 +342,10 @@ mod tests {
                 ),
                 (mixed, true, vec![envelope()]),
             ] {
-                let mut payload = json!({"patch": patch});
+                let mut payload = json!({
+                    "patch": patch,
+                    "expected_commit_id": arkret_wire::StreamCommitId::from_digest([9; 32]),
+                });
                 payload[target] = json!(id);
                 assert_projection(
                     kind.clone(),
@@ -373,7 +376,10 @@ mod tests {
                 json!({"encrypted_metadata.ciphertext": {"$op": "set", "value": "AA"}}),
                 json!({"encrypted_metadata": {"$op": "set", "value": null}}),
             ] {
-                let mut payload = json!({"patch": patch});
+                let mut payload = json!({
+                    "patch": patch,
+                    "expected_commit_id": arkret_wire::StreamCommitId::from_digest([9; 32]),
+                });
                 payload[target] = json!(id);
                 assert_rejected(kind.clone(), payload);
             }

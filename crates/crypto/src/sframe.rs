@@ -7,7 +7,7 @@
 //! [`e2ee_key_source_unauthorised`](ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED).
 //!
 //! - Frame key: label `ak-rtc-frame-key/v1`, Context = canonical JSON of `{scope_ref, call_id,
-//!   focus_id, epoch_id, participant_id, device_id}`.
+//!   focus_handle, epoch_id, participant_id, device_id}`.
 //!
 //! All derivations output `KDF.Nh = 32` bytes (RFC 9420 §8 `MLS-Exporter`).
 
@@ -75,7 +75,7 @@ pub enum FrameKeyContext {
         call_id: CallId,
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
         epoch_id: u64,
-        focus_id: String,
+        focus_handle: String,
         participant_id: RtcParticipantId,
         endpoint: EndpointId,
     },
@@ -97,7 +97,7 @@ enum FrameKeyContextWire {
         call_id: CallId,
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
         epoch_id: u64,
-        focus_id: String,
+        focus_handle: String,
         participant_id: RtcParticipantId,
         endpoint: EndpointId,
     },
@@ -125,20 +125,20 @@ impl<'de> Deserialize<'de> for FrameKeyContext {
                 scope_ref,
                 call_id,
                 epoch_id,
-                focus_id,
+                focus_handle,
                 participant_id,
                 endpoint,
             } => {
-                if !arkret_canonical::canonical::is_nfc(&focus_id) {
+                if !arkret_canonical::canonical::is_nfc(&focus_handle) {
                     return Err(serde::de::Error::custom(
-                        "frame key focus_id must use Unicode NFC",
+                        "frame key focus_handle must use Unicode NFC",
                     ));
                 }
                 Self::Focus {
                     scope_ref,
                     call_id,
                     epoch_id,
-                    focus_id,
+                    focus_handle,
                     participant_id,
                     endpoint,
                 }
@@ -166,13 +166,13 @@ impl FrameKeyContext {
             }
             Self::Focus {
                 scope_ref,
-                focus_id,
+                focus_handle,
                 ..
             } => {
-                arkret_wire::validate_bounded_non_typed_identifier(focus_id, 64).map_err(
+                arkret_wire::validate_bounded_non_typed_identifier(focus_handle, 64).map_err(
                     |reason| {
                         Error::Protocol(format!(
-                            "{}: invalid frame key focus_id: {reason}",
+                            "{}: invalid frame key focus_handle: {reason}",
                             ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED
                         ))
                     },
@@ -283,7 +283,7 @@ mod tests {
         FrameKeyContext::Focus {
             scope_ref: ScopeRef::realm(realm()),
             call_id: call(),
-            focus_id: "fra-1".to_owned(),
+            focus_handle: "fra-1".to_owned(),
             epoch_id: 7,
             participant_id: RtcParticipantId::new(
                 "ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000",
@@ -332,8 +332,8 @@ mod tests {
         assert!(RtcParticipantId::new("ak:rtc_participant:other").is_err());
 
         let mut no_focus = frame_context();
-        if let FrameKeyContext::Focus { focus_id, .. } = &mut no_focus {
-            *focus_id = String::new();
+        if let FrameKeyContext::Focus { focus_handle, .. } = &mut no_focus {
+            *focus_handle = String::new();
         }
         assert!(derive_frame_key(&exporter, &no_focus).is_err());
 
@@ -363,7 +363,7 @@ mod tests {
             "{\"call_id\":\"ak:call:AVxshP1cCAeTx94DZvt3ODhEjNR9Da4hbdzLBzwPU-T1\",\
              \"endpoint\":{\"device_id\":\"ak:device:01904100-0000-7000-8000-000000000005\",\"kind\":\"device\"},\
              \"epoch_id\":\"7\",\
-             \"focus_id\":\"fra-1\",\
+             \"focus_handle\":\"fra-1\",\
              \"frame_key_kind\":\"focus\",\"participant_id\":\"ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000\",\
              \"scope_ref\":{\"kind\":\"realm\",\"realm_id\":\"ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs\"}}"
         );
@@ -389,8 +389,8 @@ mod tests {
         let exporter = CapturingExporter::default();
         for literal in [" ".to_owned(), "é".to_owned(), "🦀".repeat(64)] {
             let mut context = frame_context();
-            if let FrameKeyContext::Focus { focus_id, .. } = &mut context {
-                *focus_id = literal.clone();
+            if let FrameKeyContext::Focus { focus_handle, .. } = &mut context {
+                *focus_handle = literal.clone();
             }
             context.ensure_sender_bound().unwrap();
             if !arkret_canonical::canonical::is_nfc(&literal) {
@@ -402,7 +402,7 @@ mod tests {
                         .contains("Unicode NFC")
                 );
                 assert!(
-                    matches!(&context, FrameKeyContext::Focus{focus_id,..} if focus_id==&literal)
+                    matches!(&context, FrameKeyContext::Focus{focus_handle,..} if focus_handle==&literal)
                 );
                 assert_eq!(exporter.0.borrow().len(), before);
                 continue;
@@ -415,13 +415,13 @@ mod tests {
             );
             let value: serde_json::Value =
                 serde_json::from_slice(captured.last().unwrap()).unwrap();
-            assert_eq!(value["focus_id"], literal);
+            assert_eq!(value["focus_handle"], literal);
         }
         let before = exporter.0.borrow().len();
         for literal in [String::new(), "ak:focus:invalid".into(), "🦀".repeat(65)] {
             let mut context = frame_context();
-            if let FrameKeyContext::Focus { focus_id, .. } = &mut context {
-                *focus_id = literal;
+            if let FrameKeyContext::Focus { focus_handle, .. } = &mut context {
+                *focus_handle = literal;
             }
             assert!(derive_frame_key(&exporter, &context).is_err());
             assert_eq!(exporter.0.borrow().len(), before);

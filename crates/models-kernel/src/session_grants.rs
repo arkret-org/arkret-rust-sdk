@@ -190,7 +190,7 @@ pub const AGENT_SESSION_PROOF_MAX_LIFETIME_SECONDS: i64 =
 
 impl AgentSessionGrantProof {
     pub fn validate_structure(&self) -> Result<()> {
-        if self.operation_id
+        if self.operation
             != arkret_wire::ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_ISSUE_V1
             || self.http_method != "POST"
             || !self.canonical_target_uri.starts_with("https://")
@@ -317,7 +317,7 @@ impl AgentSessionGrantSigningInput {
                     proof_kind: AgentSessionGrantProofKind::AgentKeyProof,
                     holder_jkt: self.target.holder_jkt,
                     issuer_id: self.target.issuer_id,
-                    operation_id:
+                    operation:
                         arkret_wire::ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_ISSUE_V1
                             .to_owned(),
                     http_method: "POST".to_owned(),
@@ -344,7 +344,7 @@ impl AgentSessionGrantSigningInput {
             "proof": {
                 "holder_jkt": &self.target.holder_jkt,
                 "issuer_id": &self.target.issuer_id,
-                "operation_id": arkret_wire::ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_ISSUE_V1,
+                "operation": arkret_wire::ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_ISSUE_V1,
                 "http_method": "POST",
                 "canonical_target_uri": &self.target.canonical_target_uri,
                 "proof_kind": AgentSessionGrantProofKind::AgentKeyProof,

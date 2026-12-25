@@ -10,7 +10,7 @@ pub struct RejectAcceptanceReceipt {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub initial_contact_round_id: Option<Hash>,
+    pub initial_contact_round_digest: Option<Hash>,
     pub revision: u64,
     #[serde(
         default,
@@ -38,7 +38,7 @@ pub(super) struct UnsignedRejectAcceptanceReceipt {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub(super) initial_contact_round_id: Option<Hash>,
+    pub(super) initial_contact_round_digest: Option<Hash>,
     pub(super) revision: u64,
     #[serde(
         default,
@@ -60,7 +60,7 @@ impl RejectAcceptanceReceipt {
     #[allow(clippy::too_many_arguments)]
     pub fn sign_with(
         trust_domain_id: arkret_wire::TrustDomainId,
-        initial_contact_round_id: Option<Hash>,
+        initial_contact_round_digest: Option<Hash>,
         revision: u64,
         predecessor_event_ref: Option<EventId>,
         request_receipt: RequestAcceptanceReceipt,
@@ -72,7 +72,7 @@ impl RejectAcceptanceReceipt {
     ) -> arkret_wire::Result<Self> {
         let unsigned = UnsignedRejectAcceptanceReceipt {
             trust_domain_id,
-            initial_contact_round_id,
+            initial_contact_round_digest,
             revision,
             predecessor_event_ref,
             request_receipt,
@@ -88,7 +88,7 @@ impl RejectAcceptanceReceipt {
         validate_contact_signature(&signature)?;
         Ok(Self {
             trust_domain_id: unsigned.trust_domain_id,
-            initial_contact_round_id: unsigned.initial_contact_round_id,
+            initial_contact_round_digest: unsigned.initial_contact_round_digest,
             revision: unsigned.revision,
             predecessor_event_ref: unsigned.predecessor_event_ref,
             request_receipt: unsigned.request_receipt,
@@ -104,7 +104,7 @@ impl RejectAcceptanceReceipt {
             "ak.contact.reject_acceptance_receipt.v1",
             &UnsignedRejectAcceptanceReceipt {
                 trust_domain_id: self.trust_domain_id.clone(),
-                initial_contact_round_id: self.initial_contact_round_id.clone(),
+                initial_contact_round_digest: self.initial_contact_round_digest.clone(),
                 revision: self.revision,
                 predecessor_event_ref: self.predecessor_event_ref.clone(),
                 request_receipt: self.request_receipt.clone(),
@@ -130,13 +130,13 @@ pub struct ContactLineage {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub initial_contact_round_id: Option<Hash>,
+    pub initial_contact_round_digest: Option<Hash>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub contact_round_id: Option<Hash>,
+    pub contact_round_digest: Option<Hash>,
     pub issuer: ContactPeer,
     pub peer: ContactPeer,
     pub revision: u64,
@@ -165,13 +165,13 @@ pub(super) struct UnsignedContactLineage {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub(super) initial_contact_round_id: Option<Hash>,
+    pub(super) initial_contact_round_digest: Option<Hash>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub(super) contact_round_id: Option<Hash>,
+    pub(super) contact_round_digest: Option<Hash>,
     pub(super) issuer: ContactPeer,
     pub(super) peer: ContactPeer,
     pub(super) revision: u64,
@@ -194,8 +194,8 @@ impl ContactLineage {
     #[allow(clippy::too_many_arguments)]
     pub fn sign_with(
         trust_domain_id: arkret_wire::TrustDomainId,
-        initial_contact_round_id: Option<Hash>,
-        contact_round_id: Option<Hash>,
+        initial_contact_round_digest: Option<Hash>,
+        contact_round_digest: Option<Hash>,
         issuer: ContactPeer,
         peer: ContactPeer,
         revision: u64,
@@ -208,8 +208,8 @@ impl ContactLineage {
     ) -> arkret_wire::Result<Self> {
         let unsigned = UnsignedContactLineage {
             trust_domain_id,
-            initial_contact_round_id,
-            contact_round_id,
+            initial_contact_round_digest,
+            contact_round_digest,
             issuer,
             peer,
             revision,
@@ -226,8 +226,8 @@ impl ContactLineage {
         validate_contact_signature(&signature)?;
         Ok(Self {
             trust_domain_id: unsigned.trust_domain_id,
-            initial_contact_round_id: unsigned.initial_contact_round_id,
-            contact_round_id: unsigned.contact_round_id,
+            initial_contact_round_digest: unsigned.initial_contact_round_digest,
+            contact_round_digest: unsigned.contact_round_digest,
             issuer: unsigned.issuer,
             peer: unsigned.peer,
             revision: unsigned.revision,
@@ -244,8 +244,8 @@ impl ContactLineage {
             "ak.contact.contact_lineage.v1",
             &UnsignedContactLineage {
                 trust_domain_id: self.trust_domain_id.clone(),
-                initial_contact_round_id: self.initial_contact_round_id.clone(),
-                contact_round_id: self.contact_round_id.clone(),
+                initial_contact_round_digest: self.initial_contact_round_digest.clone(),
+                contact_round_digest: self.contact_round_digest.clone(),
                 issuer: self.issuer.clone(),
                 peer: self.peer.clone(),
                 revision: self.revision,
@@ -334,13 +334,13 @@ pub struct ContactOwnDirectionHead {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub first_round_id: Option<Hash>,
+    pub first_contact_round_digest: Option<Hash>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub current_round_id: Option<Hash>,
+    pub current_contact_round_digest: Option<Hash>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -354,15 +354,15 @@ pub struct ContactInboundPendingRequest {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub peer_round_id: Option<Hash>,
+    pub peer_contact_round_digest: Option<Hash>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactActiveRelationship {
-    pub first_round_id: Hash,
-    pub current_round_id: Hash,
+    pub first_contact_round_digest: Hash,
+    pub current_contact_round_digest: Hash,
     pub granted_to_peer_scopes: Vec<ContactScope>,
     pub granted_by_peer_scopes: Vec<ContactScope>,
 }
@@ -378,7 +378,7 @@ pub struct ContactClosedFact {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub first_round_id: Option<Hash>,
+    pub first_contact_round_digest: Option<Hash>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

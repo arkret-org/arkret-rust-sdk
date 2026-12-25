@@ -10,9 +10,9 @@ use serde::Deserialize;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VerifiedProfileArtifactEntry {
-    pub profile_id: String,
+    pub profile: String,
     pub service_role: String,
-    pub verification_run_id: String,
+    pub verification_run_handle: String,
     pub artifact_digest: String,
     pub artifact_ref: String,
     pub verifier_id: DidCoreId,
@@ -25,7 +25,7 @@ pub struct VerifiedProfileArtifactEntry {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DroppedVerifiedProfileEntry {
-    pub profile_id: String,
+    pub profile: String,
     pub reason: &'static str,
 }
 
@@ -52,11 +52,11 @@ struct VerifiedProfilesArtifact {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Debug, Deserialize)]
 struct RawVerifiedEntry {
-    profile_id: String,
+    profile: String,
     #[serde(default)]
     claim_kind: Option<String>,
     #[serde(default)]
-    verification_run_id: Option<String>,
+    verification_run_handle: Option<String>,
     #[serde(default)]
     service_role: Option<String>,
     #[serde(default)]
@@ -93,10 +93,10 @@ pub fn parse_verified_profiles_artifact(
     let mut dropped = Vec::new();
 
     for raw in parsed.verified {
-        let profile_id = raw.profile_id.clone();
+        let profile = raw.profile.clone();
         let Some(service_role) = raw.service_role.filter(|value| !value.trim().is_empty()) else {
             dropped.push(DroppedVerifiedProfileEntry {
-                profile_id,
+                profile,
                 reason: "missing service_role",
             });
             continue;
@@ -106,31 +106,31 @@ pub fn parse_verified_profiles_artifact(
         }
         if raw.claim_kind.as_deref() != Some("conformance_verified") {
             dropped.push(DroppedVerifiedProfileEntry {
-                profile_id,
+                profile,
                 reason: "claim_kind must be conformance_verified",
             });
             continue;
         }
-        let Some(verification_run_id) = raw
-            .verification_run_id
+        let Some(verification_run_handle) = raw
+            .verification_run_handle
             .filter(|value| arkret_wire::validate_bounded_non_typed_identifier(value, 256).is_ok())
         else {
             dropped.push(DroppedVerifiedProfileEntry {
-                profile_id,
-                reason: "missing verification_run_id",
+                profile,
+                reason: "missing verification_run_handle",
             });
             continue;
         };
         let Some(artifact_digest) = valid_artifact_digest(raw.artifact_digest) else {
             dropped.push(DroppedVerifiedProfileEntry {
-                profile_id,
+                profile,
                 reason: "artifact_digest must match sha256:<64 lowercase hex>",
             });
             continue;
         };
         let Some(artifact_ref) = non_empty(raw.artifact_ref) else {
             dropped.push(DroppedVerifiedProfileEntry {
-                profile_id,
+                profile,
                 reason: "missing artifact_ref",
             });
             continue;
@@ -139,29 +139,29 @@ pub fn parse_verified_profiles_artifact(
             non_empty(raw.verifier_id).and_then(|value| DidCoreId::new(value).ok())
         else {
             dropped.push(DroppedVerifiedProfileEntry {
-                profile_id,
+                profile,
                 reason: "missing or invalid verifier_id",
             });
             continue;
         };
         let Some(signature) = non_empty(raw.signature) else {
             dropped.push(DroppedVerifiedProfileEntry {
-                profile_id,
+                profile,
                 reason: "missing signature",
             });
             continue;
         };
         let Some(verified_at) = raw.verified_at else {
             dropped.push(DroppedVerifiedProfileEntry {
-                profile_id,
+                profile,
                 reason: "missing verified_at",
             });
             continue;
         };
         entries.push(VerifiedProfileArtifactEntry {
-            profile_id: raw.profile_id,
+            profile: raw.profile,
             service_role,
-            verification_run_id,
+            verification_run_handle,
             artifact_digest,
             artifact_ref,
             verifier_id,
@@ -211,9 +211,9 @@ mod tests {
                 "run_id": "run",
                 "verified": [
                     {
-                        "profile_id": "ak.profile.station.v1",
+                        "profile": "ak.profile.station.v1",
                         "claim_kind": "conformance_verified",
-                        "verification_run_id": "run",
+                        "verification_run_handle": "run",
                         "service_role": "station",
                         "artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                         "artifact_ref": "file:///artifact.json",
@@ -222,7 +222,7 @@ mod tests {
                         "verified_at": "2026-05-20T00:00:00.000Z"
                     },
                     {
-                        "profile_id": "ak.profile.directory_service.v1",
+                        "profile": "ak.profile.directory_service.v1",
                         "service_role": "directory_service"
                     }
                 ]
@@ -241,7 +241,7 @@ mod tests {
         let report = parse_verified_profiles_artifact(
             br#"{
                 "verified": [{
-                    "profile_id": "ak.profile.station.v1",
+                    "profile": "ak.profile.station.v1",
                     "claim_kind": "wrong",
                     "service_role": "station"
                 }]

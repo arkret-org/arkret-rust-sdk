@@ -366,7 +366,7 @@ pub struct GhostBinding {
     #[serde(with = "crate::applet_protocol")]
     pub protocol: String,
     #[serde(deserialize_with = "crate::deserialize_bounded_non_typed_identifier")]
-    pub instance_id: String,
+    pub external_instance_id: String,
 }
 
 /// Closed reference used when another service must verify an exact committed

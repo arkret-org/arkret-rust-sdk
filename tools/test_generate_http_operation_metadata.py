@@ -32,20 +32,20 @@ def make_fixture():
         "operation_registry": {
             "operations": [
                 {
-                    "operation_id": "ak.self.blob.resource.head.v1",
-                    "http": "HEAD /v1/self/blobs/{blob_id}",
+                    "operation": "ak.self.blob.resource.head.v1",
+                    "http": "HEAD /v1/self/blobs/{blob_ref}",
                 },
                 {
-                    "operation_id": "ak.self.contact.command.request.v1",
+                    "operation": "ak.self.contact.command.request.v1",
                     "http": "POST /v1/self/contacts/request",
                     "idempotency_mechanism": "idempotency_key",
                 },
                 {
-                    "operation_id": "ak.peer.mls.claim_finality.read.resolve.v1",
+                    "operation": "ak.peer.mls.claim_finality.read.resolve.v1",
                     "http": "POST /v1/peer/mls/claim-finality/resolve",
                 },
                 {
-                    "operation_id": "ak.self.keys.keypackage_disposal.read.resolve.v1",
+                    "operation": "ak.self.keys.keypackage_disposal.read.resolve.v1",
                     "http": "POST /v1/self/keys/keypackage-disposal/resolve",
                 },
             ]
@@ -79,7 +79,7 @@ def make_fixture():
             },
         },
         "paths": {
-            "/v1/self/blobs/{blob_id}": {
+            "/v1/self/blobs/{blob_ref}": {
                 "head": {
                     "operationId": "ak.self.blob.resource.head.v1",
                     "responses": {
@@ -179,7 +179,7 @@ class GenerateHttpOperationMetadataTests(unittest.TestCase):
         registry_after["operation_registry"]["operations"].insert(
             0,
             {
-                "operation_id": "ak.aaa.new_op.command.submit.v1",
+                "operation": "ak.aaa.new_op.command.submit.v1",
                 "http": "POST /v1/aaa/new-op",
             },
         )
@@ -354,7 +354,7 @@ class GenerateHttpOperationMetadataTests(unittest.TestCase):
     def test_rejects_head_declaring_content(self):
         registry, document = make_fixture()
         op_id = "ak.self.blob.resource.head.v1"
-        document["paths"]["/v1/self/blobs/{blob_id}"]["head"]["responses"]["200"]["content"] = {
+        document["paths"]["/v1/self/blobs/{blob_ref}"]["head"]["responses"]["200"]["content"] = {
             "application/octet-stream": {}
         }
         with self.assertRaises(ValueError) as ctx:

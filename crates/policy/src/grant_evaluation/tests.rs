@@ -2183,7 +2183,7 @@ fn scoped_constraint_identifiers_fail_closed_before_effect_filters_or_quota_keys
     ] {
         let valid = arkret_wire::validate_bounded_non_typed_identifier(&literal, 256).is_ok();
         let mut source = constraint(GrantConstraintKind::Temporal, GrantConstraintEffect::Allow);
-        source.constraint_id = Some(literal.clone());
+        source.constraint_key = Some(literal.clone());
         assert_eq!(
             constraint_key(&source),
             valid.then(|| format!("id:{literal}"))
@@ -2193,14 +2193,14 @@ fn scoped_constraint_identifiers_fail_closed_before_effect_filters_or_quota_keys
         for session_carrier in [false, true] {
             let mut source = source.clone();
             if session_carrier {
-                source.constraint_id = None;
-                source.allowed_session_ids = vec![literal.clone()];
+                source.constraint_key = None;
+                source.allowed_session_chain_handles = vec![literal.clone()];
                 let expected = arkret_canonical::canonical_json_bytes(&source)
                     .ok()
                     .filter(|_| valid)
                     .map(|bytes| format!("sha256:{}", arkret_canonical::sha256_digest(bytes)));
                 assert_eq!(constraint_key(&source), expected);
-                assert_eq!(source.allowed_session_ids[0], literal);
+                assert_eq!(source.allowed_session_chain_handles[0], literal);
             }
             source.applies_to_actions = vec!["ak.message.revise".into()];
             let grants = [grant(

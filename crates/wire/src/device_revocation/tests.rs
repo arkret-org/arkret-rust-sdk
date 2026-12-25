@@ -157,11 +157,7 @@ fn every_denied_admission_decision_maps_to_its_device_error_code() {
             Some("device_generation_fenced"),
         ),
     ] {
-        assert_eq!(
-            decision.reason_code(),
-            code,
-            "{decision:?}"
-        );
+        assert_eq!(decision.reason_code(), code, "{decision:?}");
     }
 }
 

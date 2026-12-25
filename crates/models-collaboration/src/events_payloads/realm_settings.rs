@@ -1,8 +1,9 @@
 //! Full, revision-guarded Realm settings. Lifecycle flags are a separate row.
-use arkret_models_kernel::{
-    events_payloads::{JoinPolicyGate, RealmMediaServiceValue, RealmPolicyBundlePayload},
-    governance::{plaintext_visibility::PlaintextVisibleService, realm_lifecycle::*},
+use arkret_models_kernel::events_payloads::{
+    JoinPolicyGate, RealmMediaServiceValue, RealmPolicyBundlePayload,
 };
+use arkret_models_kernel::governance::plaintext_visibility::PlaintextVisibleService;
+use arkret_models_kernel::governance::realm_lifecycle::*;
 use arkret_wire::{HistoryAccess, Result, SchemaId, StrandId, StreamCommitId, WireError};
 use serde::{Deserialize, Serialize};
 

@@ -25,11 +25,7 @@ fn original_device_pair() -> AppletCommittedEvent {
     let producer = event.account_device_producer().unwrap().unwrap();
     let key = ed25519_dalek::SigningKey::from_bytes(&[0x71; 32]);
     let attestation = arkret_signatures::device_projection::sign_endpoint_liveness_attestation(
-        arkret_wire::EndpointAuthBundleId::new(format!(
-            "ak:endpoint_bundle:sha256:{}",
-            "c".repeat(64)
-        ))
-        .unwrap(),
+        arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]),
         source.device_authorize_event_id,
         source.attested_at,
         source.expires_at,

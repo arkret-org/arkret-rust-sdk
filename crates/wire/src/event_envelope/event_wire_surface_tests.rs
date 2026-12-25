@@ -71,8 +71,8 @@ fn ghost_event_requires_a_same_realm_gateway_and_binds_its_key() {
     event.external_ref = Some(
         [
             ("protocol".into(), json!("slack")),
-            ("instance_id".into(), json!("T123")),
-            ("location_id".into(), json!("C123")),
+            ("external_instance_id".into(), json!("T123")),
+            ("external_location_id".into(), json!("C123")),
         ]
         .into_iter()
         .collect(),
@@ -488,7 +488,8 @@ fn applet_provenance_round_trips_and_is_digest_bound() {
     event.kind = EventKind::StrandCreate;
     let mut portal = serde_json::to_value(&event).unwrap();
     assert!(serde_json::from_value::<Event>(portal.clone()).is_err());
-    portal["external_ref"] = json!({"protocol":"slack","instance_id":"T1","location_id":"C1"});
+    portal["external_ref"] =
+        json!({"protocol":"slack","external_instance_id":"T1","external_location_id":"C1"});
     let parsed: Event = serde_json::from_value(portal.clone()).unwrap();
     assert_eq!(serde_json::to_value(parsed).unwrap(), portal);
     portal["external_ref"]["external_id"] = json!("C1");
