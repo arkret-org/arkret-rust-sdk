@@ -57,7 +57,7 @@
       "adjudication": "manual"
     },
     {
-      "finding": "closed_dispatch:coland/crates/http/src/routing/events/operations/semantics.rs::validate_typed_payload_shapes:4928ac77c2f616e6",
+      "finding": "closed_dispatch:coland/crates/http/src/routing/events/operations/semantics.rs::validate_typed_payload_shapes:5c8dbe4af1643e94",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3113,7 +3113,7 @@
       "reason": "This exact JSON construction is an external provider/identity adapter payload, not an Arkret closed union; it remains confined to the named adapter boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/domain/src/reducer/apply_realm_organization.rs::apply_realm_organization:0d26a27750ed64df",
+      "finding": "json_authoring:coland/crates/domain/src/reducer/apply_realm_organization.rs::apply_realm_organization:c818986e13b3c951",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",

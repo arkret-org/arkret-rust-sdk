@@ -21114,6 +21114,12 @@
       "reason": "Enforces coupled has_more and next_cursor presence together with page size and match invariants."
     },
     {
+      "rust_type": "crates/models-crypto/src/key_backup/secret_storage.rs::KeyBackupRetention",
+      "schema": "key-backup.schema.json#/properties/retention",
+      "category": "domain_semantics",
+      "reason": "Enforces map-only JSON object decoding and non-null retention bounds."
+    },
+    {
       "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintRecurrence",
       "schema": "grant-constraint.schema.json#/properties/recurrence",
       "category": "domain_semantics",

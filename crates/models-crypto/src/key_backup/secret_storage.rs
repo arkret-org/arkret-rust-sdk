@@ -413,7 +413,8 @@ impl<'de> Deserialize<'de> for KeyBackupRetention {
             where
                 A: serde::de::MapAccess<'de>,
             {
-                let fields = Fields::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
+                let fields =
+                    Fields::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
                 Ok(KeyBackupRetention {
                     deletion_eligible_at: fields.deletion_eligible_at,
                     legal_hold: fields.legal_hold,
