@@ -531,6 +531,34 @@ impl Event {
                 "event external_ref requires a signed applet_id (event-envelope allOf)".to_owned(),
             );
         }
+        if let Some(source) = &self.external_ref {
+            if source.is_empty() {
+                return Err("event external_ref must not be empty".to_owned());
+            }
+            for (key, val) in source {
+                let valid_member = match key.as_str() {
+                    "protocol" => val.as_str().is_some_and(valid_ghost_protocol),
+                    "external_instance_id"
+                    | "external_location_id"
+                    | "external_event_id"
+                    | "external_id" => val.as_str().is_some_and(|s| {
+                        crate::validate_bounded_non_typed_identifier(s, 256).is_ok()
+                    }),
+                    "uri" => val
+                        .as_str()
+                        .is_some_and(|s| !s.is_empty() && s.len() <= 2048 && s.contains(':')),
+                    "schema" => val
+                        .as_str()
+                        .is_some_and(|s| !s.is_empty() && s.len() <= 256),
+                    _ => false,
+                };
+                if !valid_member {
+                    return Err(format!(
+                        "event external_ref carries undeclared or invalid member `{key}`"
+                    ));
+                }
+            }
+        }
         if self.kind == EventKind::StrandCreate
             && let Some(source) = &self.external_ref
         {

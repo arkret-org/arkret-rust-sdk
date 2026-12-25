@@ -279,7 +279,7 @@ def schema_member_order(
         return tuple(names)
     properties = node.get("properties")
     if isinstance(properties, dict):
-        names.extend(properties)
+        names.extend(name for name, subschema in properties.items() if subschema is not False)
     for keyword in ("allOf", "oneOf", "anyOf"):
         branches = node.get(keyword)
         if isinstance(branches, list):
@@ -321,6 +321,9 @@ def schema_forbidden_property_names(
             seen.add(marker)
             ref_path, ref_node = resolver.resolve_ref(path, node)
             forbidden.update(schema_forbidden_property_names(resolver, ref_path, ref_node, seen))
+    properties = node.get("properties")
+    if isinstance(properties, dict):
+        forbidden.update(name for name, subschema in properties.items() if subschema is False)
     excluded = node.get("not")
     if isinstance(excluded, dict):
         clauses = excluded.get("anyOf") if set(excluded) == {"anyOf"} else [excluded]
@@ -711,7 +714,12 @@ def validate(
                 emitted, dynamic = serializer_members(serializer)
                 if emitted and not emitted <= schema_fields:
                     errors.append(f'custom serializer for {rust_type} emits unregistered members: {sorted(emitted - schema_fields)}')
-                if entry.get('manual_map') is True and dynamic and node.get('additionalProperties') is not True:
+                if (
+                    entry.get('manual_map') is True
+                    and dynamic
+                    and node.get('additionalProperties') is not True
+                    and not node.get('patternProperties')
+                ):
                     errors.append(f'custom map serializer for {rust_type} needs an explicit open extension contract')
         except (FileNotFoundError, KeyError, ValueError, json.JSONDecodeError) as error:
             errors.append(f"cannot resolve {pointer} for {rust_type}: {error}")

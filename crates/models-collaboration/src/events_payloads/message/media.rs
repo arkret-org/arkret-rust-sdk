@@ -27,7 +27,7 @@ struct SourceHint {
     event_id: arkret_wire::EventId,
 }
 
-fn fields(value: &Value, allowed: &[&str], extensions: bool) -> Result<()> {
+pub(super) fn fields(value: &Value, allowed: &[&str], extensions: bool) -> Result<()> {
     let object = value
         .as_object()
         .ok_or_else(|| invalid("expected an object"))?;

@@ -12,6 +12,9 @@ use arkret_wire::{
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
+use super::command_catalog::{
+    AppletCommandCatalog, validate_applet_command_catalog_profile_coupling,
+};
 use super::namespace_match::namespace_patterns_overlap;
 use crate::{AppletPackageE2eePolicy, DelegationPolicy, DetachedProof, Widget};
 
@@ -582,6 +585,12 @@ pub struct AppletRegistrationManifest {
     pub e2ee_policy: AppletPackageE2eePolicy,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub widget: Option<Widget>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub command_catalog: Option<AppletCommandCatalog>,
     pub registration_epoch_evidence: AppletRegistrationEpochEvidence,
 }
 

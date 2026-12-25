@@ -90,6 +90,7 @@ impl SynthesisCollabSignalPlaintext {
 #[serde(deny_unknown_fields)]
 pub struct SynthesisCursorPresence {
     pub strand_id: StrandId,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub base_synthesis_commit_id: Option<StreamCommitId>,
     #[serde(
         serialize_with = "serialize_signal_sequence_decimal",
@@ -117,6 +118,7 @@ impl SynthesisCursorPresence {
 #[serde(deny_unknown_fields)]
 pub struct SynthesisIncrementalUpdate {
     pub strand_id: StrandId,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub base_synthesis_commit_id: Option<StreamCommitId>,
     #[serde(
         serialize_with = "serialize_signal_sequence_decimal",

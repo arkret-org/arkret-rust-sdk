@@ -7,12 +7,14 @@
 //! `arkret-event-draft`; this crate owns only the wire contracts and their
 //! type-local invariants.
 
+mod command_catalog;
 mod configuration;
 mod delivery_authentication;
 mod ghost;
 
 mod namespace_match;
 mod registration;
+pub use command_catalog::*;
 pub use configuration::*;
 pub use delivery_authentication::*;
 pub use ghost::*;

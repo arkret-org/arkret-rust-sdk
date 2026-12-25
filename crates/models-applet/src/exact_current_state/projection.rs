@@ -490,6 +490,14 @@ pub enum ExactCurrentStateReadResponseBody {
         governance_generation: u64,
         join_commit_id: arkret_wire::StreamCommitId,
     },
+    AppletPublicBotSurface {
+        realm_id: RealmId,
+        selector: AppletPublicBotSurfaceSelector,
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+        governance_generation: u64,
+        effective_stream_head: CommitStreamHead,
+        surface: AppletPublicBotSurfaceValue,
+    },
     Present {
         #[serde(
             default,
@@ -614,8 +622,31 @@ impl ExactCurrentStateReadResponseBody {
             }
             return Ok(());
         }
+        if let Self::AppletPublicBotSurface {
+            realm_id,
+            selector,
+            governance_generation,
+            effective_stream_head,
+            surface,
+        } = self
+        {
+            let expected_stream = StreamRef::Realm {
+                realm_id: realm_id.clone(),
+            };
+            if !matches!(&request.selector, ExactCurrentStateSelector::AppletPublicBotSurface(requested) if requested == selector)
+                || request.stream_ref != expected_stream
+                || effective_stream_head.stream_ref != expected_stream
+                || expected_governance_generation != *governance_generation
+            {
+                return Err(WireError::Protocol(
+                    "applet_public_bot_surface answer differs from requested Realm cut".into(),
+                ));
+            }
+            surface.validate()?;
+            return Ok(());
+        }
         let (generation, head) = match self {
-            Self::MemberCleanupBasis { .. } => unreachable!(),
+            Self::MemberCleanupBasis { .. } | Self::AppletPublicBotSurface { .. } => unreachable!(),
             Self::Present {
                 governance_generation,
                 effective_stream_head,
@@ -638,7 +669,7 @@ impl ExactCurrentStateReadResponseBody {
             ));
         }
         match self {
-            Self::MemberCleanupBasis { .. } => unreachable!(),
+            Self::MemberCleanupBasis { .. } | Self::AppletPublicBotSurface { .. } => unreachable!(),
             Self::NeverWritten { selector, .. } => {
                 if matches!(
                     selector,

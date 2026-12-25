@@ -42,6 +42,52 @@ pub enum AuthenticatedSignerKind {
     Agent,
 }
 
+/// Closed OKP Ed25519 public key JWK profile
+/// (`authenticated-signer-resolution-evidence.schema.json#/$defs/public_key_jwk`).
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AuthenticatedSignerPublicKeyJwk {
+    pub kty: String,
+    pub crv: String,
+    pub x: String,
+    #[serde(
+        rename = "use",
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub key_use: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub key_ops: Option<Vec<String>>,
+}
+
+impl AuthenticatedSignerPublicKeyJwk {
+    pub fn validate(&self) -> Result<()> {
+        let x_bytes = arkret_canonical::base64url_decode(&self.x)
+            .map_err(|_| evidence_error("public_key_jwk.x must be unpadded Base64URL"))?;
+        if self.kty != "OKP"
+            || self.crv != "Ed25519"
+            || x_bytes.len() != 32
+            || arkret_canonical::base64url_encode(&x_bytes) != self.x
+            || self.key_use.as_deref().is_some_and(|u| u != "sig")
+            || self
+                .key_ops
+                .as_deref()
+                .is_some_and(|ops| ops != ["verify".to_owned()])
+        {
+            return Err(evidence_error(
+                "signer resolution evidence public_key_jwk must be a closed OKP Ed25519 public key",
+            ));
+        }
+        Ok(())
+    }
+}
+
 impl AuthenticatedSignerResolutionEvidence {
     /// Structural invariants a consumer re-checks before it trusts the key.
     ///
@@ -55,7 +101,16 @@ impl AuthenticatedSignerResolutionEvidence {
                 "signer resolution evidence public key JWK must carry at least two properties",
             ));
         }
-        Ok(())
+        let closed: AuthenticatedSignerPublicKeyJwk = serde_json::from_value(
+            serde_json::to_value(&self.public_key_jwk)
+                .map_err(|_| evidence_error("public_key_jwk is not serializable"))?,
+        )
+        .map_err(|_| {
+            evidence_error(
+                "signer resolution evidence public_key_jwk contains unsupported or private members",
+            )
+        })?;
+        closed.validate()
     }
 
     /// Content address of this exact evidence object.

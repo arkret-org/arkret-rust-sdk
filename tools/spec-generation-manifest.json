@@ -1454,7 +1454,8 @@
         "schemas/common-ids.schema.json",
         "schemas/decimal-integers.schema.json",
         "schemas/event-payload.schema.json",
-        "schemas/string-profiles.schema.json"
+        "schemas/string-profiles.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -2319,6 +2320,7 @@
         "RealmActorProfile"
       ],
       "transitive_artifacts": [
+        "schemas/actor-profile.schema.json",
         "schemas/applet-install-plan.schema.json",
         "schemas/common-ids.schema.json",
         "schemas/decimal-integers.schema.json",

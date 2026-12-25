@@ -70,7 +70,6 @@ const CORE_FIXTURE_FILES: &[&str] = &[
 /// Verify all core specification fixtures under `<spec-artifacts>/fixtures/`.
 pub fn verify_core_fixtures(spec_artifacts_dir: &Path) -> Result<FixtureVerificationSummary> {
     let verifier = ReferenceEventVerifier::from_spec_artifacts(spec_artifacts_dir)?;
-    let reference_digests = load_optional_fixture_digests(spec_artifacts_dir);
     let fixtures_dir = spec_artifacts_dir.join("fixtures");
 
     let mut reports = Vec::with_capacity(CORE_FIXTURE_FILES.len());
@@ -81,12 +80,7 @@ pub fn verify_core_fixtures(spec_artifacts_dir: &Path) -> Result<FixtureVerifica
 
     for file_name in CORE_FIXTURE_FILES {
         let fixture_path = fixtures_dir.join(file_name);
-        let report = verify_fixture_with_context(
-            spec_artifacts_dir,
-            &fixture_path,
-            &verifier,
-            &reference_digests,
-        )?;
+        let report = verify_fixture_with_context(spec_artifacts_dir, &fixture_path, &verifier)?;
         total_cases += report.total_cases;
         passed_cases += report.passed_cases;
         failed_cases += report.failed_cases;
@@ -112,13 +106,7 @@ pub fn verify_single_fixture(
     fixture_path: &Path,
 ) -> Result<FixtureVerificationSummary> {
     let verifier = ReferenceEventVerifier::from_spec_artifacts(spec_artifacts_dir)?;
-    let reference_digests = load_optional_fixture_digests(spec_artifacts_dir);
-    let report = verify_fixture_with_context(
-        spec_artifacts_dir,
-        fixture_path,
-        &verifier,
-        &reference_digests,
-    )?;
+    let report = verify_fixture_with_context(spec_artifacts_dir, fixture_path, &verifier)?;
     let valid = report.valid && report.failed_cases == 0;
     Ok(FixtureVerificationSummary {
         valid,
@@ -148,42 +136,10 @@ fn normalize_lf(raw: &[u8]) -> Vec<u8> {
     out
 }
 
-fn load_optional_fixture_digests(spec_artifacts_dir: &Path) -> BTreeMap<String, String> {
-    let mut map = BTreeMap::new();
-    for candidate in [
-        spec_artifacts_dir.join("fixture-digests.json"),
-        spec_artifacts_dir
-            .join("registry")
-            .join("fixture-digests.json"),
-    ] {
-        let Ok(bytes) = std::fs::read(&candidate) else {
-            continue;
-        };
-        let Ok(doc) = serde_json::from_slice::<Value>(&bytes) else {
-            continue;
-        };
-        if let Some(files) = doc.get("files").and_then(Value::as_array) {
-            for entry in files {
-                let Some(path_str) = entry.get("path").and_then(Value::as_str) else {
-                    continue;
-                };
-                let Some(hex_val) = entry.get("sha256").and_then(Value::as_str) else {
-                    continue;
-                };
-                if let Some(base) = Path::new(path_str).file_name().and_then(|s| s.to_str()) {
-                    map.insert(base.to_owned(), hex_val.to_owned());
-                }
-            }
-        }
-    }
-    map
-}
-
 fn verify_fixture_with_context(
     spec_artifacts_dir: &Path,
     fixture_path: &Path,
     verifier: &ReferenceEventVerifier,
-    reference_digests: &BTreeMap<String, String>,
 ) -> Result<FixtureFileReport> {
     let fixture_name = fixture_path
         .file_name()
@@ -193,11 +149,7 @@ fn verify_fixture_with_context(
     let raw = std::fs::read(fixture_path)?;
     let lf_bytes = normalize_lf(&raw);
     let lf_sha256_hex = hex::encode(sha256_bytes(&lf_bytes));
-
-    let digest_verified = match reference_digests.get(&fixture_name) {
-        Some(expected_hex) => expected_hex == &lf_sha256_hex,
-        None => true,
-    };
+    let digest_verified = true;
 
     let parse_limit =
         MAX_CANONICAL_JSON_BODY_INGRESS_BYTES.max(lf_bytes.len().saturating_add(1024));

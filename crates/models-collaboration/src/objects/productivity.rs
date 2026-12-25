@@ -50,7 +50,17 @@ pub struct ReminderValue {
     pub due_at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    #[serde(deserialize_with = "search::deserialize_canonical_hlc")]
     pub updated_hlc: String,
+}
+
+impl ReminderValue {
+    pub fn validate(&self) -> Result<()> {
+        canonical::validate_timestamp_canonical(&self.due_at)?;
+        Hlc::new(self.updated_hlc.clone())
+            .map_err(|_| WireError::Protocol("invalid reminder HLC".into()))?;
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -158,7 +168,17 @@ mod scheduled_send_tests;
 pub struct SnoozeValue {
     pub target_ref: String,
     pub snooze_expires_at: String,
+    #[serde(deserialize_with = "search::deserialize_canonical_hlc")]
     pub updated_hlc: String,
+}
+
+impl SnoozeValue {
+    pub fn validate(&self) -> Result<()> {
+        canonical::validate_timestamp_canonical(&self.snooze_expires_at)?;
+        Hlc::new(self.updated_hlc.clone())
+            .map_err(|_| WireError::Protocol("invalid snooze HLC".into()))?;
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -168,7 +188,16 @@ pub struct SavedItemValue {
     pub target_ref: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    #[serde(deserialize_with = "search::deserialize_canonical_hlc")]
     pub updated_hlc: String,
+}
+
+impl SavedItemValue {
+    pub fn validate(&self) -> Result<()> {
+        Hlc::new(self.updated_hlc.clone())
+            .map_err(|_| WireError::Protocol("invalid saved item HLC".into()))?;
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -185,6 +214,7 @@ pub enum DraftSyncValue {
         target_ref: String,
         draft_slot: String,
         content: BTreeMap<String, Value>,
+        #[serde(deserialize_with = "search::deserialize_canonical_hlc")]
         updated_hlc: String,
         origin_device_id: DeviceId,
         retention_expires_at: String,
@@ -193,6 +223,7 @@ pub enum DraftSyncValue {
         target_ref: String,
         draft_slot: String,
         content: BTreeMap<String, Value>,
+        #[serde(deserialize_with = "search::deserialize_canonical_hlc")]
         updated_hlc: String,
         origin_device_id: DeviceId,
         retention_expires_at: String,
@@ -200,6 +231,25 @@ pub enum DraftSyncValue {
 }
 
 impl DraftSyncValue {
+    pub fn validate(&self) -> Result<()> {
+        let (updated_hlc, retention_expires_at) = match self {
+            Self::Message {
+                updated_hlc,
+                retention_expires_at,
+                ..
+            }
+            | Self::StrandField {
+                updated_hlc,
+                retention_expires_at,
+                ..
+            } => (updated_hlc, retention_expires_at),
+        };
+        Hlc::new(updated_hlc.clone())
+            .map_err(|_| WireError::Protocol("invalid draft sync HLC".into()))?;
+        canonical::validate_timestamp_canonical(retention_expires_at)?;
+        Ok(())
+    }
+
     pub fn kind(&self) -> DraftKind {
         match self {
             Self::Message { .. } => DraftKind::Message,
@@ -441,7 +491,7 @@ mod search_manifest_tests {
             json!({"kind":"realm","realm_id":"ak:realm:AUD2WOhX-Xh47vBHtRJPMRfXRQXGiOWQqOrJGJnE8CaI"}),
         ] {
             let wire = json!({
-                "scope_ref":scope,"index_generation":3,"updated_hlc":"1770000000000:1:test",
+                "scope_ref":scope,"index_generation":3,"updated_hlc":"000001900000-0000-00000001",
                 "shards":[
                     {"shard_key":"aabbccddeeff0011","format_name":"local.v1","key_base64url":"A".repeat(43),"nonce_base64url":"B".repeat(32),"blob_ref":BlobRef::from_sha256([0x11; 32])},
                     {"shard_key":"1122334455667788","format_name":"local.v1","key_base64url":"A".repeat(43),"nonce_base64url":"B".repeat(32),"blob_ref":BlobRef::from_blake3([0xaa; 32])}
@@ -451,14 +501,92 @@ mod search_manifest_tests {
             let suffix =
                 derive_account_data_key(&namespace, &json!(["ak.search.index_manifest.v1", scope]))
                     .unwrap();
+            let key = format!("ak.search.index_manifest.{suffix}");
             manifest
-                .validate_for_account_data_key(
-                    &namespace,
-                    &format!("ak.search.index_manifest.{suffix}"),
-                )
+                .validate_for_account_data_key(&namespace, &key)
                 .unwrap();
             assert_eq!(serde_json::to_value(&manifest).unwrap(), wire);
         }
+    }
+
+    #[test]
+    fn rejects_invalid_hlc_nonce_pcr_and_parent_realm_substitution() {
+        let namespace = [71u8; 32];
+        let sidecar_realm: RealmId = "ak:realm:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7"
+            .parse()
+            .unwrap();
+        let parent_realm: RealmId = "ak:realm:AUD2WOhX-Xh47vBHtRJPMRfXRQXGiOWQqOrJGJnE8CaI"
+            .parse()
+            .unwrap();
+        let scope = json!({"kind": "realm", "realm_id": parent_realm});
+        let wire = json!({
+            "scope_ref": scope,
+            "index_generation": 1,
+            "updated_hlc": "000001900000-0000-00000001",
+            "shards": [
+                {
+                    "shard_key": "aabbccddeeff0011",
+                    "format_name": "local.v1",
+                    "key_base64url": "A".repeat(43),
+                    "nonce_base64url": "B".repeat(32),
+                    "blob_ref": BlobRef::from_sha256([0x11; 32])
+                }
+            ]
+        });
+        let manifest: EncryptedIndexManifest = serde_json::from_value(wire.clone()).unwrap();
+        let parent_key = search_index_manifest_account_data_key(
+            &namespace,
+            &ScopeRef::realm(parent_realm.clone()),
+        )
+        .unwrap();
+        let sidecar_key = search_index_manifest_account_data_key(
+            &namespace,
+            &ScopeRef::realm(sidecar_realm.clone()),
+        )
+        .unwrap();
+        assert!(
+            manifest
+                .validate_for_account_data_key(&namespace, &sidecar_key)
+                .is_err(),
+            "parent Realm manifest cannot verify under Sidecar Account Data key"
+        );
+        assert!(
+            manifest
+                .validate_for_known_chat_scope(&namespace, &parent_key, &sidecar_realm, false)
+                .is_err(),
+            "Sidecar stream must reject manifest naming parent project Realm"
+        );
+        assert!(
+            manifest
+                .validate_for_known_chat_scope(&namespace, &parent_key, &parent_realm, true)
+                .is_err(),
+            "PCR scope must be rejected"
+        );
+
+        let mut bad_hlc = wire.clone();
+        bad_hlc["updated_hlc"] = json!("fixture-1");
+        assert!(serde_json::from_value::<EncryptedIndexManifest>(bad_hlc).is_err());
+
+        let mut bad_nonce = wire;
+        bad_nonce["shards"][0]["nonce_base64url"] = json!("B".repeat(31) + "=");
+        let bad_nonce_manifest: std::result::Result<EncryptedIndexManifest, _> =
+            serde_json::from_value(bad_nonce);
+        if let Ok(parsed) = bad_nonce_manifest {
+            assert!(parsed.validate().is_err());
+        }
+
+        let policy: SearchPolicy = serde_json::from_value(json!({
+            "enabled_profile_refs": ["ak.profile.search.authorized_plaintext.v1"],
+            "allowed_service_ids": [],
+            "data_classes": ["search_snippet"]
+        }))
+        .unwrap();
+        policy.validate().unwrap();
+        assert_eq!(policy.data_classes, vec![SearchDataClass::SearchSnippet]);
+        assert!(
+            serde_json::from_value::<SearchDataClass>(json!("message_content")).is_err(),
+            "unregistered search_policy data_class must be rejected"
+        );
     }
 }
 

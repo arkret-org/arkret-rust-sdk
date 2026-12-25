@@ -3196,6 +3196,10 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/applet-registration-epoch-transcript.schema.json",
     },
     SchemaDescriptor {
+        schema_id: SchemaId::APPLET_WIDGET_COMMAND_LAUNCH_V1,
+        file: "schemas/applet-widget-command-launch.schema.json",
+    },
+    SchemaDescriptor {
         schema_id: SchemaId::APPLET_WIDGET_DECLARATION_V1,
         file: "schemas/applet-widget-declaration.schema.json",
     },
@@ -3338,10 +3342,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::DEVICE_PAIRING_OPERATIONS_V1,
         file: "schemas/device-pairing.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::DEVICE_REANCHOR_V1,
-        file: "schemas/device-reanchor.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::DEVICE_REVOCATION_STATE_V1,

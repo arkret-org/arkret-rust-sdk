@@ -1281,6 +1281,18 @@ fn generate_profile_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         })
         .collect::<Result<Vec<_>>>()?;
     let profile_pattern = Regex::new(r"ak\.profile\.[A-Za-z0-9_.-]+\.v[0-9]+")?;
+    let candidate_ids = artifact
+        .value
+        .get("candidate_profiles")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect::<BTreeSet<_>>()
+        })
+        .unwrap_or_default();
     // A candidate alone does not introduce a claimable implementation role.
     let mut claims = artifact.value.clone();
     claims
@@ -1296,6 +1308,16 @@ fn generate_profile_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         .iter()
         .map(|(id, _)| id.clone())
         .collect::<BTreeSet<_>>();
+    let candidate_overlap = candidate_ids
+        .intersection(&declared_ids)
+        .cloned()
+        .collect::<Vec<_>>();
+    if !candidate_overlap.is_empty() {
+        bail!(
+            "candidate_profiles must be disjoint from active profile_roles: {}",
+            candidate_overlap.join(", ")
+        );
+    }
     let unroled = body_ids
         .difference(&declared_ids)
         .cloned()

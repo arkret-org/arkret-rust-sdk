@@ -98,6 +98,117 @@ pub struct StrandMetadata {
     pub extra: BTreeMap<String, Value>,
 }
 
+fn is_valid_x_extension_key(key: &str) -> bool {
+    let Some(rest) = key.strip_prefix("x_") else {
+        return false;
+    };
+    if rest.starts_with("crit_") || rest.is_empty() || rest.len() > 62 {
+        return false;
+    }
+    let mut bytes = rest.bytes();
+    bytes.next().is_some_and(|b| b.is_ascii_lowercase())
+        && bytes.all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
+fn is_valid_reverse_dns_extension_key(key: &str) -> bool {
+    if key.is_empty()
+        || key.len() > 128
+        || key.starts_with("encrypted_")
+        || key.starts_with("ak_")
+        || key.starts_with("ak.")
+        || key.starts_with("x_crit_")
+    {
+        return false;
+    }
+    let mut segs = key.split('.');
+    let Some(first) = segs.next() else {
+        return false;
+    };
+    if first.is_empty()
+        || first.len() > 32
+        || !first.as_bytes()[0].is_ascii_lowercase()
+        || !first
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    {
+        return false;
+    }
+    let mut count = 0usize;
+    for seg in segs {
+        count += 1;
+        if seg.is_empty()
+            || seg.len() > 63
+            || !seg
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-'))
+        {
+            return false;
+        }
+    }
+    count >= 1
+}
+
+fn is_valid_strand_metadata_field_key(key: &str) -> bool {
+    if key.is_empty()
+        || key.starts_with("encrypted_")
+        || key.starts_with("ak_")
+        || key.starts_with("x_crit_")
+    {
+        return false;
+    }
+    if is_valid_x_extension_key(key) || is_valid_reverse_dns_extension_key(key) {
+        return true;
+    }
+    key.len() <= 64
+        && key.as_bytes()[0].is_ascii_lowercase()
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
+fn is_valid_message_metadata_field_key(key: &str) -> bool {
+    is_valid_x_extension_key(key) || is_valid_reverse_dns_extension_key(key)
+}
+
+fn validate_strand_metadata_bounds(
+    title: &Option<String>,
+    summary: &Option<String>,
+    fields: &BTreeMap<String, Value>,
+    extra: &BTreeMap<String, Value>,
+) -> std::result::Result<(), String> {
+    let top_count = usize::from(title.is_some())
+        + usize::from(summary.is_some())
+        + usize::from(!fields.is_empty())
+        + extra.len();
+    if top_count > 32 {
+        return Err("Strand metadata exceeds 32 properties".into());
+    }
+    for key in extra.keys() {
+        if matches!(key.as_str(), "title" | "summary" | "fields")
+            || STRAND_METADATA_FORBIDDEN_KEYS.contains(&key.as_str())
+            || !is_valid_x_extension_key(key)
+        {
+            return Err(format!("Strand metadata forbids or rejects `{key}`"));
+        }
+    }
+    if fields.len() > 64 {
+        return Err("Strand metadata.fields exceeds 64 properties".into());
+    }
+    for key in fields.keys() {
+        if key == "chat_rank" || !is_valid_strand_metadata_field_key(key) {
+            return Err(format!("Strand metadata.fields rejects `{key}`"));
+        }
+    }
+    if arkret_canonical::canonical_json_bytes(fields)
+        .map_err(|e| e.to_string())?
+        .len()
+        > 65_536
+    {
+        return Err("Strand metadata.fields exceeds 65536 canonical JCS bytes".into());
+    }
+    Ok(())
+}
+
 fn validate_metadata_domain(raw: &Value) -> std::result::Result<(), &'static str> {
     arkret_wire::forbidden_wire::validate_event_payload_forbidden_fields(
         &arkret_wire::EventKind::StrandCreate,
@@ -125,20 +236,8 @@ impl Serialize for StrandMetadata {
             serde_json::to_value(&self.fields).map_err(serde::ser::Error::custom)?;
         validate_metadata_domain(&metadata).map_err(serde::ser::Error::custom)?;
         validate_calendar(&self.fields).map_err(serde::ser::Error::custom)?;
-        if self.fields.contains_key("chat_rank") {
-            return Err(serde::ser::Error::custom(
-                "Strand metadata.fields forbids chat_rank",
-            ));
-        }
-        for key in self.extra.keys() {
-            if matches!(key.as_str(), "title" | "summary" | "fields")
-                || STRAND_METADATA_FORBIDDEN_KEYS.contains(&key.as_str())
-            {
-                return Err(serde::ser::Error::custom(format!(
-                    "Strand metadata forbids `{key}`"
-                )));
-            }
-        }
+        validate_strand_metadata_bounds(&self.title, &self.summary, &self.fields, &self.extra)
+            .map_err(serde::ser::Error::custom)?;
         let mut map = serializer.serialize_map(None)?;
         if let Some(title) = &self.title {
             map.serialize_entry("title", title)?;
@@ -146,20 +245,10 @@ impl Serialize for StrandMetadata {
         if let Some(summary) = &self.summary {
             map.serialize_entry("summary", summary)?;
         }
-        if let Some(rank) = self.extra.get("chat_rank") {
-            let rank = rank
-                .as_str()
-                .ok_or_else(|| serde::ser::Error::custom("chat_rank must be a string"))?;
-            validate_chat_rank(rank).map_err(serde::ser::Error::custom)?;
-            map.serialize_entry("chat_rank", rank)?;
-        }
         if !self.fields.is_empty() {
             map.serialize_entry("fields", &self.fields)?;
         }
         for (key, value) in &self.extra {
-            if key == "chat_rank" {
-                continue;
-            }
             map.serialize_entry(key, value)?;
         }
         map.end()
@@ -172,6 +261,15 @@ impl<'de> Deserialize<'de> for StrandMetadata {
         D: serde::Deserializer<'de>,
     {
         let mut raw = BTreeMap::<String, Value>::deserialize(deserializer)?;
+        if arkret_canonical::canonical_json_bytes(&raw)
+            .map_err(serde::de::Error::custom)?
+            .len()
+            > 65_536
+        {
+            return Err(serde::de::Error::custom(
+                "Strand metadata exceeds 65536 canonical JCS bytes",
+            ));
+        }
         validate_metadata_domain(&serde_json::to_value(&raw).map_err(serde::de::Error::custom)?)
             .map_err(serde::de::Error::custom)?;
         if let Some(key) = STRAND_METADATA_FORBIDDEN_KEYS
@@ -199,11 +297,8 @@ impl<'de> Deserialize<'de> for StrandMetadata {
             .map_err(serde::de::Error::custom)?
             .unwrap_or_default();
         validate_calendar(&fields).map_err(serde::de::Error::custom)?;
-        if fields.contains_key("chat_rank") {
-            return Err(serde::de::Error::custom(
-                "Strand metadata.fields forbids chat_rank",
-            ));
-        }
+        validate_strand_metadata_bounds(&title, &summary, &fields, &raw)
+            .map_err(serde::de::Error::custom)?;
         Ok(Self {
             title,
             summary,
@@ -269,6 +364,84 @@ fn validate_message_metadata_domain(raw: &Value) -> std::result::Result<(), &'st
     Ok(())
 }
 
+const MESSAGE_METADATA_FORBIDDEN_KEYS: &[&str] = &[
+    "id",
+    "schema",
+    "realm_id",
+    "strand_id",
+    "track",
+    "track_name",
+    "state",
+    "state_changed_at",
+    "revision_root_id",
+    "edited_at",
+    "redaction_event_id",
+    "created_by",
+    "created_at",
+    "updated_by",
+    "updated_at",
+    "content",
+    "encrypted_content",
+    "encrypted_payload",
+];
+
+const MESSAGE_METADATA_FIELDS_FORBIDDEN_KEYS: &[&str] = &[
+    "revision_root_id",
+    "visible_state",
+    "redacted",
+    "edited_at",
+    "redaction_event_id",
+    "state",
+    "state_changed_at",
+    "track",
+    "track_name",
+];
+
+fn validate_message_metadata_bounds(
+    meta: &MessageMetadata,
+    raw: &Value,
+) -> std::result::Result<(), String> {
+    if let Some(obj) = raw.as_object() {
+        if obj.len() > 32 {
+            return Err("Message metadata exceeds 32 properties".into());
+        }
+        if meta.sidecar_exchange_binding.is_some() && meta.sidecar_exchange_ref.is_some() {
+            return Err("Message metadata forbids carrying both sidecar_exchange_binding and sidecar_exchange_ref".into());
+        }
+    }
+    if arkret_canonical::canonical_json_bytes(raw)
+        .map_err(|e| e.to_string())?
+        .len()
+        > 65_536
+    {
+        return Err("Message metadata exceeds 65536 canonical JCS bytes".into());
+    }
+    for key in meta.extra.keys() {
+        if MESSAGE_METADATA_FORBIDDEN_KEYS.contains(&key.as_str()) || !is_valid_x_extension_key(key)
+        {
+            return Err(format!("Message metadata forbids or rejects `{key}`"));
+        }
+    }
+    if meta.fields.len() > 64 {
+        return Err("Message metadata.fields exceeds 64 properties".into());
+    }
+    for key in meta.fields.keys() {
+        if MESSAGE_METADATA_FIELDS_FORBIDDEN_KEYS.contains(&key.as_str())
+            || !is_valid_message_metadata_field_key(key)
+        {
+            return Err(format!("Message metadata.fields rejects `{key}`"));
+        }
+    }
+    if arkret_canonical::canonical_json_bytes(&meta.fields)
+        .map_err(|e| e.to_string())?
+        .len()
+        > 65_536
+    {
+        return Err("Message metadata.fields exceeds 65536 canonical JCS bytes".into());
+    }
+    Ok(())
+}
+
 impl Serialize for MessageMetadata {
     fn serialize<S: serde::Serializer>(
         &self,
@@ -290,6 +463,7 @@ impl Serialize for MessageMetadata {
         let raw = Self::serialize(self, serde_json::value::Serializer)
             .map_err(serde::ser::Error::custom)?;
         validate_message_metadata_domain(&raw).map_err(serde::ser::Error::custom)?;
+        validate_message_metadata_bounds(self, &raw).map_err(serde::ser::Error::custom)?;
         raw.serialize(serializer)
     }
 }
@@ -300,7 +474,9 @@ impl<'de> Deserialize<'de> for MessageMetadata {
     ) -> std::result::Result<Self, D::Error> {
         let raw = Value::deserialize(deserializer)?;
         validate_message_metadata_domain(&raw).map_err(serde::de::Error::custom)?;
-        Self::deserialize(raw).map_err(serde::de::Error::custom)
+        let parsed = Self::deserialize(raw.clone()).map_err(serde::de::Error::custom)?;
+        validate_message_metadata_bounds(&parsed, &raw).map_err(serde::de::Error::custom)?;
+        Ok(parsed)
     }
 }
 
@@ -818,10 +994,19 @@ mod metadata_scope_tests {
             .insert("sidecar_exchange_binding".into(), json!({}));
         assert!(serde_json::to_value(&metadata).is_err());
         metadata.fields.clear();
-        metadata.fields.insert("jira_status".into(), json!("ready"));
+        metadata
+            .fields
+            .insert("x_jira_status".into(), json!("ready"));
         assert_eq!(
-            serde_json::to_value(&metadata).unwrap()["fields"]["jira_status"],
+            serde_json::to_value(&metadata).unwrap()["fields"]["x_jira_status"],
             "ready"
+        );
+        assert!(
+            serde_json::from_value::<MessageMetadata>(json!({
+                "fields":{"jira_status":"ready"}
+            }))
+            .is_err(),
+            "Message metadata.fields requires namespaced x_* or reverse-DNS keys"
         );
         assert!(
             serde_json::from_value::<MessageMetadata>(json!({
@@ -841,9 +1026,16 @@ mod metadata_scope_tests {
                 "{key}"
             );
         }
-        let ordinary = json!({"fields":{"jira_status":"stage_note","data_type":"text"}});
+        let ordinary = json!({
+            "x_vendor_flag": true,
+            "fields":{"x_jira_status":"stage_note","com.example.data_type":"text"}
+        });
         let metadata: MessageMetadata = serde_json::from_value(ordinary.clone()).unwrap();
         assert_eq!(serde_json::to_value(metadata).unwrap(), ordinary);
+        assert!(
+            serde_json::from_value::<MessageMetadata>(json!({"x_crit_unknown": true})).is_err(),
+            "unknown critical x_crit_* extension must fail closed"
+        );
     }
 }
 

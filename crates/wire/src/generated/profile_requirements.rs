@@ -249,6 +249,9 @@ static AK_PROFILE_APPLET_BRIDGE_V1_OPERATIONS: &[ProfileOperationRequirement] = 
 ];
 static AK_PROFILE_APPLET_BRIDGE_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
 
+static AK_PROFILE_APPLET_COMMANDS_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_APPLET_COMMANDS_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
 static AK_PROFILE_APPLET_DELEGATED_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
 static AK_PROFILE_APPLET_DELEGATED_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
 
@@ -2993,6 +2996,33 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
             },
         );
         map.insert(
+            "ak.profile.applet_commands.v1",
+            ProfileRequirements {
+                profile_id: "ak.profile.applet_commands.v1",
+                inherits: &["ak.profile.applet_service.v1"],
+                enforcement_phases: &[
+                    ProfileEnforcementPhase::Conformance,
+                    ProfileEnforcementPhase::StartupClaimGuard,
+                ],
+                operation_requirements: AK_PROFILE_APPLET_COMMANDS_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_APPLET_COMMANDS_V1_CONDITIONAL,
+                required_event_kinds: &[event_kind_str::APPLET_REGISTRATION],
+                realm_event_kind_allowlist: None,
+                required_schemas: &[
+                    "ak.schema.applet_package.v1",
+                    "ak.schema.applet_registration_epoch_transcript.v1",
+                    "ak.schema.applet_widget_command_launch.v1",
+                ],
+                rejected_event_kinds: &[],
+                required_fixtures: &["applet-command-discovery-fixture.json"],
+                required_capability_actions: &[],
+                required_features: &[],
+                required_constraint_kinds: &[],
+                non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
+            },
+        );
+        map.insert(
             "ak.profile.applet_delegated.v1",
             ProfileRequirements {
                 profile_id: "ak.profile.applet_delegated.v1",
@@ -4434,7 +4464,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 ]),
                 required_schemas: &[
                     "ak.schema.capability.v1",
-                    "ak.schema.device_reanchor.v1",
                     "ak.schema.event.v1",
                     "ak.schema.event_payload.v1",
                     "ak.schema.key_backup.v1",
@@ -4917,6 +4946,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "account-data-cas-convergence-fixture.json",
                     "account-status-issuer-ledger-fixture.json",
                     "actor-private-events-submit-fixture.json",
+                    "applet-command-discovery-fixture.json",
                     "applet-device-scope-fixture.json",
                     "applet-managed-actor-fixture.json",
                     "applet-management-source-fixture.json",

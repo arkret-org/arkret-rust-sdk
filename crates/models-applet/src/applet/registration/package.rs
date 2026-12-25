@@ -75,6 +75,7 @@ impl AppletPackage {
                 extensions: XExtensionMap::default(),
             },
             widget: None,
+            command_catalog: None,
             package_digest: None,
             registration_epoch: Hash::new(format!("sha256:{}", "0".repeat(64)))
                 .expect("the registration epoch sentinel is a valid SHA-256 hash"),
@@ -238,6 +239,11 @@ impl AppletPackage {
         validate_applet_extension_fields("ghost_policy", &self.ghost_policy.extra)?;
         validate_applet_extension_fields("delegation_policy", &self.delegation_policy.extra)?;
         validate_applet_extension_fields("e2ee_policy", &self.e2ee_policy.extensions)?;
+        validate_applet_command_catalog_profile_coupling(
+            &self.claimed_profiles,
+            self.widget.is_some(),
+            self.command_catalog.as_ref(),
+        )?;
         let Some(package_digest) = &self.package_digest else {
             return Err(WireError::Protocol(
                 "applet package digest is not stamped".to_owned(),
@@ -293,6 +299,7 @@ impl AppletPackage {
             delegation_policy: self.delegation_policy.clone(),
             e2ee_policy: self.e2ee_policy.clone(),
             widget: self.widget.clone(),
+            command_catalog: self.command_catalog.clone(),
             registration_epoch_evidence: registration_epoch_evidence.clone(),
         }
     }
@@ -405,6 +412,11 @@ pub(super) struct PlannedManifest {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub(super) widget: Option<Widget>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub(super) command_catalog: Option<AppletCommandCatalog>,
 }
 
 pub(crate) fn check_registration_projection(payload: serde_json::Value) -> Result<()> {
@@ -417,5 +429,10 @@ pub(crate) fn check_registration_projection(payload: serde_json::Value) -> Resul
             "inconsistent planned registration manifest".into(),
         ));
     }
+    validate_applet_command_catalog_profile_coupling(
+        &planned.claimed_profiles,
+        planned.manifest.widget.is_some(),
+        planned.manifest.command_catalog.as_ref(),
+    )?;
     Ok(())
 }

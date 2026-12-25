@@ -202,6 +202,7 @@
     "stream-commit.schema.json#/properties/authority_ref": "arkret_wire::StreamCommitAuthorityRef",
     "event-envelope.schema.json": "arkret_wire::Event",
     "applet-install-plan.schema.json#/$defs/effective_scope": "arkret_wire::ScopeRef",
+    "actor-profile.schema.json#/$defs/applet_interaction": "arkret_models_identity::AppletInteractionIntent",
     "keys-operations.schema.json#/$defs/backup_id": "arkret_wire::BackupId",
     "keys-operations.schema.json#/$defs/device_id": "arkret_wire::DeviceId",
     "keys-operations.schema.json#/$defs/backup_series_id": "arkret_wire::BackupSeriesId",
@@ -15205,6 +15206,14 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
+              },
+              "applet_interaction": {
+                "name": "applet_interaction",
+                "visibility": "pub",
+                "type": "Option<arkret_models_identity::AppletInteractionIntent>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               }
             }
           }
@@ -21310,6 +21319,90 @@
       "schema": "stream-commit.schema.json#/$defs/stream_head",
       "category": "domain_semantics",
       "reason": "The shared head binds an ordered stream coordinate to its commit and uses the wire JSON-safe position codec."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/command_catalog.rs::AppletCommandEnumOption",
+      "schema": "applet-package.schema.json#/$defs/command_enum_option",
+      "category": "domain_semantics",
+      "reason": "Bounded Applet command enum option enforces option_key syntax and single-line display_text_128 title invariants."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/command_catalog.rs::AppletCommandDefinition",
+      "schema": "applet-package.schema.json#/$defs/command_definition",
+      "category": "domain_semantics",
+      "reason": "Applet command definition enforces strictly sorted contexts, context_message_ref context exclusivity, and bot_message parameter restrictions."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/command_catalog.rs::AppletCommandCatalog",
+      "schema": "applet-package.schema.json#/$defs/command_catalog",
+      "category": "domain_semantics",
+      "reason": "Bounded static Applet command catalog enforces 32 KiB canonical JCS size limit and strictly increasing command_key byte order."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/command_catalog.rs::AppletFrozenStrandContext",
+      "schema": "applet-widget-command-launch.schema.json#/$defs/frozen_strand_context",
+      "category": "domain_semantics",
+      "reason": "Frozen Strand revision coordinate paired with host-to-widget launch context validation helpers."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/command_catalog.rs::AppletFrozenMessageContext",
+      "schema": "applet-widget-command-launch.schema.json#/$defs/frozen_message_context",
+      "category": "domain_semantics",
+      "reason": "Frozen Message revision coordinate carrying carrier_event_id TOCTOU drift and redaction verification before disclosure."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/command_catalog.rs::AppletWidgetCommandLaunchContext",
+      "schema": "applet-widget-command-launch.schema.json",
+      "category": "domain_semantics",
+      "reason": "Closed host-to-widget postMessage launch payload validated against the bound Applet command catalog and frozen message carrier."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::AppletPublicBotSurfaceSelector",
+      "schema": "exact-current-state-read.schema.json#/$defs/applet_public_bot_surface_selector",
+      "category": "domain_semantics",
+      "reason": "Exact Collaboration Realm Bot public surface selector enforcing complete Realm actor_id identity and owning Realm stream binding."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::AppletPublicBotSurfaceProfile",
+      "schema": "exact-current-state-read.schema.json#/$defs/applet_public_bot_surface_profile",
+      "category": "domain_semantics",
+      "reason": "Minimal public display projection for an active joined Managed Bot without exposing private realm_control state."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::AppletPublicBotSurfaceValue",
+      "schema": "exact-current-state-read.schema.json#/$defs/applet_public_bot_surface_value",
+      "category": "domain_semantics",
+      "reason": "Same-cut Managed Bot public interaction surface enforcing display_text_128 and strictly ordered fence-filtered allowed_command_keys."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/portable_export.rs::PortableExportArchive",
+      "schema": "portable-export-archive.schema.json",
+      "category": "domain_semantics",
+      "reason": "Offline portable export archive manifest binds typed PortableExportArchiveSchema and structural archive integrity verifiers."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/portable_export.rs::ExportedScope",
+      "schema": "portable-export-archive.schema.json#/$defs/exported_scope",
+      "category": "domain_semantics",
+      "reason": "Exported Realm scope binds RealmAuthorityBundle, optional RealmStateSnapshot, committed events, and historical signer facts."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/portable_export.rs::LocalDecryptedView",
+      "schema": "portable-export-archive.schema.json#/$defs/local_decrypted_view",
+      "category": "domain_semantics",
+      "reason": "Non-authoritative local decrypted view binds isolated content metadata and structural cross-checks against committed events."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/portable_export.rs::ExportedBlob",
+      "schema": "portable-export-archive.schema.json#/$defs/exported_blob",
+      "category": "domain_semantics",
+      "reason": "Exported Blob archive entry enforces archive-local relative path bounds and content-addressed BlobRef integrity checks."
+    },
+    {
+      "rust_type": "crates/models-identity/src/authenticated_signer_resolution_evidence.rs::AuthenticatedSignerPublicKeyJwk",
+      "schema": "authenticated-signer-resolution-evidence.schema.json#/$defs/public_key_jwk",
+      "category": "domain_semantics",
+      "reason": "Closed OKP Ed25519 public key JWK profile enforcing canonical unpadded 32-byte x coordinate and blocking private key parameters."
     }
   ],
   "retained_exemptions": [
@@ -21322,6 +21415,16 @@
       "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmStateSnapshot",
       "reason": "Local materialized state has custom serialization to SnapshotManifest. Its expanded rows never appear in the manifest.",
       "category": "domain_semantics"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/synthesis_collab_signal.rs::SynthesisCursorPresence",
+      "reason": "Internally tagged variant payload of SynthesisCollabSignalPlaintext: the required kind discriminator is emitted by the enclosing enum.",
+      "category": "artifact_expression"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/synthesis_collab_signal.rs::SynthesisIncrementalUpdate",
+      "reason": "Internally tagged variant payload of SynthesisCollabSignalPlaintext: the required kind discriminator is emitted by the enclosing enum.",
+      "category": "artifact_expression"
     }
   ]
 }

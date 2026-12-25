@@ -46,6 +46,26 @@ impl RecoveryCreateResponseBody {
             completion_attestation: completion.completion_attestation.clone(),
         }
     }
+
+    /// Reconstruct and structurally verify the full [`RecoveryTransactionCompletion`]
+    /// against the caller's signed [`RecoveryTransactionCreateRequestBody`],
+    /// rejecting any `account_id`, `transaction_id`, `recovery_session_id`,
+    /// `terminal_receipt_digest`, or PCR event-pair mismatch.
+    pub fn into_verified_completion(
+        self,
+        request: &RecoveryTransactionCreateRequestBody,
+    ) -> Result<RecoveryTransactionCompletion> {
+        let completion = RecoveryTransactionCompletion {
+            transaction_id: self.transaction_id,
+            kind: self.kind,
+            account_id: self.account_id,
+            created_at: self.created_at,
+            recovery_receipt: request.recovery_receipt.clone(),
+            completion_attestation: self.completion_attestation,
+        };
+        completion.validate_for_request(request)?;
+        Ok(completion)
+    }
 }
 
 /// Counterpart:

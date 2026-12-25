@@ -1,5 +1,6 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/actor-profile.schema.json
 // Input: schemas/applet-install-plan.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/decimal-integers.schema.json
@@ -129,4 +130,7 @@ pub struct RealmActorProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub avatar_blob_ref: Option<arkret_wire::BlobRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub applet_interaction: Option<arkret_models_identity::AppletInteractionIntent>,
 }

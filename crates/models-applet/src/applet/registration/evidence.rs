@@ -170,6 +170,12 @@ pub struct AppletRegistrationEpochSecurityPolicy {
     pub e2ee_policy: AppletPackageE2eePolicy,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub widget: Option<Widget>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub command_catalog: Option<AppletCommandCatalog>,
 }
 
 /// Closed normalized transcript hashed to derive `registration_epoch`.
@@ -238,6 +244,7 @@ impl AppletRegistrationEpochTranscript {
                 delegation_policy: package.delegation_policy.clone(),
                 e2ee_policy: package.e2ee_policy.clone(),
                 widget: package.widget.clone(),
+                command_catalog: package.command_catalog.clone(),
             },
         };
         transcript.normalize()?;
@@ -401,6 +408,11 @@ impl AppletRegistrationEpochTranscript {
                 "applet registration epoch transcript contains an empty required set".to_owned(),
             ));
         }
+        validate_applet_command_catalog_profile_coupling(
+            &self.security_policy.claimed_profiles,
+            self.security_policy.widget.is_some(),
+            self.security_policy.command_catalog.as_ref(),
+        )?;
         Ok(())
     }
 
@@ -594,6 +606,8 @@ pub struct AppletPackage {
     pub e2ee_policy: AppletPackageE2eePolicy,
     /// Widget origin / CSP / token scope / consent.
     pub widget: Option<Widget>,
+    /// Bounded static Applet command catalog (`ak.profile.applet_commands.v1`).
+    pub command_catalog: Option<AppletCommandCatalog>,
     /// Canonical package hash (excludes `package_digest` + `proof`).
     /// `None` until [`stamp_package_digest`](Self::stamp_package_digest).
     pub package_digest: Option<Hash>,
@@ -638,6 +652,9 @@ pub(super) struct PackageProjection {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub(super) widget: Option<Widget>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub(super) command_catalog: Option<AppletCommandCatalog>,
     #[serde(
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"

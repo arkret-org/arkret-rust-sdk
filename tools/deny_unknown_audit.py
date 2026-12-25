@@ -228,6 +228,8 @@ def object_openness(resolver: SchemaResolver, node: Any, path: Path | None = Non
     has_props = isinstance(node.get("properties"), dict)
     uneval = node.get("unevaluatedProperties")
     additional = node.get("additionalProperties")
+    if node.get("patternProperties"):
+        return "open"
     if additional is False or uneval is False:
         return "closed"
     if additional is True or additional == {} or isinstance(additional, dict):

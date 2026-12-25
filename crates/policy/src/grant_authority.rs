@@ -168,7 +168,7 @@ pub enum AuthorityError {
     ScopeMismatch,
     #[error("authority_scope_custom_unsupported")]
     UnsupportedScope,
-    #[error("grant_revoked_upstream")]
+    #[error("grant_exceeds_issuer_authority")]
     Closed,
     #[error("revision_unavailable")]
     Unproved,

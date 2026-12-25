@@ -43,6 +43,7 @@ pub enum SchemaId {
     AppletPackageV1,
     AppletRegistrationEpochEvidenceV1,
     AppletRegistrationEpochTranscriptV1,
+    AppletWidgetCommandLaunchV1,
     AppletWidgetDeclarationV1,
     ApprovalSignatureV1,
     AuthenticatedSignerResolutionEvidenceV1,
@@ -79,7 +80,6 @@ pub enum SchemaId {
     DeviceMessageV1,
     DevicePairingBootstrapV1,
     DevicePairingOperationsV1,
-    DeviceReanchorV1,
     DeviceRevocationStateV1,
     DidBindingContractsV1,
     DirectConversationOperationsV1,
@@ -281,6 +281,7 @@ impl SchemaId {
         Self::AppletPackageV1,
         Self::AppletRegistrationEpochEvidenceV1,
         Self::AppletRegistrationEpochTranscriptV1,
+        Self::AppletWidgetCommandLaunchV1,
         Self::AppletWidgetDeclarationV1,
         Self::ApprovalSignatureV1,
         Self::AuthenticatedSignerResolutionEvidenceV1,
@@ -317,7 +318,6 @@ impl SchemaId {
         Self::DeviceMessageV1,
         Self::DevicePairingBootstrapV1,
         Self::DevicePairingOperationsV1,
-        Self::DeviceReanchorV1,
         Self::DeviceRevocationStateV1,
         Self::DidBindingContractsV1,
         Self::DirectConversationOperationsV1,
@@ -519,6 +519,7 @@ impl SchemaId {
         Self::AppletPackageV1,
         Self::AppletRegistrationEpochEvidenceV1,
         Self::AppletRegistrationEpochTranscriptV1,
+        Self::AppletWidgetCommandLaunchV1,
         Self::AppletWidgetDeclarationV1,
         Self::ApprovalSignatureV1,
         Self::AuthenticatedSignerResolutionEvidenceV1,
@@ -555,7 +556,6 @@ impl SchemaId {
         Self::DeviceMessageV1,
         Self::DevicePairingBootstrapV1,
         Self::DevicePairingOperationsV1,
-        Self::DeviceReanchorV1,
         Self::DeviceRevocationStateV1,
         Self::DidBindingContractsV1,
         Self::DirectConversationOperationsV1,
@@ -824,6 +824,11 @@ impl SchemaId {
     /// security-policy evidence.
     pub const APPLET_REGISTRATION_EPOCH_TRANSCRIPT_V1: &'static str =
         "ak.schema.applet_registration_epoch_transcript.v1";
+    /// Closed host-to-widget postMessage launch context binding the verified Realm, installation
+    /// epoch, Managed Bot identity, command key, frozen context revision coordinates, and validated
+    /// arguments.
+    pub const APPLET_WIDGET_COMMAND_LAUNCH_V1: &'static str =
+        "ak.schema.applet_widget_command_launch.v1";
     /// Closed declaration for Applet UI widget origin, CSP, scoped token capability scope, and
     /// consent gate.
     pub const APPLET_WIDGET_DECLARATION_V1: &'static str = "ak.schema.applet_widget_declaration.v1";
@@ -939,10 +944,6 @@ impl SchemaId {
     /// (authenticated creation, resolve, code claim, approval and status). See device-lifecycle.md
     /// §2.1.1.
     pub const DEVICE_PAIRING_OPERATIONS_V1: &'static str = "ak.schema.device_pairing_operations.v1";
-    /// Closed PCR-policy recovery payload binding one account-local lineage, accepted
-    /// policy/session, monotonic PCR generation CAS, complete pre-fence StreamCommit checkpoint and
-    /// replacement authorization digest.
-    pub const DEVICE_REANCHOR_V1: &'static str = "ak.schema.device_reanchor.v1";
     /// Authority-commit-owned durable state for ak.device.revoke security transactions: exact
     /// authority/device/generation binding, universal revoked gates, terminal command-result
     /// release, fault retention and consecutive same-stream StreamCommit finality.
@@ -1114,10 +1115,10 @@ impl SchemaId {
     /// and PCR genesis.
     pub const PRINCIPAL_REGISTRATION_ANCHOR_V1: &'static str =
         "ak.schema.principal_registration_anchor.v1";
-    /// Defs-only canonical PublicKey DTO (kty/kid/algorithm/key, optional key_digest). Owned by its
-    /// own document so device, agent, account and to-device surfaces reference one shared
-    /// definition instead of reverse-referencing each other's bundles. The {kid, alg, public_key}
-    /// spelling is not canonical wire and MUST be rejected.
+    /// Defs-only canonical PublicKey DTO (kty/kid/algorithm/key). Owned by its own document so
+    /// device, agent, account and to-device surfaces reference one shared definition instead of
+    /// reverse-referencing each other's bundles. The {kid, alg, public_key} spelling is not
+    /// canonical wire and MUST be rejected.
     pub const PUBLIC_KEY_V1: &'static str = "ak.schema.public_key.v1";
     /// Closed request/response DTO bundle for push device registration and push wakeup delivery.
     pub const PUSH_OPERATIONS_V1: &'static str = "ak.schema.push_operations.v1";
@@ -1438,6 +1439,7 @@ impl SchemaId {
             Self::AppletRegistrationEpochTranscriptV1 => {
                 Self::APPLET_REGISTRATION_EPOCH_TRANSCRIPT_V1
             }
+            Self::AppletWidgetCommandLaunchV1 => Self::APPLET_WIDGET_COMMAND_LAUNCH_V1,
             Self::AppletWidgetDeclarationV1 => Self::APPLET_WIDGET_DECLARATION_V1,
             Self::ApprovalSignatureV1 => Self::APPROVAL_SIGNATURE_V1,
             Self::AuthenticatedSignerResolutionEvidenceV1 => {
@@ -1480,7 +1482,6 @@ impl SchemaId {
             Self::DeviceMessageV1 => Self::DEVICE_MESSAGE_V1,
             Self::DevicePairingBootstrapV1 => Self::DEVICE_PAIRING_BOOTSTRAP_V1,
             Self::DevicePairingOperationsV1 => Self::DEVICE_PAIRING_OPERATIONS_V1,
-            Self::DeviceReanchorV1 => Self::DEVICE_REANCHOR_V1,
             Self::DeviceRevocationStateV1 => Self::DEVICE_REVOCATION_STATE_V1,
             Self::DidBindingContractsV1 => Self::DID_BINDING_CONTRACTS_V1,
             Self::DirectConversationOperationsV1 => Self::DIRECT_CONVERSATION_OPERATIONS_V1,
@@ -1721,6 +1722,7 @@ impl SchemaId {
             Self::AppletRegistrationEpochTranscriptV1 => {
                 "schemas/applet-registration-epoch-transcript.schema.json"
             }
+            Self::AppletWidgetCommandLaunchV1 => "schemas/applet-widget-command-launch.schema.json",
             Self::AppletWidgetDeclarationV1 => "schemas/applet-widget-declaration.schema.json",
             Self::ApprovalSignatureV1 => "schemas/approval-signature.schema.json",
             Self::AuthenticatedSignerResolutionEvidenceV1 => {
@@ -1765,7 +1767,6 @@ impl SchemaId {
             Self::DeviceMessageV1 => "schemas/device-message.schema.json",
             Self::DevicePairingBootstrapV1 => "schemas/device-pairing.schema.json",
             Self::DevicePairingOperationsV1 => "schemas/device-pairing.schema.json",
-            Self::DeviceReanchorV1 => "schemas/device-reanchor.schema.json",
             Self::DeviceRevocationStateV1 => "schemas/device-revocation-state.schema.json",
             Self::DidBindingContractsV1 => "schemas/did-binding-contracts.schema.json",
             Self::DirectConversationOperationsV1 => {
@@ -2000,6 +2001,7 @@ impl SchemaId {
             Self::APPLET_REGISTRATION_EPOCH_TRANSCRIPT_V1 => {
                 Some(Self::AppletRegistrationEpochTranscriptV1)
             }
+            Self::APPLET_WIDGET_COMMAND_LAUNCH_V1 => Some(Self::AppletWidgetCommandLaunchV1),
             Self::APPLET_WIDGET_DECLARATION_V1 => Some(Self::AppletWidgetDeclarationV1),
             Self::APPROVAL_SIGNATURE_V1 => Some(Self::ApprovalSignatureV1),
             Self::AUTHENTICATED_SIGNER_RESOLUTION_EVIDENCE_V1 => {
@@ -2042,7 +2044,6 @@ impl SchemaId {
             Self::DEVICE_MESSAGE_V1 => Some(Self::DeviceMessageV1),
             Self::DEVICE_PAIRING_BOOTSTRAP_V1 => Some(Self::DevicePairingBootstrapV1),
             Self::DEVICE_PAIRING_OPERATIONS_V1 => Some(Self::DevicePairingOperationsV1),
-            Self::DEVICE_REANCHOR_V1 => Some(Self::DeviceReanchorV1),
             Self::DEVICE_REVOCATION_STATE_V1 => Some(Self::DeviceRevocationStateV1),
             Self::DID_BINDING_CONTRACTS_V1 => Some(Self::DidBindingContractsV1),
             Self::DIRECT_CONVERSATION_OPERATIONS_V1 => Some(Self::DirectConversationOperationsV1),

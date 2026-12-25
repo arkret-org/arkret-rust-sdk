@@ -648,7 +648,10 @@ pub fn validate_content_block(block: &Value) -> ContentBlockValidationResult<()>
     media::resources(block, None)
         .map_err(|_| ContentBlockValidationError::new("invalid content tree or attachment"))?;
     match parsed.kind {
-        ContentBlockKind::Forwarded | ContentBlockKind::Extension(_) => Ok(()),
+        ContentBlockKind::Forwarded => Ok(()),
+        ContentBlockKind::Extension(ref ext_kind) => {
+            validate_extension_content_block(block, ext_kind)
+        }
         ContentBlockKind::Composite => validate_composite_content_block(block),
         ContentBlockKind::Text => validate_text_content_block(block),
         ContentBlockKind::LongText => ContentBlock::from_value(block.clone())
@@ -671,7 +674,106 @@ pub fn validate_content_block(block: &Value) -> ContentBlockValidationResult<()>
     }
 }
 
+const COMMON_MESSAGE_CONTENT_FIELDS: &[&str] = &[
+    "kind",
+    "body",
+    "format",
+    "formatted_body",
+    "mentions",
+    "audience_mentions",
+    "attachments",
+    "reply_context",
+];
+
+fn is_valid_extension_slot_key(name: &str) -> bool {
+    if name.is_empty()
+        || name.len() > 128
+        || name.starts_with("encrypted_")
+        || name.starts_with("ak_")
+        || name.starts_with("ak.")
+        || name.starts_with("x_crit_")
+    {
+        return false;
+    }
+    if let Some(rest) = name.strip_prefix("x_") {
+        let mut bytes = rest.bytes();
+        return rest.len() <= 62
+            && bytes.next().is_some_and(|b| b.is_ascii_lowercase())
+            && bytes.all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    }
+    let mut segs = name.split('.');
+    let Some(first) = segs.next() else {
+        return false;
+    };
+    if first.is_empty()
+        || first.len() > 32
+        || !first.as_bytes()[0].is_ascii_lowercase()
+        || !first
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    {
+        return false;
+    }
+    let mut count = 0usize;
+    for seg in segs {
+        count += 1;
+        if seg.is_empty()
+            || seg.len() > 63
+            || !seg
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-'))
+        {
+            return false;
+        }
+    }
+    count >= 1
+}
+
+fn validate_extension_content_block(
+    block: &Value,
+    ext_kind: &str,
+) -> ContentBlockValidationResult<()> {
+    if ext_kind.starts_with("ak.") {
+        return Err(ContentBlockValidationError::new(
+            "unregistered ak.content.* kind is forbidden",
+        ));
+    }
+    let Some(object) = block.as_object() else {
+        return Err(ContentBlockValidationError::new(
+            "content block must be a JSON object",
+        ));
+    };
+    if object.len() > 64 {
+        return Err(ContentBlockValidationError::new(
+            "extension content block exceeds 64 properties",
+        ));
+    }
+    for key in object.keys() {
+        if !COMMON_MESSAGE_CONTENT_FIELDS.contains(&key.as_str())
+            && !is_valid_extension_slot_key(key)
+        {
+            return Err(ContentBlockValidationError::new(
+                "extension content block carries an undeclared or reserved key",
+            ));
+        }
+    }
+    let jcs_len = arkret_canonical::canonical_json_bytes(block)
+        .map_err(|_| {
+            ContentBlockValidationError::new("extension content block is not canonical JSON")
+        })?
+        .len();
+    if jcs_len > 65_536 {
+        return Err(ContentBlockValidationError::new(
+            "extension content block exceeds 65536 canonical JCS bytes",
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn validate_text_content_block(block: &Value) -> ContentBlockValidationResult<()> {
+    media::fields(block, COMMON_MESSAGE_CONTENT_FIELDS, false).map_err(|_| {
+        ContentBlockValidationError::new("text content block carries unexpected field")
+    })?;
     if !content_block_has_text(block) {
         return Err(ContentBlockValidationError::new(
             "text content block requires text",
@@ -683,6 +785,20 @@ pub(super) fn validate_text_content_block(block: &Value) -> ContentBlockValidati
 }
 
 pub(super) fn validate_code_content_block(block: &Value) -> ContentBlockValidationResult<()> {
+    const ALLOWED: &[&str] = &[
+        "kind",
+        "body",
+        "language",
+        "format",
+        "formatted_body",
+        "mentions",
+        "audience_mentions",
+        "attachments",
+        "reply_context",
+    ];
+    media::fields(block, ALLOWED, false).map_err(|_| {
+        ContentBlockValidationError::new("code content block carries unexpected field")
+    })?;
     if block
         .get("body")
         .and_then(Value::as_str)
@@ -690,6 +806,15 @@ pub(super) fn validate_code_content_block(block: &Value) -> ContentBlockValidati
     {
         return Err(ContentBlockValidationError::new(
             "code content block requires text",
+        ));
+    }
+    if let Some(lang) = block.get("language")
+        && !lang
+            .as_str()
+            .is_some_and(|s| !s.is_empty() && s.len() <= 64)
+    {
+        return Err(ContentBlockValidationError::new(
+            "code content block language must be a non-empty bounded string",
         ));
     }
     Ok(())
@@ -710,6 +835,20 @@ pub(in super::super) fn validate_nested_content_block(
 }
 
 pub(super) fn validate_composite_content_block(block: &Value) -> ContentBlockValidationResult<()> {
+    const ALLOWED: &[&str] = &[
+        "kind",
+        "body",
+        "parts",
+        "format",
+        "formatted_body",
+        "mentions",
+        "audience_mentions",
+        "attachments",
+        "reply_context",
+    ];
+    media::fields(block, ALLOWED, false).map_err(|_| {
+        ContentBlockValidationError::new("composite content block carries unexpected field")
+    })?;
     let Some(parts) = block.get("parts").and_then(Value::as_array) else {
         return Err(ContentBlockValidationError::new(
             "composite content block requires parts",
@@ -727,6 +866,23 @@ pub(super) fn validate_composite_content_block(block: &Value) -> ContentBlockVal
 }
 
 pub(super) fn validate_location_content_block(block: &Value) -> ContentBlockValidationResult<()> {
+    const ALLOWED: &[&str] = &[
+        "kind",
+        "body",
+        "latitude",
+        "longitude",
+        "accuracy_meters",
+        "label",
+        "description",
+        "geo_uri",
+        "mentions",
+        "audience_mentions",
+        "attachments",
+        "reply_context",
+    ];
+    media::fields(block, ALLOWED, false).map_err(|_| {
+        ContentBlockValidationError::new("location content block carries unexpected field")
+    })?;
     if !block.get("latitude").is_some_and(json_integer)
         || !block.get("longitude").is_some_and(json_integer)
     {

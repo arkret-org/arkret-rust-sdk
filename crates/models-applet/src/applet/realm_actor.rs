@@ -36,8 +36,25 @@ fn check_keys(keys: &[RealmActorEndpointKey]) -> Result<()> {
 
 impl RealmActorProfile {
     pub fn validate(&self) -> Result<()> {
-        if !(1..=128).contains(&self.display_name.chars().count()) {
-            return Err(WireError::Protocol("invalid Bot display name".into()));
+        arkret_wire::validate_single_line_display_text(&self.display_name, 128)?;
+        if let Some(intent) = &self.applet_interaction
+            && intent.effective_scope.realm_id().is_none()
+        {
+            return Err(WireError::Protocol(
+                "Bot applet_interaction requires a Collaboration Realm scope".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn validate_for_realm(&self, realm_id: &arkret_wire::RealmId) -> Result<()> {
+        self.validate()?;
+        if let Some(intent) = &self.applet_interaction
+            && intent.effective_scope != ScopeRef::realm(realm_id.clone())
+        {
+            return Err(WireError::Protocol(
+                "Bot applet_interaction effective_scope differs from owning Realm".into(),
+            ));
         }
         Ok(())
     }
@@ -47,10 +64,13 @@ impl RealmActorCreatePayload {
     pub const SCHEMA: &'static str = SchemaId::REALM_ACTOR_CREATE_V1;
 
     pub fn validate(&self) -> Result<()> {
-        if self.schema != Self::SCHEMA || self.creation_scope.realm_id().is_none() {
+        let Some(realm_id) = self.creation_scope.realm_id() else {
+            return Err(WireError::Protocol("invalid Bot creation".into()));
+        };
+        if self.schema != Self::SCHEMA {
             return Err(WireError::Protocol("invalid Bot creation".into()));
         }
-        self.profile.validate()?;
+        self.profile.validate_for_realm(realm_id)?;
         check_keys(&self.active_endpoint_keys)
     }
 }

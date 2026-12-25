@@ -396,6 +396,11 @@ impl OwnStationDeviceClient {
             ExactCurrentStateReadResponseBody::MemberCleanupBasis { .. } => {
                 return Err(protocol("membership cleanup requires an Account session"));
             }
+            ExactCurrentStateReadResponseBody::AppletPublicBotSurface { .. } => {
+                return Err(protocol(
+                    "public Bot surface reads require an Account session",
+                ));
+            }
             ExactCurrentStateReadResponseBody::Present {
                 effective_stream_head,
                 ..

@@ -14,6 +14,7 @@ pub enum SearchDataClass {
     EncryptedIndex,
     Plaintext,
     ReversibleSummary,
+    SearchSnippet,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -72,6 +73,8 @@ impl std::fmt::Debug for EncryptedShardRef {
 
 impl EncryptedShardRef {
     pub fn validate(&self) -> Result<()> {
+        let key_bytes = arkret_canonical::base64url_decode(&self.key_base64url)?;
+        let nonce_bytes = arkret_canonical::base64url_decode(&self.nonce_base64url)?;
         if !self
             .format_name
             .starts_with(|c: char| c.is_ascii_lowercase())
@@ -80,8 +83,10 @@ impl EncryptedShardRef {
                 .format_name
                 .bytes()
                 .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(&c))
-            || arkret_canonical::base64url_decode(&self.key_base64url)?.len() != 32
-            || arkret_canonical::base64url_decode(&self.nonce_base64url)?.len() != 24
+            || key_bytes.len() != 32
+            || arkret_canonical::base64url_encode(&key_bytes) != self.key_base64url
+            || nonce_bytes.len() != 24
+            || arkret_canonical::base64url_encode(&nonce_bytes) != self.nonce_base64url
         {
             return Err(WireError::Protocol(
                 "invalid private shard format or key material".into(),
@@ -96,6 +101,14 @@ impl EncryptedShardRef {
     }
 }
 
+pub(super) fn deserialize_canonical_hlc<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<String, D::Error> {
+    let raw = String::deserialize(deserializer)?;
+    Hlc::new(raw.clone()).map_err(serde::de::Error::custom)?;
+    Ok(raw)
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EncryptedIndexManifest {
@@ -106,6 +119,7 @@ pub struct EncryptedIndexManifest {
     pub scope_ref: ScopeRef,
     pub index_generation: u64,
     pub shards: Vec<EncryptedShardRef>,
+    #[serde(deserialize_with = "deserialize_canonical_hlc")]
     pub updated_hlc: String,
 }
 
@@ -115,6 +129,31 @@ impl EncryptedIndexManifest {
         if search_index_manifest_account_data_key(namespace_key, &self.scope_ref)? != key {
             return Err(WireError::Protocol(
                 "decrypted search manifest differs from its account data scope".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Verify Account Data key binding and enforce that the manifest targets
+    /// the exact local chat Realm (Collaboration, Direct, or personal Sidecar
+    /// own Realm ID — never a Principal Control Realm or parent project Realm
+    /// substituted for a Sidecar).
+    pub fn validate_for_known_chat_scope(
+        &self,
+        namespace_key: &[u8],
+        key: &str,
+        expected_realm_id: &RealmId,
+        is_pcr_scope: bool,
+    ) -> Result<()> {
+        if is_pcr_scope {
+            return Err(WireError::Protocol(
+                "Principal Control Realm must never carry a search index manifest".into(),
+            ));
+        }
+        self.validate_for_account_data_key(namespace_key, key)?;
+        if self.scope_ref != ScopeRef::realm(expected_realm_id.clone()) {
+            return Err(WireError::Protocol(
+                "encrypted search manifest scope_ref does not match target chat stream".into(),
             ));
         }
         Ok(())
@@ -136,11 +175,12 @@ impl EncryptedIndexManifest {
                 ));
             }
         }
-        if self.updated_hlc.trim().is_empty() {
-            return Err(WireError::Protocol(
-                "encrypted index manifest updated_hlc must not be empty".to_owned(),
-            ));
-        }
+        Hlc::new(self.updated_hlc.clone()).map_err(|_| {
+            WireError::Protocol(
+                "encrypted index manifest updated_hlc must be a canonical 12-4-8 hex HLC"
+                    .to_owned(),
+            )
+        })?;
         Ok(())
     }
 }

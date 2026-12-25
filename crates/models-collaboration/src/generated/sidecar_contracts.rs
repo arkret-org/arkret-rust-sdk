@@ -10,6 +10,7 @@
 // Input: schemas/sidecar-exchange-projection.schema.json
 // Input: schemas/sidecar-view-state.schema.json
 // Input: schemas/string-profiles.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `sidecar-view-state.schema.json`.

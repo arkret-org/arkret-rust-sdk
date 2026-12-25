@@ -4251,6 +4251,46 @@
     {
       "rust_type": "crates/models-collaboration/src/portable_export.rs::ExportedBlob",
       "schema": "portable-export-archive.schema.json#/$defs/exported_blob"
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/command_catalog.rs::AppletCommandEnumOption",
+      "schema": "applet-package.schema.json#/$defs/command_enum_option"
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/command_catalog.rs::AppletCommandDefinition",
+      "schema": "applet-package.schema.json#/$defs/command_definition"
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/command_catalog.rs::AppletCommandCatalog",
+      "schema": "applet-package.schema.json#/$defs/command_catalog"
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/command_catalog.rs::AppletFrozenStrandContext",
+      "schema": "applet-widget-command-launch.schema.json#/$defs/frozen_strand_context"
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/command_catalog.rs::AppletFrozenMessageContext",
+      "schema": "applet-widget-command-launch.schema.json#/$defs/frozen_message_context"
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/command_catalog.rs::AppletWidgetCommandLaunchContext",
+      "schema": "applet-widget-command-launch.schema.json"
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::AppletPublicBotSurfaceSelector",
+      "schema": "exact-current-state-read.schema.json#/$defs/applet_public_bot_surface_selector"
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::AppletPublicBotSurfaceProfile",
+      "schema": "exact-current-state-read.schema.json#/$defs/applet_public_bot_surface_profile"
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::AppletPublicBotSurfaceValue",
+      "schema": "exact-current-state-read.schema.json#/$defs/applet_public_bot_surface_value"
+    },
+    {
+      "rust_type": "crates/models-identity/src/authenticated_signer_resolution_evidence.rs::AuthenticatedSignerPublicKeyJwk",
+      "schema": "authenticated-signer-resolution-evidence.schema.json#/$defs/public_key_jwk"
     }
   ],
   "exemptions": [
@@ -4264,11 +4304,11 @@
     },
     {
       "rust_type": "crates/models-collaboration/src/synthesis_collab_signal.rs::SynthesisCursorPresence",
-      "reason": "Internally tagged variant payload of SynthesisCollabSignalPlaintext: the required kind discriminator is emitted by the enclosing enum (Spec-only=['kind']). Also follow-up in crates/models-collaboration: add deserialize_required_nullable on base_synthesis_commit_id."
+      "reason": "Internally tagged variant payload of SynthesisCollabSignalPlaintext: the required kind discriminator is emitted by the enclosing enum."
     },
     {
       "rust_type": "crates/models-collaboration/src/synthesis_collab_signal.rs::SynthesisIncrementalUpdate",
-      "reason": "Internally tagged variant payload of SynthesisCollabSignalPlaintext: the required kind discriminator is emitted by the enclosing enum (Spec-only=['kind']). Also follow-up in crates/models-collaboration: add deserialize_required_nullable on base_synthesis_commit_id."
+      "reason": "Internally tagged variant payload of SynthesisCollabSignalPlaintext: the required kind discriminator is emitted by the enclosing enum."
     }
   ]
 }

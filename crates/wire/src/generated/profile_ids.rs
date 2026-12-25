@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: profiles/conformance-profiles.json
-// Entries: profile_ids=73
+// Entries: profile_ids=74
 
 use serde::{Deserialize, Serialize};
 
@@ -17,6 +17,7 @@ pub enum ProfileId {
     AgentRuntimeV1,
     AgentSignerEvidenceV1,
     AppletBridgeV1,
+    AppletCommandsV1,
     AppletDelegatedV1,
     AppletE2eeJoinV1,
     AppletServiceV1,
@@ -132,6 +133,7 @@ impl ProfileId {
         Self::AgentRuntimeV1,
         Self::AgentSignerEvidenceV1,
         Self::AppletBridgeV1,
+        Self::AppletCommandsV1,
         Self::AppletDelegatedV1,
         Self::AppletE2eeJoinV1,
         Self::AppletServiceV1,
@@ -208,6 +210,7 @@ impl ProfileId {
     pub const AGENT_RUNTIME_V1: &'static str = "ak.profile.agent_runtime.v1";
     pub const AGENT_SIGNER_EVIDENCE_V1: &'static str = "ak.profile.agent_signer_evidence.v1";
     pub const APPLET_BRIDGE_V1: &'static str = "ak.profile.applet_bridge.v1";
+    pub const APPLET_COMMANDS_V1: &'static str = "ak.profile.applet_commands.v1";
     pub const APPLET_DELEGATED_V1: &'static str = "ak.profile.applet_delegated.v1";
     pub const APPLET_E2EE_JOIN_V1: &'static str = "ak.profile.applet_e2ee_join.v1";
     pub const APPLET_SERVICE_V1: &'static str = "ak.profile.applet_service.v1";
@@ -303,6 +306,7 @@ impl ProfileId {
             Self::AgentRuntimeV1 => Self::AGENT_RUNTIME_V1,
             Self::AgentSignerEvidenceV1 => Self::AGENT_SIGNER_EVIDENCE_V1,
             Self::AppletBridgeV1 => Self::APPLET_BRIDGE_V1,
+            Self::AppletCommandsV1 => Self::APPLET_COMMANDS_V1,
             Self::AppletDelegatedV1 => Self::APPLET_DELEGATED_V1,
             Self::AppletE2eeJoinV1 => Self::APPLET_E2EE_JOIN_V1,
             Self::AppletServiceV1 => Self::APPLET_SERVICE_V1,
@@ -383,6 +387,7 @@ impl ProfileId {
             Self::AgentRuntimeV1 => ProfileRole::Server,
             Self::AgentSignerEvidenceV1 => ProfileRole::Interop,
             Self::AppletBridgeV1 => ProfileRole::Server,
+            Self::AppletCommandsV1 => ProfileRole::Server,
             Self::AppletDelegatedV1 => ProfileRole::Server,
             Self::AppletE2eeJoinV1 => ProfileRole::Server,
             Self::AppletServiceV1 => ProfileRole::Server,
@@ -468,6 +473,7 @@ impl ProfileId {
             Self::AGENT_RUNTIME_V1 => Some(Self::AgentRuntimeV1),
             Self::AGENT_SIGNER_EVIDENCE_V1 => Some(Self::AgentSignerEvidenceV1),
             Self::APPLET_BRIDGE_V1 => Some(Self::AppletBridgeV1),
+            Self::APPLET_COMMANDS_V1 => Some(Self::AppletCommandsV1),
             Self::APPLET_DELEGATED_V1 => Some(Self::AppletDelegatedV1),
             Self::APPLET_E2EE_JOIN_V1 => Some(Self::AppletE2eeJoinV1),
             Self::APPLET_SERVICE_V1 => Some(Self::AppletServiceV1),

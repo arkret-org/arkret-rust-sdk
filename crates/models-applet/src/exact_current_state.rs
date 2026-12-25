@@ -130,6 +130,84 @@ pub struct MemberCleanupBasisSelector {
     pub kind: MemberCleanupBasisSelectorKind,
     pub actor_id: arkret_wire::ActorId,
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AppletPublicBotSurfaceSelectorKind {
+    AppletPublicBotSurface,
+}
+
+/// Counterpart: `exact-current-state-read.schema.json#/$defs/applet_public_bot_surface_selector`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppletPublicBotSurfaceSelector {
+    pub kind: AppletPublicBotSurfaceSelectorKind,
+    pub actor_id: arkret_wire::ActorId,
+}
+
+impl AppletPublicBotSurfaceSelector {
+    pub fn new(actor_id: arkret_wire::ActorId) -> Result<Self> {
+        let Some(realm_actor) = actor_id.as_realm_actor_id() else {
+            return Err(WireError::Protocol(
+                "applet_public_bot_surface selector requires a Realm Bot actor_id".into(),
+            ));
+        };
+        realm_actor.validate()?;
+        Ok(Self {
+            kind: AppletPublicBotSurfaceSelectorKind::AppletPublicBotSurface,
+            actor_id,
+        })
+    }
+}
+
+/// Counterpart: `exact-current-state-read.schema.json#/$defs/applet_public_bot_surface_profile`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppletPublicBotSurfaceProfile {
+    pub display_name: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub avatar_blob_ref: Option<arkret_wire::BlobRef>,
+}
+
+/// Counterpart: `exact-current-state-read.schema.json#/$defs/applet_public_bot_surface_value`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppletPublicBotSurfaceValue {
+    pub applet_id: arkret_wire::AppletId,
+    pub service_id: arkret_wire::DidCoreId,
+    pub registration_event_id: EventId,
+    pub registration_epoch: arkret_wire::Hash,
+    pub profile: AppletPublicBotSurfaceProfile,
+    pub widget_commands_allowed: bool,
+    pub allowed_command_keys: Vec<String>,
+}
+
+impl AppletPublicBotSurfaceValue {
+    pub fn validate(&self) -> Result<()> {
+        arkret_wire::validate_single_line_display_text(&self.profile.display_name, 128)?;
+        if self.allowed_command_keys.is_empty()
+            || self.allowed_command_keys.len() > crate::applet::MAX_COMMAND_CATALOG_COMMANDS
+            || self
+                .allowed_command_keys
+                .iter()
+                .any(|key| !crate::applet::is_valid_applet_command_key(key))
+            || self
+                .allowed_command_keys
+                .windows(2)
+                .any(|pair| pair[0].as_bytes() >= pair[1].as_bytes())
+        {
+            return Err(WireError::Protocol(
+                "applet_public_bot_surface allowed_command_keys must be non-empty, valid, and strictly sorted"
+                    .into(),
+            ));
+        }
+        Ok(())
+    }
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MemberJoinMethod {
@@ -245,6 +323,7 @@ pub enum ExactCurrentStateSelector {
     ActorProfileRealmOverride(ActorProfileRealmOverrideSelector),
     MemberJoinOrigin(MemberJoinOriginSelector),
     MemberCleanupBasis(MemberCleanupBasisSelector),
+    AppletPublicBotSurface(AppletPublicBotSurfaceSelector),
     Sidecar(SidecarExactSelector),
     Relation(RelationExactCurrentSelector),
     StrandWatch(arkret_models_collaboration::strand_watch_operations::StrandWatchCurrentSelector),
@@ -591,6 +670,15 @@ impl ExactCurrentStateSelector {
                 .as_account_id()
                 .ok_or_else(|| WireError::Protocol("cleanup selector requires an Account".into()))?
                 .validate(),
+            Self::AppletPublicBotSurface(row) => row
+                .actor_id
+                .as_realm_actor_id()
+                .ok_or_else(|| {
+                    WireError::Protocol(
+                        "applet_public_bot_surface selector requires a Realm Bot".into(),
+                    )
+                })?
+                .validate(),
             Self::Sidecar(_)
             | Self::ModerationState(_)
             | Self::AgentInteraction(_)
@@ -698,6 +786,20 @@ impl ExactCurrentStateReadRequestBody {
             return Err(WireError::Protocol(
                 "MLS group requires its own Realm stream".into(),
             ));
+        }
+        if let ExactCurrentStateSelector::AppletPublicBotSurface(row) = &self.selector {
+            let Some(realm_actor) = row.actor_id.as_realm_actor_id() else {
+                return Err(WireError::Protocol(
+                    "applet_public_bot_surface selector requires a Realm Bot".into(),
+                ));
+            };
+            if !matches!(&self.stream_ref, StreamRef::Realm { realm_id } if realm_id == &realm_actor.realm_id)
+            {
+                return Err(WireError::Protocol(
+                    "applet_public_bot_surface requires the owning Collaboration Realm stream"
+                        .into(),
+                ));
+            }
         }
         self.selector.validate()
     }
