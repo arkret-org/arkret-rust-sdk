@@ -151,6 +151,140 @@ class WireValueAuditTests(unittest.TestCase):
             }
         self.assertEqual(found, {"src/lib.rs", "src/runtime.rs", "src/shipped.rs"})
 
+    def test_automatic_allowlist_mutation_is_disabled(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            allowlist_path = root / "allowlist.json"
+            original = '{"entries": []}\n'
+            allowlist_path.write_text(original, encoding="utf-8")
+            resolver = AUDIT.SchemaResolver(root / "schemas")
+            with self.assertRaises(RuntimeError):
+                AUDIT.seed_open_allowlist(allowlist_path, {"entries": []}, {})
+            with self.assertRaises(RuntimeError):
+                AUDIT.refresh_allowlist(allowlist_path, {"entries": []}, {}, resolver)
+            self.assertEqual(allowlist_path.read_text(encoding="utf-8"), original)
+
+    def test_cli_refuses_mutation_flags_and_report_collision(self) -> None:
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            allowlist_path = root / "allowlist.json"
+            original = '{"entries": []}\n'
+            allowlist_path.write_text(original, encoding="utf-8")
+            for args in (
+                ["--refresh-inventory", "--allowlist", str(allowlist_path)],
+                ["--seed-open-allowlist", "--allowlist", str(allowlist_path)],
+                [
+                    "--discover",
+                    "--allowlist",
+                    str(allowlist_path),
+                    "--report",
+                    str(allowlist_path),
+                ],
+            ):
+                proc = subprocess.run(
+                    [sys.executable, str(MODULE_PATH), *args],
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(proc.returncode, 2, msg=f"{args}: {proc.stderr}")
+                self.assertEqual(allowlist_path.read_text(encoding="utf-8"), original)
+
+    def test_validate_enforces_metadata_fingerprint_expiry_and_closed_priority(self) -> None:
+        import datetime
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            schemas = root / "schemas"
+            schemas.mkdir()
+            (schemas / "closed.schema.json").write_text(
+                '{"type":"object","additionalProperties":false,"properties":{"data":{"type":"string"}}}',
+                encoding="utf-8",
+            )
+            resolver = AUDIT.SchemaResolver(schemas)
+            evidence = "public serde_json::Value field"
+            fp = AUDIT.evidence_fingerprint(evidence)
+            base_entry = {
+                "finding": "src/lib.rs::Foo.data",
+                "category": "public_value_field",
+                "path": "src/lib.rs",
+                "symbol": "Foo.data",
+                "field": "data",
+                "data_field": "data",
+                "rust_type": "serde_json::Value",
+                "schema_shape": "unknown",
+                "classification": "polymorphic_boundary",
+                "lifecycle": "retained_boundary",
+                "decision": "raw",
+                "authority": "Foo contract",
+                "owner_repository": "fixture",
+                "action": "Decode before business logic.",
+                "test": "python tools/wire_value_audit.py --check",
+                "reason": "Validated raw ingress boundary.",
+                "fingerprint": fp,
+                "evidence": evidence,
+            }
+            payload = {
+                "summary": {"scope": {"repositories": ["fixture"]}},
+                "entries": [base_entry],
+            }
+            good_allow = {
+                base_entry["finding"]: {
+                    "finding": base_entry["finding"],
+                    "category": "public_value_field",
+                    "classification": "polymorphic_boundary",
+                    "reviewer": "alice",
+                    "owner_repository": "fixture",
+                    "fingerprint": fp,
+                    "expires_on": "2027-01-01",
+                    "reason": "Validated raw ingress boundary.",
+                }
+            }
+            self.assertEqual(
+                AUDIT.validate(payload, good_allow, resolver, today=datetime.date(2026, 12, 25)),
+                [],
+            )
+
+            # Missing reviewer, category, fingerprint
+            incomplete = {
+                base_entry["finding"]: {
+                    "finding": base_entry["finding"],
+                    "classification": "polymorphic_boundary",
+                    "owner_repository": "fixture",
+                    "reason": "Validated raw ingress boundary.",
+                }
+            }
+            errs = AUDIT.validate(payload, incomplete, resolver, today=datetime.date(2026, 12, 25))
+            self.assertTrue(any("no category" in e for e in errs))
+            self.assertTrue(any("no reviewer/owner" in e for e in errs))
+            self.assertTrue(any("no fingerprint" in e for e in errs))
+
+            # Fingerprint drift
+            drifted = dict(good_allow[base_entry["finding"]])
+            drifted["fingerprint"] = "sha256:" + "0" * 64
+            errs = AUDIT.validate(
+                payload, {base_entry["finding"]: drifted}, resolver, today=datetime.date(2026, 12, 25)
+            )
+            self.assertTrue(any("fingerprint mismatch" in e for e in errs))
+
+            # Expired review
+            errs = AUDIT.validate(
+                payload, good_allow, resolver, today=datetime.date(2027, 1, 2)
+            )
+            self.assertTrue(any("expired" in e for e in errs))
+
+            # Closed schema forbids exemption
+            closed_entry = dict(base_entry, schema_shape="closed")
+            closed_payload = {
+                "summary": {"scope": {"repositories": ["fixture"]}},
+                "entries": [closed_entry],
+            }
+            errs = AUDIT.validate(
+                closed_payload, good_allow, resolver, today=datetime.date(2026, 12, 25)
+            )
+            self.assertTrue(any("closed schema forbids" in e for e in errs))
+
 
 if __name__ == "__main__":
     unittest.main()

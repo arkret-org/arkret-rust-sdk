@@ -20,9 +20,11 @@ pub mod generated {
 
 pub use generated::digest_suite_codes::DigestSuiteCode;
 pub use generated::protocol_time_tolerances::{
-    ProtocolTimeToleranceDescriptor, ProtocolTimeToleranceDirection, ProtocolTimeToleranceScenario,
-    ProtocolTimeToleranceScenarioDescriptor, protocol_time_tolerance,
-    protocol_time_tolerance_scenario, protocol_time_tolerance_scenario_descriptor,
+    CLOCK_TIERS, ClockTier, ClockTierDescriptor, ProtocolTimeToleranceDescriptor,
+    ProtocolTimeToleranceDirection, ProtocolTimeToleranceScenario,
+    ProtocolTimeToleranceScenarioDescriptor, clock_tier, clock_tier_descriptor,
+    protocol_time_tolerance, protocol_time_tolerance_scenario,
+    protocol_time_tolerance_scenario_descriptor,
 };
 
 mod protocol_clock;

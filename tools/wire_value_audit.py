@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import bisect
+import datetime
 import hashlib
 import json
 import os
@@ -125,6 +126,7 @@ VALID_CLASSIFICATIONS = {
     "open_json",
     "polymorphic_boundary",
 }
+FINGERPRINT_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 _SOURCE_CACHE: dict[Path, tuple[str, str]] = {}
 
 
@@ -373,6 +375,23 @@ def stable_evidence_key(
     normalized = re.sub(r"\s+", " ", evidence).strip()
     digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
     return f"{category}:{path}::{symbol}:{digest}"
+
+
+def evidence_fingerprint(evidence: str) -> str:
+    normalized = re.sub(r"\s+", " ", evidence).strip()
+    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+    return f"sha256:{digest}"
+
+
+def paths_collide(left: Path, right: Path) -> bool:
+    try:
+        if left.resolve(strict=False) == right.resolve(strict=False):
+            return True
+        if left.exists() and right.exists() and os.path.samefile(left, right):
+            return True
+    except OSError:
+        return False
+    return False
 
 
 def repository_roots(source_root: Path) -> list[tuple[str, Path]]:
@@ -1122,6 +1141,8 @@ def report(
         if allowed:
             authority = allowed.get("authority") or allowed.get("spec_pointer")
         authority = authority or (field_pointer if shape != "unknown" else None) or field.rust_type
+        evidence = f"public {field.rust_type} field"
+        fingerprint = evidence_fingerprint(evidence)
         entries.append(
             {
                 "finding": field.key,
@@ -1133,6 +1154,7 @@ def report(
                 "line": field.line,
                 "owner": field.struct_name,
                 "owner_repository": field.repository or "<unresolved>",
+                "reviewer": (allowed.get("reviewer") or allowed.get("owner")) if allowed else None,
                 "symbol": f"{field.struct_name}.{field.field_name}",
                 "field": field.field_name,
                 "discriminator": field.discriminator,
@@ -1155,12 +1177,15 @@ def report(
                 "action": allowed.get("action", default_action(classification, "public_value_field")) if allowed else None,
                 "test": allowed.get("test", default_test()) if allowed else None,
                 "reason": allowed.get("reason") if allowed else None,
-                "evidence": f"public {field.rust_type} field",
+                "fingerprint": fingerprint,
+                "expires_on": (allowed.get("expires_on") or allowed.get("review_expires_on")) if allowed else None,
+                "evidence": evidence,
             }
         )
     for finding in dynamic_findings:
         allowed = allowlist.get(finding.key)
         classification = allowed.get("classification") if allowed else "unclassified"
+        fingerprint = evidence_fingerprint(finding.evidence)
         entries.append(
             {
                 "finding": finding.key,
@@ -1172,6 +1197,7 @@ def report(
                 "line": finding.line,
                 "owner": finding.symbol,
                 "owner_repository": finding.repository or "<unresolved>",
+                "reviewer": (allowed.get("reviewer") or allowed.get("owner")) if allowed else None,
                 "symbol": finding.symbol,
                 "field": finding.data_field,
                 "discriminator": finding.discriminator,
@@ -1186,6 +1212,8 @@ def report(
                 "action": allowed.get("action", default_action(classification, finding.category)) if allowed else None,
                 "test": allowed.get("test", default_test()) if allowed else None,
                 "reason": allowed.get("reason") if allowed else None,
+                "fingerprint": fingerprint,
+                "expires_on": (allowed.get("expires_on") or allowed.get("review_expires_on")) if allowed else None,
                 "evidence": finding.evidence,
             }
         )
@@ -1231,10 +1259,24 @@ def validate(
     report_payload: dict[str, Any],
     allowlist: dict[str, dict[str, Any]],
     resolver: SchemaResolver,
+    today: datetime.date | None = None,
 ) -> list[str]:
     errors: list[str] = []
+    check_date = today or datetime.date.today()
     current = {entry["finding"]: entry for entry in report_payload["entries"]}
     for key, entry in current.items():
+        allowed = allowlist.get(key)
+        # Closed-struct priority: human exemptions cannot override a closed schema shape.
+        if (
+            entry["category"] == "public_value_field"
+            and entry["schema_shape"] == "closed"
+        ):
+            if entry["field"] == "extra":
+                errors.append(f"closed schema exposes a public flattened extra map: {key}")
+            else:
+                errors.append(
+                    f"closed schema forbids open/Value exemption where a closed SDK model exists: {key}"
+                )
         classification = entry["classification"]
         if classification == "unclassified":
             errors.append(f"unclassified public Value field: {key}")
@@ -1251,12 +1293,6 @@ def validate(
             errors.append(
                 f"open_json allowlist entry does not resolve to an open schema: {key}"
             )
-        if (
-            entry["category"] == "public_value_field"
-            and entry["field"] == "extra"
-            and entry["schema_shape"] == "closed"
-        ):
-            errors.append(f"closed schema exposes a public flattened extra map: {key}")
         if (
             entry["category"] == "public_value_field"
             and classification == "open_json"
@@ -1277,6 +1313,45 @@ def validate(
             errors.append(f"invalid classification {classification!r}: {key}")
         if not entry.get("reason"):
             errors.append(f"allowlist entry has no reason: {key}")
+        if allowed is not None:
+            allowed_category = allowed.get("category")
+            if not allowed_category:
+                errors.append(f"allowlist entry has no category: {key}")
+            elif allowed_category != entry["category"]:
+                errors.append(
+                    f"allowlist entry category mismatch (expected {entry['category']}, got {allowed_category}): {key}"
+                )
+            reviewer = (allowed.get("reviewer") or allowed.get("owner") or "").strip()
+            if not reviewer:
+                errors.append(f"allowlist entry has no reviewer/owner: {key}")
+            recorded_fingerprint = allowed.get("fingerprint")
+            expected_fingerprint = entry.get("fingerprint")
+            if not recorded_fingerprint:
+                errors.append(f"allowlist entry has no fingerprint: {key}")
+            elif not isinstance(recorded_fingerprint, str) or not FINGERPRINT_RE.match(
+                recorded_fingerprint
+            ):
+                errors.append(f"allowlist entry has malformed fingerprint: {key}")
+            elif recorded_fingerprint != expected_fingerprint:
+                errors.append(
+                    f"allowlist entry fingerprint mismatch (source drifted): {key}"
+                )
+            expiry_raw = allowed.get("expires_on") or allowed.get("review_expires_on")
+            if expiry_raw is not None:
+                if not isinstance(expiry_raw, str):
+                    errors.append(f"allowlist entry has invalid expires_on date: {key}")
+                else:
+                    try:
+                        expiry_date = datetime.date.fromisoformat(expiry_raw)
+                    except ValueError:
+                        errors.append(
+                            f"allowlist entry has invalid expires_on date {expiry_raw!r}: {key}"
+                        )
+                    else:
+                        if expiry_date < check_date:
+                            errors.append(
+                                f"allowlist entry expired on {expiry_raw}: {key}"
+                            )
         if classification in {"open_json", "polymorphic_boundary"} and not entry.get(
             "spec_pointer"
         ) and not entry.get("authority") and entry["category"] == "public_value_field":
@@ -1342,31 +1417,10 @@ def validate(
 def seed_open_allowlist(
     path: Path, report_payload: dict[str, Any], allowlist: dict[str, dict[str, Any]]
 ) -> dict[str, dict[str, Any]]:
-    merged = dict(allowlist)
-    for entry in report_payload["entries"]:
-        if (
-            entry["category"] != "public_value_field"
-            or entry["schema_shape"]
-            not in {"open_json", "open_map", "open_json_container"}
-            or entry["finding"] in merged
-        ):
-            continue
-        merged[entry["finding"]] = {
-            "rust_field": entry["rust_field"],
-            "spec_pointer": entry["spec_pointer"],
-            "classification": "open_json",
-            "lifecycle": "retained_boundary",
-            "decision": "open",
-            "authority": entry["spec_pointer"],
-            "owner_repository": entry["owner_repository"],
-            "action": default_action("open_json", "public_value_field"),
-            "test": default_test(),
-            "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary.",
-        }
-    payload = {"entries": [merged[key] for key in sorted(merged)]}
-    with path.open("w", encoding="utf-8", newline="\n") as output:
-        output.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
-    return merged
+    raise RuntimeError(
+        "Automatic allowlist mutation via seed_open_allowlist is disabled (fail-closed). "
+        "Run read-only discovery with --discover --report <path> and adjudicate entries manually."
+    )
 
 
 def authority_for_finding(entry: dict[str, Any]) -> str:
@@ -1431,130 +1485,12 @@ def refresh_allowlist(
     allowlist: dict[str, dict[str, Any]],
     resolver: SchemaResolver,
 ) -> dict[str, dict[str, Any]]:
-    """Refresh exact-key adjudications during an explicit maintainer run."""
-    current_keys = {entry["finding"] for entry in report_payload["entries"]}
-    scanned_repositories = set(
-        report_payload["summary"]["scope"]["repositories"]
+    """Fail-closed: automatic allowlist mutation is forbidden."""
+    raise RuntimeError(
+        "Automatic allowlist mutation via refresh_allowlist (--refresh-inventory) is disabled "
+        "(fail-closed). Run read-only discovery with --discover --report <path> and adjudicate "
+        "entries manually."
     )
-    merged = {
-        key: value
-        for key, value in allowlist.items()
-        if key in current_keys
-        or value.get("owner_repository", ROOT.name) not in scanned_repositories
-    }
-    for entry in report_payload["entries"]:
-        key = entry["finding"]
-        existing = merged.get(key)
-        if existing is not None and (
-            "finding" not in existing
-            or existing.get("adjudication") == "manual"
-        ):
-            continue
-        category = entry["category"]
-        has_discriminator = bool(entry.get("discriminator"))
-        data_fields = set(filter(None, (entry.get("data_field") or "").split(",")))
-        has_shape_data = bool(data_fields.intersection(DATA_FIELDS))
-        closed_pair_candidate = (
-            category in {"paired_api", "closed_dispatch"}
-            or (category == "json_authoring" and has_shape_data)
-            or (
-                category == "public_value_field"
-                and entry.get("field") in DATA_FIELDS
-            )
-        )
-        is_independent_audit_context = (
-            entry["owner_repository"] == "coauth"
-            and entry["symbol"] == "NotificationEventLog.audit_context"
-        )
-        if is_independent_audit_context:
-            classification = "independent"
-        elif (
-            category == "public_value_field"
-            and entry.get("schema_shape")
-            in {"open_json", "open_json_container", "open_map"}
-        ):
-            # A resolved open schema is stronger evidence than a sibling field
-            # merely named `kind`/`state`/`schema`; the raw value is not selected
-            # by that discriminator.
-            classification = "open_json"
-        elif existing is not None and existing.get("classification") == "polymorphic_boundary":
-            # Preserve exact, previously adjudicated raw ingress/persistence or
-            # extension boundaries. The exact finding key still provides the
-            # stale ratchet when the code disappears.
-            classification = "polymorphic_boundary"
-        elif is_external_adapter_finding(entry):
-            classification = "polymorphic_boundary"
-        elif has_discriminator and closed_pair_candidate:
-            classification = "closed_discriminated"
-        else:
-            classification = "polymorphic_boundary"
-        decision = decision_for_classification(classification)
-        if classification == "independent":
-            reason = (
-                "Notification audit_context is documented supplementary audit annotation; NotificationEventKind "
-                "does not select or constrain its shape."
-            )
-        elif classification == "closed_discriminated":
-            reason = (
-                "The discriminator and raw data remain independently representable at this exact production symbol; "
-                "the authoritative SDK discriminated type must replace the pairing."
-            )
-        elif classification == "open_json":
-            reason = (
-                "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; "
-                "a sibling discriminator does not select its shape."
-            )
-        elif is_external_adapter_finding(entry):
-            reason = (
-                "This exact JSON construction is an external provider/identity adapter payload, not an Arkret "
-                "closed union; it remains confined to the named adapter boundary."
-            )
-        elif category == "json_authoring":
-            reason = (
-                "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an "
-                "authoritative SDK type or stay behind a named validated raw boundary."
-            )
-        elif category == "json_path_mutation":
-            reason = (
-                "This exact production symbol mutates a protocol field by string path outside the authoritative "
-                "SDK serializer and is tracked until migrated."
-            )
-        else:
-            reason = (
-                "This exact public Value field is a raw polymorphic boundary and must be decoded to its "
-                "authoritative type before protocol business logic."
-            )
-        merged[key] = {
-            "finding": key,
-            "classification": classification,
-            "lifecycle": default_lifecycle(classification),
-            "decision": decision,
-            "authority": (
-                "external provider/identity protocol owned by this adapter"
-                if is_external_adapter_finding(entry)
-                else authority_for_finding(entry)
-            ),
-            "owner_repository": entry["owner_repository"],
-            "action": default_action(classification, category),
-            "test": default_test(),
-            "reason": reason,
-        }
-        if entry.get("spec_pointer") and entry.get("schema_shape") != "unknown":
-            merged[key]["spec_pointer"] = entry["spec_pointer"]
-        if existing is not None and existing.get("classification") == classification:
-            # An unchanged adjudication keeps its recorded authority and
-            # rationale; the generic defaults above only seed new or
-            # reclassified findings, and must not overwrite an exact Spec
-            # pointer with a Rust type name.
-            if existing.get("reason"):
-                merged[key]["reason"] = existing["reason"]
-            authority = existing.get("authority")
-            if authority and resolvable_authority(resolver, authority):
-                merged[key]["authority"] = authority
-    payload = {"entries": [merged[key] for key in sorted(merged)]}
-    with path.open("w", encoding="utf-8", newline="\n") as output:
-        output.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
-    return merged
 
 
 def tracked_inventory(report_payload: dict[str, Any]) -> dict[str, Any]:
@@ -1579,29 +1515,54 @@ def main() -> int:
     parser.add_argument("--source-root", type=Path, default=WORKSPACE_ROOT)
     parser.add_argument("--allowlist", type=Path, default=DEFAULT_ALLOWLIST)
     parser.add_argument("--inventory", type=Path, default=DEFAULT_INVENTORY)
-    parser.add_argument("--write-report", type=Path)
-    parser.add_argument("--seed-open-allowlist", action="store_true")
-    parser.add_argument("--refresh-inventory", action="store_true")
+    parser.add_argument("--report", "--write-report", dest="write_report", type=Path)
+    parser.add_argument(
+        "--discover",
+        action="store_true",
+        help="Run read-only discovery and emit JSON report without mutating allowlist.",
+    )
+    parser.add_argument(
+        "--seed-open-allowlist",
+        action="store_true",
+        help="Disabled (fail-closed): refuses to auto-approve exemptions in the allowlist.",
+    )
+    parser.add_argument(
+        "--refresh-inventory",
+        action="store_true",
+        help="Disabled (fail-closed): refuses to auto-mutate the allowlist.",
+    )
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
+
+    if args.seed_open_allowlist or args.refresh_inventory:
+        flag = "--seed-open-allowlist" if args.seed_open_allowlist else "--refresh-inventory"
+        print(
+            f"error: {flag} is disabled (fail-closed) and will not modify {args.allowlist}. "
+            "Use --discover --report <path> for read-only scanning and adjudicate entries manually.",
+            file=sys.stderr,
+        )
+        return 2
+
+    if args.write_report and paths_collide(args.write_report, args.allowlist):
+        print(
+            f"error: report output path {args.write_report} collides with allowlist {args.allowlist}",
+            file=sys.stderr,
+        )
+        return 2
+
+    if args.inventory and args.discover and paths_collide(args.inventory, args.allowlist):
+        print(
+            f"error: inventory output path {args.inventory} collides with allowlist {args.allowlist}",
+            file=sys.stderr,
+        )
+        return 2
 
     repositories = [name for name, _ in repository_roots(args.source_root)]
     fields = scan_fields(args.source_root)
     dynamic_findings = scan_dynamic_findings(args.source_root)
     resolver = SchemaResolver(args.spec_root)
-    allowlist = load_allowlist(args.allowlist)
+    allowlist = {} if args.discover else load_allowlist(args.allowlist)
     payload = report(fields, dynamic_findings, resolver, allowlist, repositories)
-    if args.seed_open_allowlist:
-        allowlist = seed_open_allowlist(args.allowlist, payload, allowlist)
-        payload = report(fields, dynamic_findings, resolver, allowlist, repositories)
-    if args.refresh_inventory:
-        allowlist = refresh_allowlist(args.allowlist, payload, allowlist, resolver)
-        payload = report(fields, dynamic_findings, resolver, allowlist, repositories)
-        args.inventory.parent.mkdir(parents=True, exist_ok=True)
-        with args.inventory.open("w", encoding="utf-8", newline="\n") as inventory_file:
-            inventory_file.write(
-                json.dumps(tracked_inventory(payload), indent=2, ensure_ascii=False) + "\n"
-            )
     rendered = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     if args.write_report:
         args.write_report.parent.mkdir(parents=True, exist_ok=True)

@@ -33,6 +33,7 @@ pub mod mls_creator_bootstrap;
 pub mod object_lifecycle;
 pub mod objects;
 pub mod poll;
+pub mod portable_export;
 pub mod sidecar;
 pub mod sidecar_operations;
 pub mod signal_message_stream;
@@ -40,6 +41,7 @@ pub mod signal_operations;
 pub mod signal_plaintext;
 pub mod strand_watch_operations;
 pub mod sync_frames;
+pub mod synthesis_collab_signal;
 
 pub mod signal_delivery;
 pub use signal_delivery::*;

@@ -287,7 +287,18 @@ pub struct HttpSignatureConditionalComponent {
 #[derive(Debug, Deserialize)]
 pub struct ProtocolTimeToleranceRegistry {
     pub tolerances: Vec<ProtocolTimeTolerance>,
+    pub clock_tiers: BTreeMap<String, ClockTierDefinition>,
     pub scenarios: Vec<ProtocolTimeToleranceScenario>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct ClockTierDefinition {
+    pub description: String,
+    pub allowed_tolerance_ids: Vec<String>,
+    pub allowed_directions: Vec<String>,
+    pub max_future_skew_ms: i64,
+    pub min_window_ms: Option<i64>,
+    pub max_window_ms: Option<i64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -320,6 +331,7 @@ pub struct ProtocolTimeToleranceScenario {
     pub window: ProtocolTimeWindow,
     pub scenario_id: String,
     pub tolerance_id: String,
+    pub clock_tier: String,
     pub direction: String,
     pub comparison: String,
 }
@@ -362,6 +374,39 @@ pub struct OperationRegistry {
     pub operations: Vec<OperationRegistration>,
     pub surface_groups: Vec<OperationSurfaceGroup>,
     pub high_security_session_authentication_policy: HighSecuritySessionAuthenticationPolicy,
+    #[serde(default)]
+    pub coordination_relations: Vec<CoordinationRelation>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct CoordinationRelation {
+    pub relation: String,
+    pub entry_service_kind: String,
+    pub target_service_kind: String,
+    pub entry_operation: String,
+    pub sub_operations: Vec<String>,
+    pub execution_coupling: String,
+    pub request_receipt_binding: String,
+    pub durable_owner: String,
+    pub fence_transition: String,
+    pub crash_recovery_owner: String,
+    pub terminal_success_boundary: String,
+    #[serde(default)]
+    pub error_translations: Vec<CoordinationErrorTranslation>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct CoordinationErrorTranslation {
+    pub sub_operation: String,
+    pub downstream_http_status: u16,
+    pub downstream_error_code: String,
+    #[serde(default)]
+    pub downstream_reason_code: Option<String>,
+    pub entry_http_status: u16,
+    pub entry_error_code: String,
+    #[serde(default)]
+    pub entry_reason_code: Option<String>,
+    pub recovery_class: String,
 }
 
 #[derive(Clone, Debug, Deserialize)]

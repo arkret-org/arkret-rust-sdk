@@ -37,6 +37,10 @@ pub fn generate(inputs: &SpecInputs) -> Result<Vec<GeneratedOutput>> {
             relative_path: "crates/wire/src/generated/event_runtime_contracts.rs".into(),
             contents: generate_event_runtime_contracts(inputs)?,
         },
+        GeneratedOutput {
+            relative_path: "crates/wire/src/generated/coordination_relations.rs".into(),
+            contents: generate_coordination_relations(inputs)?,
+        },
     ])
 }
 
@@ -236,8 +240,9 @@ fn generate_protocol_time_tolerances(inputs: &SpecInputs) -> Result<String> {
     let mut output = header(
         &[&inputs.contracts_source],
         &format!(
-            "protocol_time_tolerances={}, protocol_time_tolerance_scenarios={}",
+            "protocol_time_tolerances={}, clock_tiers={}, protocol_time_tolerance_scenarios={}",
             registry.tolerances.len(),
+            registry.clock_tiers.len(),
             registry.scenarios.len()
         ),
     );
@@ -249,6 +254,25 @@ pub enum ProtocolTimeToleranceDirection {\n\
     FutureOnly,\n\
     PastOnly,\n\
     SymmetricTimestamp,\n\
+}\n\n\
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]\n\
+pub enum ClockTier {\n",
+    );
+    for tier_id in registry.clock_tiers.keys() {
+        writeln!(output, "    {},", variant(tier_id, &[])).expect("write to String");
+    }
+    output.push_str(
+        "}\n\n\
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n\
+pub struct ClockTierDescriptor {\n\
+    pub tier: ClockTier,\n\
+    pub tier_id: &'static str,\n\
+    pub description: &'static str,\n\
+    pub allowed_tolerance_ids: &'static [&'static str],\n\
+    pub allowed_directions: &'static [ProtocolTimeToleranceDirection],\n\
+    pub max_future_skew_ms: i64,\n\
+    pub min_window_ms: Option<i64>,\n\
+    pub max_window_ms: Option<i64>,\n\
 }\n\n\
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]\n\
 pub enum ProtocolTimeToleranceScenario {\n",
@@ -274,6 +298,7 @@ pub struct ProtocolTimeToleranceScenarioDescriptor {\n\
     pub scenario: ProtocolTimeToleranceScenario,\n\
     pub scenario_id: &'static str,\n\
     pub tolerance_id: &'static str,\n\
+    pub clock_tier: ClockTier,\n\
     pub direction: ProtocolTimeToleranceDirection,\n\
     pub precision_ms: i64,\n\
     pub phase: &'static str,\n\
@@ -314,14 +339,41 @@ pub struct ProtocolTimeToleranceScenarioDescriptor {\n\
         )
         .expect("write to String");
     }
+    output.push_str("];\n\npub const CLOCK_TIERS: &[ClockTierDescriptor] = &[\n");
+    for (tier_id, tier) in &registry.clock_tiers {
+        let directions = tier
+            .allowed_directions
+            .iter()
+            .map(|direction| {
+                format!(
+                    "ProtocolTimeToleranceDirection::{}",
+                    variant(direction, &[])
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        writeln!(
+            output,
+            "    ClockTierDescriptor {{ tier: ClockTier::{}, tier_id: {}, description: {}, allowed_tolerance_ids: {}, allowed_directions: &[{directions}], max_future_skew_ms: {}, min_window_ms: {:?}, max_window_ms: {:?} }},",
+            variant(tier_id, &[]),
+            rust_string(tier_id),
+            rust_string(&tier.description),
+            string_slice(&tier.allowed_tolerance_ids),
+            tier.max_future_skew_ms,
+            tier.min_window_ms,
+            tier.max_window_ms,
+        )
+        .expect("write to String");
+    }
     output.push_str("];\n\npub const PROTOCOL_TIME_TOLERANCE_SCENARIOS: &[ProtocolTimeToleranceScenarioDescriptor] = &[\n");
     for scenario in &registry.scenarios {
         writeln!(
             output,
-            "    ProtocolTimeToleranceScenarioDescriptor {{ scenario: ProtocolTimeToleranceScenario::{}, scenario_id: {}, tolerance_id: {}, direction: ProtocolTimeToleranceDirection::{}, comparison: {}, precision_ms: {:?}, phase: {:?}, clock: {:?}, expiry: {:?}, elapsed: {:?}, min_delta_ms: {:?}, min_inclusive: {:?}, max_lifetime_ms: {:?}, max_elapsed_ms: {:?}, max_remaining_ms: {:?}, backdate_ms: {:?}, default_lifetime_ms: {:?}, replay_floor_ms: {:?} }},",
+            "    ProtocolTimeToleranceScenarioDescriptor {{ scenario: ProtocolTimeToleranceScenario::{}, scenario_id: {}, tolerance_id: {}, clock_tier: ClockTier::{}, direction: ProtocolTimeToleranceDirection::{}, comparison: {}, precision_ms: {:?}, phase: {:?}, clock: {:?}, expiry: {:?}, elapsed: {:?}, min_delta_ms: {:?}, min_inclusive: {:?}, max_lifetime_ms: {:?}, max_elapsed_ms: {:?}, max_remaining_ms: {:?}, backdate_ms: {:?}, default_lifetime_ms: {:?}, replay_floor_ms: {:?} }},",
             protocol_time_scenario_variant(&scenario.scenario_id),
             rust_string(&scenario.scenario_id),
             rust_string(&scenario.tolerance_id),
+            variant(&scenario.clock_tier, &[]),
             variant(&scenario.direction, &[]),
             rust_string(&scenario.comparison),
             scenario.window.precision_ms,
@@ -340,8 +392,180 @@ pub struct ProtocolTimeToleranceScenarioDescriptor {\n\
         )
         .expect("write to String");
     }
-    output.push_str("];\n\npub fn protocol_time_tolerance(value: &str) -> Option<&'static ProtocolTimeToleranceDescriptor> {\n    PROTOCOL_TIME_TOLERANCES.iter().find(|row| row.tolerance_id == value)\n}\n\npub fn protocol_time_tolerance_scenario(value: &str) -> Option<&'static ProtocolTimeToleranceScenarioDescriptor> {\n    PROTOCOL_TIME_TOLERANCE_SCENARIOS.iter().find(|row| row.scenario_id == value)\n}\n\npub const fn protocol_time_tolerance_scenario_descriptor(\n    scenario: ProtocolTimeToleranceScenario,\n) -> &'static ProtocolTimeToleranceScenarioDescriptor {\n    &PROTOCOL_TIME_TOLERANCE_SCENARIOS[scenario as usize]\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn typed_and_wire_scenario_lookups_are_bijective() {\n        for row in PROTOCOL_TIME_TOLERANCE_SCENARIOS {\n            assert_eq!(\n                protocol_time_tolerance_scenario_descriptor(row.scenario),\n                row\n            );\n            assert_eq!(protocol_time_tolerance_scenario(row.scenario_id), Some(row));\n        }\n        assert_eq!(\n            PROTOCOL_TIME_TOLERANCE_SCENARIOS.len(),\n            PROTOCOL_TIME_TOLERANCE_SCENARIOS.last().unwrap().scenario as usize + 1\n        );\n        assert!(protocol_time_tolerance_scenario(\"ak.time_tolerance.unknown.v1\").is_none());\n    }\n}\n");
+    output.push_str("];\n\npub fn protocol_time_tolerance(value: &str) -> Option<&'static ProtocolTimeToleranceDescriptor> {\n    PROTOCOL_TIME_TOLERANCES.iter().find(|row| row.tolerance_id == value)\n}\n\npub fn clock_tier(value: &str) -> Option<&'static ClockTierDescriptor> {\n    CLOCK_TIERS.iter().find(|row| row.tier_id == value)\n}\n\npub const fn clock_tier_descriptor(tier: ClockTier) -> &'static ClockTierDescriptor {\n    &CLOCK_TIERS[tier as usize]\n}\n\npub fn protocol_time_tolerance_scenario(value: &str) -> Option<&'static ProtocolTimeToleranceScenarioDescriptor> {\n    PROTOCOL_TIME_TOLERANCE_SCENARIOS.iter().find(|row| row.scenario_id == value)\n}\n\npub const fn protocol_time_tolerance_scenario_descriptor(\n    scenario: ProtocolTimeToleranceScenario,\n) -> &'static ProtocolTimeToleranceScenarioDescriptor {\n    &PROTOCOL_TIME_TOLERANCE_SCENARIOS[scenario as usize]\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn typed_and_wire_scenario_lookups_are_bijective() {\n        for row in PROTOCOL_TIME_TOLERANCE_SCENARIOS {\n            assert_eq!(\n                protocol_time_tolerance_scenario_descriptor(row.scenario),\n                row\n            );\n            assert_eq!(protocol_time_tolerance_scenario(row.scenario_id), Some(row));\n            let tier = clock_tier_descriptor(row.clock_tier);\n            assert!(tier.allowed_tolerance_ids.contains(&row.tolerance_id));\n            assert!(tier.allowed_directions.contains(&row.direction));\n        }\n        for tier in CLOCK_TIERS {\n            assert_eq!(clock_tier_descriptor(tier.tier), tier);\n            assert_eq!(clock_tier(tier.tier_id), Some(tier));\n        }\n        assert_eq!(\n            CLOCK_TIERS.len(),\n            CLOCK_TIERS.last().unwrap().tier as usize + 1\n        );\n        assert_eq!(\n            PROTOCOL_TIME_TOLERANCE_SCENARIOS.len(),\n            PROTOCOL_TIME_TOLERANCE_SCENARIOS.last().unwrap().scenario as usize + 1\n        );\n        assert!(protocol_time_tolerance_scenario(\"ak.time_tolerance.unknown.v1\").is_none());\n        assert!(clock_tier(\"unknown_tier\").is_none());\n    }\n}\n");
     Ok(output)
+}
+
+fn generate_coordination_relations(inputs: &SpecInputs) -> Result<String> {
+    let relations = &inputs.operations.coordination_relations;
+    let operations = inputs
+        .operations
+        .operations
+        .iter()
+        .map(|row| row.operation.as_str())
+        .collect::<BTreeSet<_>>();
+    let mut relation_ids = BTreeSet::new();
+    for row in relations {
+        if !relation_ids.insert(row.relation.as_str()) {
+            bail!("duplicate coordination relation {}", row.relation);
+        }
+        if !operations.contains(row.entry_operation.as_str()) {
+            bail!(
+                "coordination relation {} references unknown entry_operation {}",
+                row.relation,
+                row.entry_operation
+            );
+        }
+        if row.sub_operations.is_empty() {
+            bail!(
+                "coordination relation {} must declare at least one sub_operation",
+                row.relation
+            );
+        }
+        for sub in &row.sub_operations {
+            if !operations.contains(sub.as_str()) {
+                bail!(
+                    "coordination relation {} references unknown sub_operation {}",
+                    row.relation,
+                    sub
+                );
+            }
+        }
+        for err in &row.error_translations {
+            if !operations.contains(err.sub_operation.as_str()) {
+                bail!(
+                    "coordination relation {} error translation references unknown sub_operation {}",
+                    row.relation,
+                    err.sub_operation
+                );
+            }
+        }
+    }
+
+    let mut output = header(
+        &[&inputs.operations_source],
+        &format!("coordination_relations={}", relations.len()),
+    );
+    output.push_str(
+        "#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]\n\
+pub enum CoordinationRelation {\n",
+    );
+    for row in relations {
+        writeln!(
+            output,
+            "    {},",
+            coordination_relation_variant(&row.relation)
+        )
+        .expect("write to String");
+    }
+    output.push_str(
+        "}\n\n\
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n\
+pub struct CoordinationErrorTranslation {\n\
+    pub sub_operation: &'static str,\n\
+    pub downstream_http_status: u16,\n\
+    pub downstream_error_code: &'static str,\n\
+    pub downstream_reason_code: Option<&'static str>,\n\
+    pub entry_http_status: u16,\n\
+    pub entry_error_code: &'static str,\n\
+    pub entry_reason_code: Option<&'static str>,\n\
+    pub recovery_class: &'static str,\n\
+}\n\n\
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n\
+pub struct CoordinationRelationDescriptor {\n\
+    pub relation: CoordinationRelation,\n\
+    pub relation_id: &'static str,\n\
+    pub entry_service_kind: &'static str,\n\
+    pub target_service_kind: &'static str,\n\
+    pub entry_operation: &'static str,\n\
+    pub sub_operations: &'static [&'static str],\n\
+    pub execution_coupling: &'static str,\n\
+    pub request_receipt_binding: &'static str,\n\
+    pub durable_owner: &'static str,\n\
+    pub fence_transition: &'static str,\n\
+    pub crash_recovery_owner: &'static str,\n\
+    pub terminal_success_boundary: &'static str,\n\
+    pub error_translations: &'static [CoordinationErrorTranslation],\n\
+}\n\n\
+pub const COORDINATION_RELATIONS: &[CoordinationRelationDescriptor] = &[\n",
+    );
+    for row in relations {
+        let mut errors_buf = String::new();
+        for err in &row.error_translations {
+            write!(
+                errors_buf,
+                "CoordinationErrorTranslation {{ sub_operation: {}, downstream_http_status: {}, downstream_error_code: {}, downstream_reason_code: {}, entry_http_status: {}, entry_error_code: {}, entry_reason_code: {}, recovery_class: {} }}, ",
+                rust_string(&err.sub_operation),
+                err.downstream_http_status,
+                rust_string(&err.downstream_error_code),
+                option_string(err.downstream_reason_code.as_deref()),
+                err.entry_http_status,
+                rust_string(&err.entry_error_code),
+                option_string(err.entry_reason_code.as_deref()),
+                rust_string(&err.recovery_class),
+            )
+            .expect("write to String");
+        }
+        writeln!(
+            output,
+            "    CoordinationRelationDescriptor {{ relation: CoordinationRelation::{}, relation_id: {}, entry_service_kind: {}, target_service_kind: {}, entry_operation: {}, sub_operations: {}, execution_coupling: {}, request_receipt_binding: {}, durable_owner: {}, fence_transition: {}, crash_recovery_owner: {}, terminal_success_boundary: {}, error_translations: &[{errors_buf}] }},",
+            coordination_relation_variant(&row.relation),
+            rust_string(&row.relation),
+            rust_string(&row.entry_service_kind),
+            rust_string(&row.target_service_kind),
+            rust_string(&row.entry_operation),
+            string_slice(&row.sub_operations),
+            rust_string(&row.execution_coupling),
+            rust_string(&row.request_receipt_binding),
+            rust_string(&row.durable_owner),
+            rust_string(&row.fence_transition),
+            rust_string(&row.crash_recovery_owner),
+            rust_string(&row.terminal_success_boundary),
+        )
+        .expect("write to String");
+    }
+    output.push_str(
+        "];\n\n\
+pub fn coordination_relation_by_id(\n\
+    value: &str,\n\
+) -> Option<&'static CoordinationRelationDescriptor> {\n\
+    COORDINATION_RELATIONS\n\
+        .iter()\n\
+        .find(|row| row.relation_id == value)\n\
+}\n\n\
+pub const fn coordination_relation_descriptor(\n\
+    relation: CoordinationRelation,\n\
+) -> &'static CoordinationRelationDescriptor {\n\
+    &COORDINATION_RELATIONS[relation as usize]\n\
+}\n\n\
+#[cfg(test)]\n\
+mod tests {\n\
+    use super::*;\n\n\
+    #[test]\n\
+    fn typed_and_wire_coordination_relation_lookups_are_bijective() {\n\
+        for row in COORDINATION_RELATIONS {\n\
+            assert_eq!(coordination_relation_descriptor(row.relation), row);\n\
+            assert_eq!(coordination_relation_by_id(row.relation_id), Some(row));\n\
+        }\n\
+        assert_eq!(\n\
+            COORDINATION_RELATIONS.len(),\n\
+            COORDINATION_RELATIONS.last().unwrap().relation as usize + 1\n\
+        );\n\
+        assert!(coordination_relation_by_id(\"ak.coordination_relation.unknown.v1\").is_none());\n\
+    }\n\
+}\n",
+    );
+    Ok(output)
+}
+
+fn coordination_relation_variant(relation_id: &str) -> String {
+    variant(
+        relation_id
+            .strip_prefix("ak.coordination_relation.")
+            .and_then(|value| value.strip_suffix(".v1"))
+            .unwrap_or(relation_id),
+        &[],
+    )
 }
 
 fn protocol_time_scenario_variant(scenario_id: &str) -> String {
@@ -376,6 +600,19 @@ fn validate_protocol_time_tolerances(
             );
         }
     }
+    if registry.clock_tiers.is_empty() {
+        bail!("protocol time tolerance registry must define at least one clock tier");
+    }
+    for (tier_id, tier) in &registry.clock_tiers {
+        if tier.max_future_skew_ms < 0 {
+            bail!("clock tier {tier_id} max_future_skew_ms must be non-negative");
+        }
+        for tol_id in &tier.allowed_tolerance_ids {
+            if !tolerance_ids.contains(tol_id.as_str()) {
+                bail!("clock tier {tier_id} references unknown tolerance {tol_id}");
+            }
+        }
+    }
     let mut scenario_ids = BTreeSet::new();
     for scenario in &registry.scenarios {
         if !scenario_ids.insert(scenario.scenario_id.as_str()) {
@@ -403,6 +640,37 @@ fn validate_protocol_time_tolerances(
                 "protocol time tolerance scenario {} uses unsupported direction {}",
                 scenario.scenario_id,
                 scenario.direction
+            );
+        }
+        let Some(tier) = registry.clock_tiers.get(scenario.clock_tier.as_str()) else {
+            bail!(
+                "protocol time tolerance scenario {} references unknown clock tier {}",
+                scenario.scenario_id,
+                scenario.clock_tier
+            );
+        };
+        if !tier
+            .allowed_tolerance_ids
+            .iter()
+            .any(|id| id == &scenario.tolerance_id)
+        {
+            bail!(
+                "protocol time tolerance scenario {} uses tolerance {} disallowed by clock tier {}",
+                scenario.scenario_id,
+                scenario.tolerance_id,
+                scenario.clock_tier
+            );
+        }
+        if !tier
+            .allowed_directions
+            .iter()
+            .any(|dir| dir == &scenario.direction)
+        {
+            bail!(
+                "protocol time tolerance scenario {} uses direction {} disallowed by clock tier {}",
+                scenario.scenario_id,
+                scenario.direction,
+                scenario.clock_tier
             );
         }
     }

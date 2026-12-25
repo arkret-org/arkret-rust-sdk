@@ -5,13 +5,17 @@ use std::time::Duration;
 use arkret_canonical::Timestamp;
 
 use crate::{
-    ProtocolTimeToleranceScenario as Scenario, ProtocolTimeToleranceScenarioDescriptor,
+    ClockTier, ProtocolTimeToleranceScenario as Scenario, ProtocolTimeToleranceScenarioDescriptor,
     protocol_time_tolerance_scenario_descriptor,
 };
 
 impl Scenario {
     pub const fn rule(self) -> &'static ProtocolTimeToleranceScenarioDescriptor {
         protocol_time_tolerance_scenario_descriptor(self)
+    }
+
+    pub const fn clock_tier(self) -> ClockTier {
+        self.rule().clock_tier
     }
 
     /// Clock check at an explicit cut. Epoch seconds are rounded before subtraction.
