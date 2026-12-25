@@ -21,6 +21,7 @@ members = [
     "crates/models-kernel",
     "crates/policy",
     "crates/push",
+    "crates/reference-validator",
     "crates/retry",
     "crates/schema",
     "crates/schema-conformance",

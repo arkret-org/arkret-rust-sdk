@@ -17,7 +17,7 @@ pub enum ReasonCode {
     /// Sub-reason for failed_precondition when a non-tombstone encrypted account-data write
     /// references an mls_account_secret commitment not covered by every initialized mandatory
     /// recovery slot, or no mandatory recovery slot has been initialized. See
-    /// zh/identity/key-management.md §7.2.
+    /// zh/identity/key-backup.md §1.2.
     AccountDataKeyNotBackedUp,
     /// The principal account is deactivated. Existing session grants are invalidated and
     /// protected requests MUST fail closed; new session issuance MAY surface the same code with
@@ -28,7 +28,7 @@ pub enum ReasonCode {
     /// unauthenticated response.
     AccountErased,
     /// Reject without state advancement. Endpoint authorization failure:
-    /// account_generation_equivocation. See device-lifecycle section 8.2.
+    /// account_generation_equivocation. See device-key-directory.md section 1.2.
     AccountGenerationEquivocation,
     /// The principal account is locked. Existing session grants are invalidated and protected
     /// requests MUST fail closed; new session issuance MAY surface the same code with a 403
@@ -91,7 +91,7 @@ pub enum ReasonCode {
     /// accepted parent lifecycle witness is sufficient to make all subordinate authorization
     /// ineffective; asynchronous cleanup need not synthesize key/grant revoke Events and cannot
     /// restore authority. Callers MUST NOT treat this as transient. See
-    /// zh/identity/key-management.md §3.6.1.
+    /// zh/identity/agent-key-lifecycle.md §1.1.
     AgentDeactivated,
     /// The requested grant or execution scope exceeds the exact current controller-signed
     /// authorizing key scope. The immutable birth requested_scope commitment is an identity
@@ -101,7 +101,7 @@ pub enum ReasonCode {
     /// Agent session issuance rejected because the referenced ak.agent.key.authorize declared an
     /// expires_at that has elapsed. Distinct from proof_invalid (malformed / unverifiable
     /// proof): the runtime should prompt the controller to re-authorize the same key (same-key
-    /// re-authorization, zh/identity/key-management.md §3.6) rather than rebuild the proof.
+    /// re-authorization, zh/identity/agent-key-lifecycle.md §1) rather than rebuild the proof.
     /// Never returned for non-expiring (absent expires_at) authorizations.
     AgentKeyAuthorizationExpired,
     /// The exact accepted key authorization omits operations required by its selected runtime
@@ -122,20 +122,20 @@ pub enum ReasonCode {
     /// `paused`. Auth Server MUST reject new agent session grants, and any submit / sidecar /
     /// grant-management call by or for the paused agent MUST fail closed until `ak.agent.resume`
     /// lands. Distinct from `capability_denied` so callers can surface the recoverable lifecycle
-    /// state. See zh/identity/key-management.md §3.6.1.
+    /// state. See zh/identity/agent-key-lifecycle.md §1.1.
     AgentPaused,
     /// A second ak.agent.provision declared a principal_control_realm_id that another accepted
     /// provision already claims. Inside one controller PCR the commit-ordered projection claim
     /// current state rejects it; across controllers the Station's local uniqueness index rejects
     /// it. Either way the write set is empty and the earlier claim is untouched. See
-    /// zh/identity/key-management.md §3.6.3.
+    /// zh/identity/agent-key-lifecycle.md §1.3.
     AgentPcrGenesisDeclarationConflict,
     /// A agent_control ak.realm.create was submitted without an already accepted
     /// ak.agent.provision in the controller PCR whose payload.principal_control_realm_id equals
     /// retype(this genesis event_id). The genesis carries no ref to its provision, so this
     /// reverse look-up is the whole binding: no match MUST fail closed with zero writes, and the
     /// receiver MUST NOT materialize the Realm, the agent-status transition or any partial
-    /// projection. See zh/identity/key-management.md §3.6.3.
+    /// projection. See zh/identity/agent-key-lifecycle.md §1.3.
     AgentPcrGenesisDeclarationMissing,
     /// An accepted provision already declares the Agent in this controller PCR. Reject the
     /// second provision with zero writes. Preserve the immutable birth binding; later explicit
@@ -159,7 +159,7 @@ pub enum ReasonCode {
     /// DID history, differs from the service projection, or its domain-separated digest does not
     /// verify. Pairing, Realm grant admission and agent session issuance MUST fail closed and
     /// MUST NOT treat a service-local Agent row as the authority source. See
-    /// zh/identity/key-management.md section 3.6.1.
+    /// zh/identity/agent-key-lifecycle.md section 1.1.
     AgentRequestedScopeCommitmentInvalid,
     /// The accepted key contains the required operation, but the requested/current session omits
     /// it. Reject with failed_precondition; use fresh issue within that exact key ceiling.
@@ -266,23 +266,23 @@ pub enum ReasonCode {
     /// updates MUST use `avatar_blob_ref`; `avatar_url` is not a protocol field.
     AvatarBlobRefInvalid,
     /// Sub-reason for failed_precondition when deleting a key backup would drop live key
-    /// coverage required by Gates A/B/C. See zh/identity/key-management.md §7.8.
+    /// coverage required by Gates A/B/C. See zh/identity/key-backup.md §1.8.
     BackupDeleteBreaksLiveKeyCoverage,
     /// Sub-reason for failed_precondition when replacing a core key backup omits an in-use
-    /// secret still required by live account state. See zh/identity/key-management.md §7.2.
+    /// secret still required by live account state. See zh/identity/key-backup.md §1.2.
     BackupOmitsInUseSecret,
     /// `ak.schema.key_backup.v1.source_commit_ref.stream_commit_id` does not resolve to an
     /// accepted StreamCommit on the principal control stream, or `device_generation` does not
     /// equal the active `current_device_generation`. A later StreamCommit on the same stream
     /// does not by itself make the envelope stale. Receivers MUST refuse to use the envelope as
-    /// the primary recovery source. See zh/identity/key-management.md §7.6. For
+    /// the primary recovery source. See zh/identity/key-backup.md §1.6. For
     /// ak.key_backup.active_series, a valid previous_series_ids list differing from the complete
     /// retained superseded inventory at superseded_retention_revision (within 64 entries) also
     /// fails with zero writes. An authorized device rereads the pointer and signs again without
     /// erasing another series or re-uploading the replacement.
     BackupRevisionStale,
     /// Sub-reason for conflict when attempting to mutate or delete a key backup that has already
-    /// been superseded by a replacement backup. See zh/identity/key-management.md §7.6.
+    /// been superseded by a replacement backup. See zh/identity/key-backup.md §1.6.
     BackupSupersededByReplacement,
     /// Blob upload, head, download, or presign verification found that the transferred content
     /// digest does not match the declared digest.
@@ -625,10 +625,10 @@ pub enum ReasonCode {
     /// reason_code.
     EncryptedScopeServerSearchForbidden,
     /// Reject without state advancement. Endpoint authorization failure:
-    /// endpoint_authorization_invalid. See device-lifecycle section 8.2.
+    /// endpoint_authorization_invalid. See device-key-directory.md section 1.2.
     EndpointAuthorizationInvalid,
     /// Reject without state advancement. Endpoint authorization failure:
-    /// endpoint_delegation_parent_revoked. See device-lifecycle section 8.2.
+    /// endpoint_delegation_parent_revoked. See device-key-directory.md section 1.2.
     EndpointDelegationParentRevoked,
     /// An encrypted authoring request references an epoch, group_state_event_id or
     /// key_access_revision that differs from the ready current MLS group. HTTP 409. After
@@ -842,7 +842,7 @@ pub enum ReasonCode {
     /// Station device/key surface received a `ak.keys.backups.*` request body that does not
     /// validate as `ak.schema.key_backup.v1`. Wire backups MUST carry the dedicated key-backup
     /// envelope with `series_id` and `series_sequence`; client-local secret-storage envelopes
-    /// are not accepted on wire endpoints. See zh/crypto-media/device-lifecycle.md §11.
+    /// are not accepted on wire endpoints. See zh/crypto-media/device-trust-and-recovery.md §3.
     KeyBackupWireSchemaRequired,
     /// An MLS KeyPackage claim/consume/revoke operation targeted a KeyPackage that has already
     /// been consumed by a Welcome.
@@ -851,7 +851,7 @@ pub enum ReasonCode {
     /// per-(requester_id, target_principal_id) rate limit. The outward response MUST stay
     /// anti-enumeration (generic `claim_failed` or rate-limited envelope) and MUST NOT leak
     /// target existence; this reason is the canonical audit-log token only. See
-    /// zh/conformance/scalability-constraints.md §6 and zh/identity/key-management.md.
+    /// zh/conformance/scalability-constraints.md §6 and zh/crypto-media/mls-keypackage-claim.md.
     KeypackageClaimRateLimited,
     /// A reusable last-resort KeyPackage was revoked because its expires_at deadline elapsed. It
     /// MUST NOT be returned by a later claim. This is a revocation reason, not a KeyPackage
@@ -1214,7 +1214,7 @@ pub enum ReasonCode {
     /// agent_key_proof transcript, etc.) failed signature verification, transcript binding, or
     /// `proof_kind` check. Distinct from `signature_invalid` in that the wire shape was
     /// syntactically valid but the proof semantics did not bind to the expected principal /
-    /// nonce / audience. See zh/identity/key-management.md §3.6.2. For
+    /// nonce / audience. See zh/identity/agent-key-lifecycle.md §1.2. For
     /// issue_recovery_completion_grant only, paired with HTTP 401 reauthentication_required, it
     /// exclusively means the issuer has serialized against all first acceptances, found no
     /// accepted or unresolved operation and confirmed the exact frozen PoP expired; no old-body
@@ -1402,13 +1402,13 @@ pub enum ReasonCode {
     /// The device is not authorized under the recovery policy.
     RecoveryPolicyDeviceUnauthorized,
     /// Reject without state advancement. Endpoint authorization failure:
-    /// recovery_policy_equivocation. See device-lifecycle section 8.2.
+    /// recovery_policy_equivocation. See device-key-directory.md section 1.2.
     RecoveryPolicyEquivocation,
     /// A recovery policy publish is the first accepted policy for the exact account_id but does
     /// not use `policy_revision=1`. Genesis recovery policies MUST start at policy_revision 1.
     RecoveryPolicyGenesisNotV1,
     /// A recovery session or proof does not satisfy the principal's declared recovery policy.
-    /// See zh/identity/key-management.md §8.
+    /// See zh/identity/recovery-policy.md §1.
     RecoveryPolicyMismatch,
     /// A recovery policy publish or rotation uses a `policy_revision` that is not strictly
     /// greater than the currently accepted policy_revision in the exact account_id's accepted
@@ -1435,7 +1435,7 @@ pub enum ReasonCode {
     /// recovery_unlock, device_quorum, or trusted_recovery_service.
     RecoveryProofKindUnknown,
     /// No executable publication authority rule remains at the recovery session creation cut.
-    /// See zh/identity/key-management.md §8.1.
+    /// See zh/identity/recovery-policy.md §1.1.
     RecoveryPublicationAuthorityInvalid,
     /// A RecoveryTerminalCommit carries a recovery_receipt whose completed_at is later than the
     /// Station's own linearized commit time for commit_recovery_unit. The receipt's completed_at
@@ -1452,7 +1452,7 @@ pub enum ReasonCode {
     /// An existing account endpoint lacks the durable account MLS root, dependent
     /// snapshot/reference unit, or material claimed by its emitted marker. Ordinary feature APIs
     /// MUST stop and enter the existing recovery/pairing path; they MUST NOT mint a replacement
-    /// root or tree. See zh/identity/key-management.md section 7.3.1.
+    /// root or tree. See zh/identity/key-backup.md section 1.3.1.
     RecoveryRequired,
     /// A recovery proof echoes a challenge value that does not exactly match the server-issued
     /// challenge for the referenced recovery_session_id. Servers MUST reject the proof before
@@ -1533,7 +1533,7 @@ pub enum ReasonCode {
     /// scope and sign a new Event.
     ScopeRefMismatch,
     /// Sub-reason for failed_precondition when a core key backup reuses an existing secret_id
-    /// for a different key_ref or key material. See zh/identity/key-management.md §7.2.
+    /// for a different key_ref or key material. See zh/identity/key-backup.md §1.2.
     SecretIdReusedForDifferentKey,
     /// Streaming-chunked AEAD attachment: a per-segment AEAD tag fails to verify. Receivers MUST
     /// reject the segment and abort the stream. See zh/crypto-media/media-and-blob.md §3.3.6.
@@ -1562,18 +1562,18 @@ pub enum ReasonCode {
     SelectorTooComplex,
     /// ak.schema.key_backup.v1 envelope chain failed verification: a `supersedes_digest` does
     /// not match the canonical_json digest of its predecessor, or a non-genesis envelope is
-    /// missing a predecessor accessible to the caller. See zh/identity/key-management.md §7.6
-    /// and zh/crypto-media/device-lifecycle.md §12 / §12.1.
+    /// missing a predecessor accessible to the caller. See zh/identity/key-backup.md §1.6 and
+    /// zh/crypto-media/device-trust-and-recovery.md §4 / §4.1.
     SeriesChainBroken,
     /// `ak.schema.key_backup.v1.supersedes` references a backup_id that is unknown to the
     /// server, deleted, or owned by a different actor / series. Wire endpoint returns 409
     /// Conflict; receivers MUST treat the chain as broken. See
-    /// zh/crypto-media/device-lifecycle.md §12.1.
+    /// zh/crypto-media/device-trust-and-recovery.md §4.1.
     SeriesPredecessorNotFound,
     /// A PUT /_arkret/self/keys/backups/{backup_id} request whose `series_sequence` is not
     /// strictly greater than the current maximum sequence within the same (actor_id, series_id),
     /// or whose genesis envelope sets series_sequence != 0. See
-    /// zh/crypto-media/device-lifecycle.md §12.1.
+    /// zh/crypto-media/device-trust-and-recovery.md §4.1.
     SeriesSeqNotMonotonic,
     /// The service registration key or declared public base is already bound to a different DID,
     /// inception operation, or control root. Providers MUST return this error instead of minting
@@ -1817,7 +1817,7 @@ pub enum ReasonCode {
     /// Receiver does not recognise `encryption.aead.aead_profile` (or sees a
     /// reserved-but-unpublished profile such as `ak.aead.hybrid_kem.*`). Receivers MUST fail
     /// closed; inferring parameters from `aead.name` alone is forbidden. See
-    /// zh/identity/key-management.md §7.9.
+    /// zh/identity/key-backup.md §1.9.
     UnsupportedAeadProfile,
     /// An encrypted-attachment envelope carries a `scheme` value the receiver does not
     /// recognise. Receivers MUST fail closed rather than guess a decryption form. See
@@ -1850,7 +1850,7 @@ pub enum ReasonCode {
     /// artifacts/registry/hpke-suite-registry.json (unknown, inactive, or
     /// reserved-but-not-activated). One of the four algorithm-agility fail-closed errors;
     /// Receivers MUST fail closed rather than infer suite parameters from the AEAD name. See
-    /// zh/identity/key-management.md §7.5.2.
+    /// zh/identity/key-backup.md §1.5.2.
     UnsupportedHpkeSuite,
     /// The requested media, call, recording, or SFU policy is not supported by the service or
     /// negotiated media profile.
@@ -1886,12 +1886,12 @@ pub enum ReasonCode {
     /// A key-backup envelope signature verifies cryptographically but the signer is not an
     /// active accepted device in the current generation, or is revoked, unauthorized, or
     /// generation-mismatched. Receivers MUST reject it even if the series chain and
-    /// ciphertext_digest are self-consistent. See zh/identity/key-management.md §7.4.1.
+    /// ciphertext_digest are self-consistent. See zh/identity/key-backup.md §1.4.1.
     UntrustedBackupSignature,
     /// The verification method does not belong to the exact target principal. Agent authorize
     /// admission verifies the method and the same target-bound runtime key; the agent
     /// SessionGrant proof binds its method to the requested principal. See
-    /// zh/identity/key-management.md §3.6.
+    /// zh/identity/agent-key-lifecycle.md §1.
     VerificationMethodPrincipalMismatch,
     /// Watch writes require watcher_actor_id equal to the complete Event actor_id. Cross-actor
     /// writes are rejected after authenticated scope checks; no delegated others branch.

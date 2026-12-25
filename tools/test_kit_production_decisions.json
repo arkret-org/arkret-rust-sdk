@@ -25,10 +25,6 @@
       "rationale": "The blob stream conformance runner reads vector schemas for the joint test suite."
     },
     {
-      "manifest": "cotest/crates/content-backup-source-runner/Cargo.toml",
-      "rationale": "The backup-source conformance runner uses the schema oracle to evaluate test cases."
-    },
-    {
       "manifest": "cotest/crates/sdk-precheck-runner/Cargo.toml",
       "rationale": "The SDK precheck runner uses vector schemas exclusively for conformance checks."
     },
@@ -47,6 +43,10 @@
     {
       "manifest": "cotest/crates/managed-governance-runner/Cargo.toml",
       "rationale": "The managed governance runner constructs test MLS groups for conformance scenarios."
+    },
+    {
+      "manifest": "arkret-rust-sdk/crates/reference-validator/Cargo.toml",
+      "rationale": "arkret-reference-validator is the standalone unpublished conformance validator and Tier 0 interop runner CLI; it loads filesystem JSON Schemas via arkret-schema-conformance and is excluded from default workspace builds and crates.io releases."
     }
   ]
 }

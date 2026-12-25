@@ -958,7 +958,7 @@ pub const HPKE_SURFACES: &[HpkeSurfaceDescriptor] = &[
             HpkeSuiteId::X25519AeadAes256gcmV1,
         ],
         hpke_info: "RFC8785_JCS({backup_id,series_id,series_sequence,actor_id,backup_kind,backup_version,created_at})",
-        hpke_aad: "RFC8785_JCS(base) per key-management.md section 7.2 including capture_segment iff call_capture_segment_key",
+        hpke_aad: "RFC8785_JCS(base) per key-backup.md section 1.2 including capture_segment iff call_capture_segment_key",
         info_equals_aad: false,
         vector_id: "ak.vector.crypto.content_history.v1",
     },

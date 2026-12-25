@@ -250,4 +250,23 @@ pub const ALLOWED_EDGES: &[(&str, &[&str])] = &[
             "arkret-wire",
         ],
     ),
+    (
+        "arkret-reference-validator",
+        &[
+            "arkret-canonical",
+            "arkret-event-draft",
+            "arkret-http-client",
+            "arkret-identifiers",
+            "arkret-identity",
+            "arkret-models-collaboration",
+            "arkret-models-discovery",
+            "arkret-models-identity",
+            "arkret-models-kernel",
+            "arkret-policy",
+            "arkret-schema",
+            "arkret-schema-conformance",
+            "arkret-signatures",
+            "arkret-wire",
+        ],
+    ),
 ];

@@ -1,0 +1,53 @@
+[package]
+authors.workspace = true
+categories = ["development-tools", "testing"]
+description = "Standalone Arkret v1 reference validator, reducer, authorization evaluator, and Tier 0 core interop runner."
+edition.workspace = true
+homepage.workspace = true
+keywords = ["arkret", "conformance", "validator", "interop"]
+license.workspace = true
+name = "arkret-reference-validator"
+publish = false
+repository.workspace = true
+rust-version.workspace = true
+version.workspace = true
+
+[lib]
+name = "arkret_reference_validator"
+path = "src/lib.rs"
+
+[[bin]]
+name = "arkret-reference-validator"
+path = "src/main.rs"
+
+[dependencies]
+arkret-canonical = { workspace = true }
+arkret-event-draft = { workspace = true, features = ["extension"] }
+arkret-http-client = { workspace = true, features = ["tls-rustls"] }
+arkret-identifiers = { workspace = true }
+arkret-identity = { workspace = true, features = ["extension-submission"] }
+arkret-models-collaboration = { workspace = true }
+arkret-models-discovery = { workspace = true }
+arkret-models-identity = { workspace = true }
+arkret-models-kernel = { workspace = true }
+arkret-policy = { workspace = true }
+arkret-schema = { workspace = true }
+arkret-schema-conformance = { workspace = true }
+arkret-signatures = { workspace = true, features = ["collaboration", "signer"] }
+arkret-wire = { workspace = true }
+base64 = { workspace = true }
+blake3 = { workspace = true }
+ed25519-dalek = { workspace = true }
+getrandom = { workspace = true }
+hex = { workspace = true }
+jiff = { workspace = true }
+reqwest = { workspace = true, features = ["json", "rustls"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
+url = { workspace = true }
+
+[lints]
+workspace = true

@@ -994,7 +994,7 @@ impl SchemaId {
     /// Shared high-risk authority proof family (recovery_unlock / device_quorum /
     /// trusted_recovery_service) over an operation's canonical transcript, each branch reusing the
     /// common detached-JWS leaf. First consumer: active-series key backup tail deletion
-    /// (key-management.md §7.8).
+    /// (key-backup.md §1.8).
     pub const HIGH_RISK_AUTHORITY_PROOF_V1: &'static str = "ak.schema.high_risk_authority_proof.v1";
     /// Actor-private plaintext account-data current state value of ak.account.holder_quarantine,
     /// written only by the recipient Station CAS materializer. surface_kind discriminates
@@ -1232,7 +1232,7 @@ impl SchemaId {
     pub const RECOVERY_POLICY_V1: &'static str = "ak.schema.recovery_policy.v1";
     /// Signed completion receipt for a principal recovery strand. Bound to recovery_session_id used
     /// by every proof, backup unlock, and MLS Welcome replay during the recovery. See
-    /// identity/security-transactions.md §2 and crypto-media/device-lifecycle.md §14.
+    /// identity/security-transactions.md §2 and crypto-media/device-trust-and-recovery.md §5.
     pub const RECOVERY_RECEIPT_V1: &'static str = "ak.schema.recovery_receipt.v1";
     /// Closed native recovery-scope retirement contract; see content-history.md section 10.1.
     pub const RECOVERY_SCOPE_CLEANUP_REQUEST_BODY_V1: &'static str =
@@ -1250,7 +1250,7 @@ impl SchemaId {
     /// shape, proof submit request and response helpers, the closed publication-authority snapshot,
     /// and did_root plus generic recovery proof transcripts. Session completion is owned
     /// exclusively by the bound RecoveryTransaction terminal commit. See
-    /// identity/security-transactions.md §2 and crypto-media/device-lifecycle.md §14.
+    /// identity/security-transactions.md §2 and crypto-media/device-trust-and-recovery.md §5.
     pub const RECOVERY_SESSION_V1: &'static str = "ak.schema.recovery_session.v1";
     /// Account-local registration DID evidence retained for onboarding and recovery audit.
     pub const REGISTRATION_DID_EVIDENCE_V1: &'static str = "ak.schema.registration_did_evidence.v1";
