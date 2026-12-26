@@ -213,6 +213,14 @@ fn bundle_backends_round_trip_and_reject_invalid_input() {
         assert_eq!(source.load().unwrap(), Some(bundle.clone()));
     }
     let mut legacy = serde_json::to_value(&bundle).unwrap();
+    assert_eq!(legacy["identity"]["identity"]["service_kind"], "station");
+    assert_eq!(
+        legacy["identity"]["identity"]["public_base_url"],
+        "https://station.example/"
+    );
+    let mut extra = legacy.clone();
+    extra["identity"]["identity"]["provider"] = serde_json::json!({});
+    assert!(serde_json::from_value::<DidCoreIdentityBundle>(extra).is_err());
     legacy["receipt_chains"] = serde_json::json!([]);
     let mut mismatched = bundle.clone();
     mismatched.identity.identity.log_head_digest =
@@ -281,4 +289,24 @@ fn resolved_service_omitted_expires_at_round_trip() {
 
     let restored: super::ResolvedService = serde_json::from_value(serialized).unwrap();
     assert_eq!(restored, service);
+}
+
+#[test]
+fn self_hosted_station_rejects_foreign_service_roles() {
+    let mut identity = stored_identity().identity;
+    let mut raw = serde_json::to_value(&identity).unwrap();
+    raw["service_kind"] = serde_json::json!("media_service");
+    assert!(serde_json::from_value::<LocalDidCoreIdentity>(raw).is_err());
+    identity.service_kind = ServiceKind::MediaService;
+    assert!(identity.validate().is_err());
+    let mut operation = inception();
+    operation.state.service.push(
+        arkret_models_identity::service_identity::ServiceDidEndpoint {
+            id: arkret_wire::DidUrl::new(format!("{}#directory", operation.state.id)).unwrap(),
+            endpoint_type: "ArkretService".to_owned(),
+            service_kind: ServiceKind::DirectoryService,
+            service_endpoint: CanonicalServiceUrl::new("https://directory.example/").unwrap(),
+        },
+    );
+    assert!(operation.validate_for(&identity.public_base_url).is_err());
 }

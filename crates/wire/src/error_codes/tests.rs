@@ -9,7 +9,14 @@ fn all_cursor_inputs_share_the_holder_page_error_dispatch() {
             op.operation_specific_errors()
                 .contains(&OperationSpecificError::Reason(reason))
         };
-        if !allows(ReasonCode::CursorExpired) {
+        let has_cursor = allows(ReasonCode::CursorExpired);
+        assert_eq!(allows(ReasonCode::CursorInvalid), has_cursor, "{op:?}");
+        assert_eq!(
+            allows(ReasonCode::CursorIntegrityInvalid),
+            has_cursor,
+            "{op:?}"
+        );
+        if !has_cursor {
             assert_ne!(
                 op,
                 ServiceOperationId::GateAccountErasureRequestResourceGetV1
@@ -17,10 +24,10 @@ fn all_cursor_inputs_share_the_holder_page_error_dispatch() {
             continue;
         }
         inputs += 1;
-        assert!(allows(ReasonCode::CursorInvalid));
-        assert!(allows(ReasonCode::CursorIntegrityInvalid));
     }
-    assert_eq!(inputs, 31);
+    // operations-error-mapping.json registers the complete cursor triad
+    // on 29 operations, including the holder's erasure feedback read.
+    assert_eq!(inputs, 29);
     for (selector, status, base) in [
         (ReasonCode::CURSOR_INVALID, 400, ErrorCode::InvalidRequest),
         (

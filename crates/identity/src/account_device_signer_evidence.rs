@@ -637,7 +637,8 @@ pub fn verify_handoff_account_device_signer_inventory(
     Ok(verified)
 }
 
-/// Verify the exact privately delivered Invite original; current receiver policy remains separate.
+/// Verify the original Invite and static user authorization chain at the accepted historical
+/// cut. The current receiver policy is evaluated separately.
 pub fn verify_invite_delivery_account_device_signer(
     request: &arkret_models_kernel::governance::invite_addressing::InviteDeliveryRequestBody,
     authority: &crate::realm_authority_chain::VerifiedRealmAuthority,

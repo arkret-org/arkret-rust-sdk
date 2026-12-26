@@ -371,3 +371,69 @@ fn parse_limit(value: &str) -> Result<u64> {
     }
     Ok(parsed)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn account_listing_preserves_both_backup_kinds_and_rejects_invalid_queries() {
+        for kind in [
+            crate::BackupKind::SecretStorage,
+            crate::BackupKind::ContentEpochRootDeposit,
+        ] {
+            let query = KeysBackupsListParameters::Account(crate::KeyBackupsListQuery {
+                series_id: None,
+                backup_kind: Some(kind),
+                cursor: None,
+                limit: Some(200),
+            });
+            let pairs = query.to_query_pairs().unwrap();
+            assert_eq!(
+                pairs,
+                [
+                    ("backup_kind".to_owned(), kind.as_str().to_owned()),
+                    ("limit".to_owned(), "200".to_owned()),
+                ]
+            );
+            let decoded = KeysBackupsListParameters::from_query_pairs(pairs).unwrap();
+            assert_eq!(
+                serde_json::to_value(decoded).unwrap(),
+                serde_json::to_value(query).unwrap()
+            );
+        }
+
+        let unfiltered = KeysBackupsListParameters::Account(crate::KeyBackupsListQuery::default());
+        assert!(unfiltered.to_query_pairs().unwrap().is_empty());
+
+        assert!(
+            KeysBackupsListParameters::from_query_pairs([("backup_kind", "unknown_kind")]).is_err()
+        );
+        assert!(
+            KeysBackupsListParameters::from_query_pairs([
+                ("backup_kind", "secret_storage"),
+                ("backup_kind", "content_epoch_root_deposit"),
+            ])
+            .is_err()
+        );
+        assert!(
+            KeysBackupsListParameters::from_query_pairs([
+                (
+                    "realm_id",
+                    "ak:realm:AWtGn0YZ0jaVJfj6d5os50OlpvNe8GIjZnyw04m4N4kS"
+                ),
+                ("backup_kind", "content_epoch_root_deposit"),
+            ])
+            .is_err()
+        );
+        for bad_limit in [0_u32, 201_u32] {
+            let invalid = KeysBackupsListParameters::Account(crate::KeyBackupsListQuery {
+                series_id: None,
+                backup_kind: Some(crate::BackupKind::ContentEpochRootDeposit),
+                cursor: None,
+                limit: Some(bad_limit),
+            });
+            assert!(invalid.to_query_pairs().is_err());
+        }
+    }
+}

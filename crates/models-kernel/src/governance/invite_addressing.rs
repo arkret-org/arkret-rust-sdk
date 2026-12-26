@@ -756,6 +756,11 @@ impl InviteDeliveryRequestBody {
                 "invite_delivery_request.schema mismatch".to_owned(),
             ));
         }
+        if self.endpoint_auth_bundles.len() != 1 {
+            return Err(WireError::Protocol(
+                "invite delivery requires a single endpoint_auth_bundles entry".into(),
+            ));
+        }
         self.invite_commit.validate_shape()?;
         if self.invite_commit.producer_signer_fact_digest.is_none() {
             return Err(WireError::Protocol(

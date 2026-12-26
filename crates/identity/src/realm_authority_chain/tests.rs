@@ -1541,6 +1541,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     for entries in [vec![], vec![fixture.endpoint_auth_bundle.clone(); 2]] {
         let mut invalid = delivery.clone();
         invalid.endpoint_auth_bundles = entries;
+        assert!(invalid.validate_minimal().is_err());
         assert!(invalid.validate_for_submission().is_err());
         assert!(
             crate::account_device_signer_evidence::verify_invite_delivery_account_device_signer(
@@ -1555,6 +1556,33 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     invalid.endpoint_auth_bundles[0].endpoint_bundle_ref =
         arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]);
     assert!(invalid.validate_for_submission().is_err());
+    let mut missing_bundles = serde_json::to_value(&delivery).unwrap();
+    missing_bundles
+        .as_object_mut()
+        .unwrap()
+        .remove("endpoint_auth_bundles");
+    assert!(serde_json::from_value::<InviteDeliveryRequestBody>(missing_bundles).is_err());
+    let mut forged_bundle = delivery.clone();
+    forged_bundle.endpoint_auth_bundles[0]
+        .bundle
+        .generation_entries[0]
+        .certificate
+        .anchor_device_pop_signature =
+        Base64UrlString::new(arkret_canonical::base64url_encode([0; 64])).unwrap();
+    forged_bundle.endpoint_auth_bundles[0].endpoint_bundle_ref = forged_bundle
+        .endpoint_auth_bundles[0]
+        .bundle
+        .content_ref()
+        .unwrap();
+    assert!(forged_bundle.validate_for_submission().is_err());
+    assert!(
+        crate::account_device_signer_evidence::verify_invite_delivery_account_device_signer(
+            &forged_bundle,
+            &authority,
+            &chain.keys,
+        )
+        .is_err()
+    );
     let verified_invite =
         crate::account_device_signer_evidence::verify_invite_delivery_account_device_signer(
             &delivery,
