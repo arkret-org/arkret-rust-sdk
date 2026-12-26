@@ -138,7 +138,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.find.directory.realm.read.search.v1",
             "ak.open.mimi.identifier.read.lookup.v1",
             "ak.peer.account_status.command.submit.v1",
-            "ak.peer.account_status.erasure_peers.read.resolve.v1",
             "ak.peer.account_status.read.resolve.v1",
             "ak.peer.agent.action_request.command.settle.v1",
             "ak.peer.applet.configuration.command.submit.v1",

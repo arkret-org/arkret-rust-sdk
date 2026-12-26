@@ -424,7 +424,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         profile: None,
         operations: &[
             ServiceOperationId::PeerEventsCommandSubmitV1,
-            ServiceOperationId::PeerAccountStatusErasurePeersReadResolveV1,
             ServiceOperationId::PeerAccountStatusReadResolveV1,
             ServiceOperationId::PeerAccountStatusCommandSubmitV1,
             ServiceOperationId::PeerErasureReceiptCommandSubmitV1,

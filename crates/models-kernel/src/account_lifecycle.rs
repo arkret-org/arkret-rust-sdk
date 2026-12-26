@@ -213,7 +213,9 @@ pub struct AccountStatusResolveRequestBody {
 impl AccountStatusResolveRequestBody {
     pub fn validate(&self) -> Result<()> {
         self.account_id.validate()?;
-        if self.from_status_sequence == 0 || !(1..=128).contains(&self.limit) {
+        if !(1..=9_007_199_254_740_991).contains(&self.from_status_sequence)
+            || !(1..=128).contains(&self.limit)
+        {
             return Err(WireError::Protocol(
                 "account status resolve bounds are invalid".to_owned(),
             ));
@@ -253,6 +255,10 @@ impl AccountStatusResolveResponseBody {
             if record.account_authority_id != self.account_authority_id
                 || record.account_id != self.account_id
                 || record.status_sequence != request.from_status_sequence + offset as u64
+                || record.status_sequence > 9_007_199_254_740_991
+                || (offset != 0
+                    && record.previous_account_status_record_id.as_ref()
+                        != Some(&self.records[offset - 1].account_status_record_id))
             {
                 return Err(WireError::Protocol(
                     "account status resolve range is not contiguous".to_owned(),
@@ -263,10 +269,39 @@ impl AccountStatusResolveResponseBody {
         if self.has_more != self.next_status_sequence.is_some()
             || self
                 .next_status_sequence
-                .is_some_and(|next| Some(next) != expected_next)
+                .is_some_and(|next| Some(next) != expected_next || next > 9_007_199_254_740_991)
         {
             return Err(WireError::Protocol(
                 "account status resolve continuation is invalid".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// A sealed peer's gap grant covers only the original chain up to and
+    /// including the signed erasure trigger. Authorization and historical
+    /// signature checks belong to the ledger consumer.
+    pub fn validate_for_erasure(
+        &self,
+        request: &AccountStatusResolveRequestBody,
+        trigger: &AccountStatusRecord,
+    ) -> Result<()> {
+        self.validate_for_request(request)?;
+        trigger.validate_shape()?;
+        let upper = trigger.status_sequence;
+        let last = self.records.last();
+        if trigger.status != crate::objects::account_status::AccountStatus::ErasurePending
+            || trigger.account_id != self.account_id
+            || trigger.account_authority_id != self.account_authority_id
+            || upper > 9_007_199_254_740_991
+            || (request.from_status_sequence <= upper && last.is_none())
+            || last.is_some_and(|r| {
+                r.status_sequence > upper || (r.status_sequence == upper && r != trigger)
+            })
+            || self.has_more != last.is_some_and(|r| r.status_sequence < upper)
+        {
+            return Err(WireError::Protocol(
+                "status resolve crossed the erasure grant boundary".into(),
             ));
         }
         Ok(())

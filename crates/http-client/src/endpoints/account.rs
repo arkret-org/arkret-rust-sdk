@@ -106,6 +106,15 @@ impl Client {
         &self,
         accepted: &arkret_models_identity::AccountRequestErasureResponseBody,
     ) -> Result<arkret_models_kernel::governance::erasure::AccountErasureStatusResponseBody> {
+        self.account_erasure_status_page(accepted, None).await
+    }
+
+    /// Read one page from the original holder's frozen evidence cut.
+    pub async fn account_erasure_status_page(
+        &self,
+        accepted: &arkret_models_identity::AccountRequestErasureResponseBody,
+        cursor: Option<&arkret_wire::Cursor>,
+    ) -> Result<arkret_models_kernel::governance::erasure::AccountErasureStatusResponseBody> {
         accepted.validate()?;
         let mut client = self.clone();
         let Some(crate::Auth::Dpop(holder)) = &mut client.auth else {
@@ -116,10 +125,19 @@ impl Client {
             Operation::GateAccountErasureRequestResourceGetV1,
             &accepted.application.request_id,
         )?;
+        let mut request = client.operation_request(target)?;
+        if let Some(cursor) = cursor {
+            request = request.query(&[("cursor", cursor.as_str())]);
+        }
         let response: arkret_models_kernel::governance::erasure::AccountErasureStatusResponseBody =
-            client.send_json(client.operation_request(target)?).await?;
+            client.send_json(request).await?;
         if response.application != accepted.application {
             return Err(Error::Protocol("erasure application changed".into()));
+        }
+        if cursor.is_some() && response.peers.is_empty() && response.receipts.is_empty() {
+            return Err(Error::Protocol(
+                "empty erasure evidence continuation".into(),
+            ));
         }
         Ok(response)
     }
@@ -137,8 +155,25 @@ impl Client {
                 Output = Result<arkret_models_identity::AccountErasureRecoverRequestBody>,
             >,
     {
+        self.account_erasure_status_page_with_recovery(accepted, None, sign)
+            .await
+    }
+
+    /// A replacement read grant retains the same holder and cursor binding.
+    pub async fn account_erasure_status_page_with_recovery<F, Fut>(
+        &self,
+        accepted: &mut arkret_models_identity::AccountRequestErasureResponseBody,
+        cursor: Option<&arkret_wire::Cursor>,
+        sign: F,
+    ) -> Result<arkret_models_kernel::governance::erasure::AccountErasureStatusResponseBody>
+    where
+        F: FnOnce(arkret_models_identity::ErasureApplication) -> Fut,
+        Fut: std::future::Future<
+                Output = Result<arkret_models_identity::AccountErasureRecoverRequestBody>,
+            >,
+    {
         use arkret_wire::recovery::{Recovery, select};
-        let failure = match self.account_erasure_status(accepted).await {
+        let failure = match self.account_erasure_status_page(accepted, cursor).await {
             Ok(status) => return Ok(status),
             Err(error) => error,
         };
@@ -175,7 +210,7 @@ impl Client {
             ));
         }
         accepted.read_grant = renewed.read_grant;
-        self.account_erasure_status(accepted).await
+        self.account_erasure_status_page(accepted, cursor).await
     }
 
     pub async fn agent_action_requests(

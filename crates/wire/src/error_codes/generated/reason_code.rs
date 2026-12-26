@@ -416,12 +416,8 @@ pub enum ReasonCode {
     /// A call site explicitly registered as current-DID-dependent cannot obtain fresh current
     /// authority. Unrelated human PCR operations remain available.
     CurrentDidAuthorityUnavailable,
-    /// An unexpired erasure peer snapshot cursor is unknown or bound to another authenticated
-    /// request context. Discard it without disclosing peer data.
-    CursorContextMismatch,
     /// A valid cursor has now &gt;= expires_at, regardless of handle or session. Rebuild only
-    /// the affected baseline. For account erasure peer snapshots only, return 410 and restart
-    /// from the first page.
+    /// the affected baseline.
     CursorExpired,
     /// Cursor integrity check failed for the v1 stateful opaque handle (client-sync §12.1,
     /// canonical body `{v, cursor_kind, issued_at, expires_at, h}`): the h handle is unknown,
@@ -645,6 +641,11 @@ pub enum ReasonCode {
     /// pending personal backup cannot produce this reason. Endpoint authorization alone does not
     /// advance the revision. See zh/crypto-media/encryption-and-audit.md §2.4.1.
     EpochUpdateRequired,
+    /// An event-branch single-hop erasure feedback receipt was submitted to a former or
+    /// non-governing Station after governance handoff activation and was not accepted before
+    /// freeze. Re-resolve the current governing Station via RealmAuthorityBundle and deliver the
+    /// unchanged original signed receipt there.
+    ErasureFeedbackOriginSuperseded,
     /// An Account Authority issuer-ledger mutation attempted to create a successor after
     /// `erasure_pending`. The state is terminal because erasure physically destroys data; the
     /// current-head transaction and every receiver MUST reject the successor and retain the
@@ -2041,7 +2042,6 @@ impl ReasonCode {
     pub const CROSS_DOMAIN_REPLAY_REJECTED: &'static str = "cross_domain_replay_rejected";
     pub const CROSS_REALM_STRUCTURAL_RELATION: &'static str = "cross_realm_structural_relation";
     pub const CURRENT_DID_AUTHORITY_UNAVAILABLE: &'static str = "current_did_authority_unavailable";
-    pub const CURSOR_CONTEXT_MISMATCH: &'static str = "cursor_context_mismatch";
     pub const CURSOR_EXPIRED: &'static str = "cursor_expired";
     pub const CURSOR_INTEGRITY_INVALID: &'static str = "cursor_integrity_invalid";
     pub const CURSOR_INVALID: &'static str = "cursor_invalid";
@@ -2097,6 +2097,8 @@ impl ReasonCode {
         "endpoint_delegation_parent_revoked";
     pub const EPOCH_MISMATCH: &'static str = "epoch_mismatch";
     pub const EPOCH_UPDATE_REQUIRED: &'static str = "epoch_update_required";
+    pub const ERASURE_FEEDBACK_ORIGIN_SUPERSEDED: &'static str =
+        "erasure_feedback_origin_superseded";
     pub const ERASURE_PENDING_IS_TERMINAL: &'static str = "erasure_pending_is_terminal";
     pub const ERASURE_RECEIPT_AUTHORITY_INVALID: &'static str = "erasure_receipt_authority_invalid";
     pub const ERASURE_RECEIPT_PROOF_INVALID: &'static str = "erasure_receipt_proof_invalid";
@@ -2518,7 +2520,6 @@ impl ReasonCode {
             Self::CrossDomainReplayRejected => Self::CROSS_DOMAIN_REPLAY_REJECTED,
             Self::CrossRealmStructuralRelation => Self::CROSS_REALM_STRUCTURAL_RELATION,
             Self::CurrentDidAuthorityUnavailable => Self::CURRENT_DID_AUTHORITY_UNAVAILABLE,
-            Self::CursorContextMismatch => Self::CURSOR_CONTEXT_MISMATCH,
             Self::CursorExpired => Self::CURSOR_EXPIRED,
             Self::CursorIntegrityInvalid => Self::CURSOR_INTEGRITY_INVALID,
             Self::CursorInvalid => Self::CURSOR_INVALID,
@@ -2578,6 +2579,7 @@ impl ReasonCode {
             Self::EndpointDelegationParentRevoked => Self::ENDPOINT_DELEGATION_PARENT_REVOKED,
             Self::EpochMismatch => Self::EPOCH_MISMATCH,
             Self::EpochUpdateRequired => Self::EPOCH_UPDATE_REQUIRED,
+            Self::ErasureFeedbackOriginSuperseded => Self::ERASURE_FEEDBACK_ORIGIN_SUPERSEDED,
             Self::ErasurePendingIsTerminal => Self::ERASURE_PENDING_IS_TERMINAL,
             Self::ErasureReceiptAuthorityInvalid => Self::ERASURE_RECEIPT_AUTHORITY_INVALID,
             Self::ErasureReceiptProofInvalid => Self::ERASURE_RECEIPT_PROOF_INVALID,
@@ -3005,7 +3007,6 @@ impl ReasonCode {
             Self::CROSS_DOMAIN_REPLAY_REJECTED => Self::CrossDomainReplayRejected,
             Self::CROSS_REALM_STRUCTURAL_RELATION => Self::CrossRealmStructuralRelation,
             Self::CURRENT_DID_AUTHORITY_UNAVAILABLE => Self::CurrentDidAuthorityUnavailable,
-            Self::CURSOR_CONTEXT_MISMATCH => Self::CursorContextMismatch,
             Self::CURSOR_EXPIRED => Self::CursorExpired,
             Self::CURSOR_INTEGRITY_INVALID => Self::CursorIntegrityInvalid,
             Self::CURSOR_INVALID => Self::CursorInvalid,
@@ -3065,6 +3066,7 @@ impl ReasonCode {
             Self::ENDPOINT_DELEGATION_PARENT_REVOKED => Self::EndpointDelegationParentRevoked,
             Self::EPOCH_MISMATCH => Self::EpochMismatch,
             Self::EPOCH_UPDATE_REQUIRED => Self::EpochUpdateRequired,
+            Self::ERASURE_FEEDBACK_ORIGIN_SUPERSEDED => Self::ErasureFeedbackOriginSuperseded,
             Self::ERASURE_PENDING_IS_TERMINAL => Self::ErasurePendingIsTerminal,
             Self::ERASURE_RECEIPT_AUTHORITY_INVALID => Self::ErasureReceiptAuthorityInvalid,
             Self::ERASURE_RECEIPT_PROOF_INVALID => Self::ErasureReceiptProofInvalid,
@@ -3816,10 +3818,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         applies_to: &["http"],
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::CURSOR_CONTEXT_MISMATCH,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::CURSOR_EXPIRED,
         applies_to: &["http"],
     },
@@ -3999,6 +3997,10 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::EPOCH_UPDATE_REQUIRED,
         applies_to: &["crypto", "service_call", "state_resolution", "http"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::ERASURE_FEEDBACK_ORIGIN_SUPERSEDED,
+        applies_to: &["http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ERASURE_PENDING_IS_TERMINAL,

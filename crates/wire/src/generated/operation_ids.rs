@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=196
+// Entries: registered=195
 
 use serde::{Deserialize, Serialize};
 
@@ -53,7 +53,6 @@ pub enum ServiceOperationId {
     OpenRealmAuthorityBundleReadResolveV1,
     OpenServiceResolutionResourceGetV1,
     PeerAccountStatusCommandSubmitV1,
-    PeerAccountStatusErasurePeersReadResolveV1,
     PeerAccountStatusReadResolveV1,
     PeerAgentActionRequestCommandSettleV1,
     PeerAppletConfigurationCommandSubmitV1,
@@ -252,7 +251,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::OPEN_REALM_AUTHORITY_BUNDLE_READ_RESOLVE_V1,
     ServiceOperationId::OPEN_SERVICE_RESOLUTION_RESOURCE_GET_V1,
     ServiceOperationId::PEER_ACCOUNT_STATUS_COMMAND_SUBMIT_V1,
-    ServiceOperationId::PEER_ACCOUNT_STATUS_ERASURE_PEERS_READ_RESOLVE_V1,
     ServiceOperationId::PEER_ACCOUNT_STATUS_READ_RESOLVE_V1,
     ServiceOperationId::PEER_AGENT_ACTION_REQUEST_COMMAND_SETTLE_V1,
     ServiceOperationId::PEER_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1,
@@ -489,7 +487,6 @@ impl ServiceOperationId {
         Self::OpenRealmAuthorityBundleReadResolveV1,
         Self::OpenServiceResolutionResourceGetV1,
         Self::PeerAccountStatusCommandSubmitV1,
-        Self::PeerAccountStatusErasurePeersReadResolveV1,
         Self::PeerAccountStatusReadResolveV1,
         Self::PeerAgentActionRequestCommandSettleV1,
         Self::PeerAppletConfigurationCommandSubmitV1,
@@ -726,8 +723,6 @@ impl ServiceOperationId {
         "ak.open.service.resolution.resource.get.v1";
     pub const PEER_ACCOUNT_STATUS_COMMAND_SUBMIT_V1: &'static str =
         "ak.peer.account_status.command.submit.v1";
-    pub const PEER_ACCOUNT_STATUS_ERASURE_PEERS_READ_RESOLVE_V1: &'static str =
-        "ak.peer.account_status.erasure_peers.read.resolve.v1";
     pub const PEER_ACCOUNT_STATUS_READ_RESOLVE_V1: &'static str =
         "ak.peer.account_status.read.resolve.v1";
     pub const PEER_AGENT_ACTION_REQUEST_COMMAND_SETTLE_V1: &'static str =
@@ -1083,9 +1078,6 @@ impl ServiceOperationId {
                 Self::OPEN_SERVICE_RESOLUTION_RESOURCE_GET_V1
             }
             Self::PeerAccountStatusCommandSubmitV1 => Self::PEER_ACCOUNT_STATUS_COMMAND_SUBMIT_V1,
-            Self::PeerAccountStatusErasurePeersReadResolveV1 => {
-                Self::PEER_ACCOUNT_STATUS_ERASURE_PEERS_READ_RESOLVE_V1
-            }
             Self::PeerAccountStatusReadResolveV1 => Self::PEER_ACCOUNT_STATUS_READ_RESOLVE_V1,
             Self::PeerAgentActionRequestCommandSettleV1 => {
                 Self::PEER_AGENT_ACTION_REQUEST_COMMAND_SETTLE_V1
@@ -1461,9 +1453,6 @@ impl ServiceOperationId {
             }
             Self::PEER_ACCOUNT_STATUS_COMMAND_SUBMIT_V1 => {
                 Some(Self::PeerAccountStatusCommandSubmitV1)
-            }
-            Self::PEER_ACCOUNT_STATUS_ERASURE_PEERS_READ_RESOLVE_V1 => {
-                Some(Self::PeerAccountStatusErasurePeersReadResolveV1)
             }
             Self::PEER_ACCOUNT_STATUS_READ_RESOLVE_V1 => Some(Self::PeerAccountStatusReadResolveV1),
             Self::PEER_AGENT_ACTION_REQUEST_COMMAND_SETTLE_V1 => {
@@ -2707,23 +2696,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
                 "replicates_an_existing_account_authority_issuer_record_without_authoring_an_event",
             ),
         }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::PeerAccountStatusErasurePeersReadResolveV1,
-        http_method: "POST",
-        http_path: "/_arkret/peer/account-status/erasure-peers/resolve",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: Some(
-            "schemas/account-operations.schema.json#/$defs/account_erasure_peers_resolve_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/account-operations.schema.json#/$defs/account_erasure_peers_resolve_response_body",
-        ),
-        durable_effect: None,
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::PeerAccountStatusReadResolveV1,

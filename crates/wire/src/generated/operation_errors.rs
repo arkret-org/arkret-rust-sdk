@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=196
+// Entries: operations=195
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -162,8 +162,11 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     // ak.gate.account.erasure_request.resource.get.v1
     &[
         OperationSpecificError::Code(ErrorCode::AuthExpired),
-        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Reason(ReasonCode::CursorExpired),
+        OperationSpecificError::Reason(ReasonCode::CursorIntegrityInvalid),
+        OperationSpecificError::Reason(ReasonCode::CursorInvalid),
         OperationSpecificError::Reason(ReasonCode::ErasureStatusTokenExpired),
+        OperationSpecificError::Code(ErrorCode::NotFound),
     ],
     // ak.gate.account.identity_creation.command.abandon.v1
     &[
@@ -275,15 +278,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::AccountStatusTransitionInvalid),
         OperationSpecificError::Reason(ReasonCode::ErasurePendingIsTerminal),
     ],
-    // ak.peer.account_status.erasure_peers.read.resolve.v1
-    &[
-        OperationSpecificError::Reason(ReasonCode::CursorInvalid),
-        OperationSpecificError::Reason(ReasonCode::CursorContextMismatch),
-        OperationSpecificError::Reason(ReasonCode::CursorExpired),
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Reason(ReasonCode::AccountStatusRecordFork),
-    ],
     // ak.peer.account_status.read.resolve.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.peer.agent.action_request.command.settle.v1
@@ -350,7 +344,11 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::RevisionUnavailable),
     ],
     // ak.peer.erasure_receipt.command.submit.v1
-    &[OperationSpecificError::Code(ErrorCode::DuplicateConflict)],
+    &[
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Reason(ReasonCode::ErasureFeedbackOriginSuperseded),
+        OperationSpecificError::Reason(ReasonCode::RevisionUnavailable),
+    ],
     // ak.peer.erasure_receipt.resource.get.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.peer.events.command.submit.v1
@@ -2691,17 +2689,17 @@ pub(crate) const RECOVERY_RULES: &[crate::recovery::Rule] = &[
         automatic: true,
     },
     crate::recovery::Rule {
-        operation: "ak.peer.account_status.erasure_peers.read.resolve.v1",
+        operation: "ak.peer.erasure_receipt.command.submit.v1",
         mode: "http_signature",
-        status: 401,
-        code: "auth_expired",
-        reason: Some("signature_window_invalid"),
+        status: 409,
+        code: "failed_precondition",
+        reason: Some("erasure_feedback_origin_superseded"),
         kind: None,
         entry: None,
         request: &[],
         response: &[],
-        action: "refresh_auth_and_retry",
-        automatic: true,
+        action: "resync_state_and_rebase",
+        automatic: false,
     },
     crate::recovery::Rule {
         operation: "ak.peer.account_status.read.resolve.v1",

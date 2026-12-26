@@ -770,11 +770,35 @@ async fn erasure_expiry_renews_once_without_forwarding_the_session() {
     let mut accepted: AccountRequestErasureResponseBody =
         serde_json::from_value(grant(&"A".repeat(43))).unwrap();
     let replacement = grant(&"E".repeat(43));
-    let terminal = serde_json::json!({"application":application,"erasure_state":"erasure_pending","receipts":[]});
+    let receipt = |issuer: &str| {
+        serde_json::json!({
+            "schema":"ak.schema.erasure_receipt.v1",
+            "receipt_id":"ak:receipt:01970e58-0004-7000-8000-000000000001",
+            "trigger":{"kind":"account_status_record","account_status_record_id":"ak:account_status_record:Ae6YFfDokA1FLUx_l-MhAbSvTvoys2ZpRPmqFwrWjd9g"},
+            "subject":{"kind":"principal","subject_ref":"ak:did_core:web:alice.example"},
+            "issuer_id":format!("ak:did_core:web:{issuer}.example"),
+            "applicable_storage_boundaries":["blob_store"],
+            "scope":{"storage_boundary":"blob_store"},
+            "outcome":"completed","erased_classes":[],"completed_at":"2026-01-01T00:01:00.000Z",
+            "proofs":[{"verification_method":format!("did:web:{issuer}.example#assertion"),"signature":"A".repeat(86)}]
+        })
+    };
+    let receipts = [receipt("home"), receipt("issuer")];
+    let mut first = serde_json::json!({
+        "application":application,"erasure_state":"erasure_pending","peers":[],
+        "total_receipt_count":2,"receipts_digest":arkret_canonical::canonical::canonical_sha256(&receipts).unwrap(),
+        "receipts":[receipts[0]],"has_more":true,"next_cursor":"ak:cursor:b3RoZXI"
+    });
+    let first_page = first.to_string();
+    first.as_object_mut().unwrap().remove("next_cursor");
+    first["has_more"] = serde_json::json!(false);
+    first["receipts"] = serde_json::json!([receipts[1]]);
+    let terminal = first;
     let expired = arkret_wire::Problem::from_code("auth_expired", "read grant expired")
         .with_extension("reason_code", "erasure_status_token_expired".into());
     let server = tokio::spawn(async move {
         for (index, (status, kind, body)) in [
+            ("200 OK", "application/json", first_page),
             (
                 "401 Unauthorized",
                 "application/problem+json",
@@ -789,12 +813,13 @@ async fn erasure_expiry_renews_once_without_forwarding_the_session() {
             let (mut socket, _) = listener.accept().await.unwrap();
             let (line, headers, _) = split_request(&read_http_request(&mut socket).await);
             assert!(!headers.contains("unrelated-session"));
-            if index == 1 {
+            if index == 2 {
                 assert!(line.starts_with("POST /_arkret/gate/account/erasure-requests/recover "));
                 assert!(!headers.to_ascii_lowercase().contains("authorization:"));
             } else {
                 assert!(line.starts_with("GET /_arkret/gate/account/erasure-requests/"));
-                let token = if index == 0 { "A" } else { "E" }.repeat(43);
+                assert_eq!(line.contains("?cursor=ak%3Acursor%3Ab3RoZXI "), index != 0);
+                let token = if index < 2 { "A" } else { "E" }.repeat(43);
                 assert!(headers.contains(&format!("authorization: DPoP {token}")));
             }
             let wire = format!(
@@ -804,21 +829,33 @@ async fn erasure_expiry_renews_once_without_forwarding_the_session() {
             socket.write_all(wire.as_bytes()).await.unwrap();
         }
     });
+    let first = client.account_erasure_status(&accepted).await.unwrap();
+    assert!(first.has_more);
     let result = client
-        .account_erasure_status_with_recovery(&mut accepted, |original| async move {
-            Ok(AccountErasureRecoverRequestBody {
-                purpose: ErasureRecoveryPurpose::Recover,
-                target_service_id: "ak:did_core:web:issuer.example".parse().unwrap(),
-                account_id: original.account_id,
-                request_id: original.request_id,
-                issued_at: original.recorded_at,
-                holder_public_key: "A".repeat(43),
-                signature: "A".repeat(86),
-            })
-        })
+        .account_erasure_status_page_with_recovery(
+            &mut accepted,
+            first.next_cursor.as_ref(),
+            |original| async move {
+                Ok(AccountErasureRecoverRequestBody {
+                    purpose: ErasureRecoveryPurpose::Recover,
+                    target_service_id: "ak:did_core:web:issuer.example".parse().unwrap(),
+                    account_id: original.account_id,
+                    request_id: original.request_id,
+                    issued_at: original.recorded_at,
+                    holder_public_key: "A".repeat(43),
+                    signature: "A".repeat(86),
+                })
+            },
+        )
         .await
         .unwrap();
     server.await.unwrap();
     assert_eq!(result.application, accepted.application);
+    let evidence =
+        arkret_models_kernel::governance::erasure::AccountErasureStatusResponseBody::assemble(
+            vec![first, result],
+        )
+        .unwrap();
+    assert_eq!(evidence.receipts.len(), 2);
     assert_eq!(accepted.read_grant.erasure_status_token, "E".repeat(43));
 }

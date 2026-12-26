@@ -4,6 +4,10 @@ use arkret_models_kernel::account_status::{
     AccountStatusReceipt, AccountStatusRecord, UnsignedAccountStatusReceipt,
     UnsignedAccountStatusRecord,
 };
+use arkret_models_kernel::governance::erasure::{
+    AccountErasureAffectedPeerEntry, AccountErasureAffectedPeerManifest,
+    AccountErasureAffectedPeerManifestProof, AccountErasureHomeSeal, evidence_digest,
+};
 use arkret_wire::DidUrl;
 use ed25519_dalek::SigningKey;
 
@@ -44,6 +48,56 @@ pub fn sign_account_status_receipt(
     let signature = sign_native_ed25519(signing_key, &binding);
     let proof = metadata.finalize(signature)?;
     unsigned.attach_proof(proof).map_err(Into::into)
+}
+
+/// Seal the home Station's frozen external custody list at durable acceptance.
+/// The caller independently authenticates the issuer's original record and
+/// authorizes the home assertion method at the signed acceptance time.
+pub fn sign_erasure_home_seal(
+    record: &AccountStatusRecord,
+    receipt: &AccountStatusReceipt,
+    peers: Vec<AccountErasureAffectedPeerEntry>,
+    key: &SigningKey,
+) -> Result<AccountErasureHomeSeal> {
+    receipt.validate_for_record(record)?;
+    if receipt.receiver_id != record.account_id.station_id
+        || record.status
+            != arkret_models_kernel::objects::account_status::AccountStatus::ErasurePending
+    {
+        return Err(crate::Error::Protocol(
+            "only the home erasure acceptance can seal peers".into(),
+        ));
+    }
+    verify_account_status_receipt(
+        receipt,
+        &PublicKeyMaterial::Ed25519Raw {
+            bytes: key.verifying_key().to_bytes().to_vec(),
+        },
+    )?;
+    let mut manifest = AccountErasureAffectedPeerManifest {
+        schema: AccountErasureAffectedPeerManifest::SCHEMA.into(),
+        account_status_record_id: receipt.account_status_record_id.clone(),
+        record_digest: receipt.record_digest.clone(),
+        account_authority_id: receipt.account_authority_id.clone(),
+        account_id: receipt.account_id.clone(),
+        status_sequence: receipt.status_sequence,
+        total_peer_count: peers.len() as u64,
+        peers_digest: evidence_digest(&peers)?,
+        issued_at: receipt.accepted_at,
+        // The entire proof is excluded from both canonical projections.
+        proof: AccountErasureAffectedPeerManifestProof {
+            verification_method: receipt.proof.verification_method.clone(),
+            created_at: receipt.accepted_at,
+            payload_digest: receipt.record_digest.clone(),
+            signature: String::new(),
+        },
+    };
+    manifest.proof.payload_digest = manifest.payload_digest()?;
+    manifest.proof.signature = sign_native_ed25519(key, &manifest.canonical_proof_input()?);
+    manifest.validate_for_record(record, receipt.accepted_at)?;
+    let seal = AccountErasureHomeSeal { manifest, peers };
+    seal.validate()?;
+    Ok(seal)
 }
 
 pub fn verify_account_status_receipt(
@@ -99,10 +153,7 @@ mod tests {
 
     #[test]
     fn erasure_manifest_binds_home_acceptance_and_the_exact_signed_trigger() {
-        use arkret_models_kernel::governance::erasure::{
-            AccountErasureAffectedPeerManifest, AccountErasureAffectedPeerManifestProof,
-        };
-        use arkret_wire::{AccountStatusRecordId, Hash};
+        use arkret_wire::AccountStatusRecordId;
 
         let mut pending = unsigned();
         pending.previous_account_status_record_id =
@@ -120,28 +171,72 @@ mod tests {
         let historical = PublicKeyMaterial::Ed25519Raw {
             bytes: home.verifying_key().to_bytes().to_vec(),
         };
-        let mut manifest = AccountErasureAffectedPeerManifest {
-            schema: AccountErasureAffectedPeerManifest::SCHEMA.into(),
-            account_status_record_id: record.account_status_record_id.clone(),
-            record_digest: record.signed_record_digest().unwrap(),
+        let receipt = sign_account_status_receipt(
+            UnsignedAccountStatusReceipt {
+                receipt_id: ReceiptId::new("ak:receipt:01904100-0000-7000-8000-000000000035")
+                    .unwrap(),
+                account_status_record_id: record.account_status_record_id.clone(),
+                record_digest: record.signed_record_digest().unwrap(),
+                account_authority_id: record.account_authority_id.clone(),
+                account_id: record.account_id.clone(),
+                status_sequence: record.status_sequence,
+                receiver_id: record.account_id.station_id.clone(),
+                accepted_at,
+                verification_method: DidUrl::new("did:web:principal.example#assertion").unwrap(),
+            },
+            &home,
+        )
+        .unwrap();
+        let mut manifest = sign_erasure_home_seal(&record, &receipt, vec![], &home)
+            .unwrap()
+            .manifest;
+        assert_eq!(
+            manifest.proof.verification_method,
+            receipt.proof.verification_method
+        );
+        let wrong_key = SigningKey::from_bytes(&[25; 32]);
+        assert!(sign_erasure_home_seal(&record, &receipt, vec![], &wrong_key).is_err());
+        let peer = AccountErasureAffectedPeerEntry {
+            service_id: DidCoreId::new("ak:did_core:web:peer.example").unwrap(),
+            mandatory_storage_boundaries: vec![],
+        };
+        let sealed = sign_erasure_home_seal(&record, &receipt, vec![peer.clone()], &home).unwrap();
+        assert_ne!(sealed.manifest.peers_digest, manifest.peers_digest);
+        assert!(
+            sign_erasure_home_seal(&record, &receipt, vec![peer.clone(), peer], &home).is_err()
+        );
+        let mut mismatch = receipt.clone();
+        mismatch.status_sequence = 1;
+        assert!(sign_erasure_home_seal(&record, &mismatch, vec![], &home).is_err());
+        manifest.validate_for_record(&record, accepted_at).unwrap();
+        use arkret_models_kernel::account_lifecycle::{
+            AccountStatusResolveRequestBody, AccountStatusResolveResponseBody,
+        };
+        let mut request = AccountStatusResolveRequestBody {
             account_authority_id: record.account_authority_id.clone(),
             account_id: record.account_id.clone(),
-            status_sequence: record.status_sequence,
-            total_peer_count: 0,
-            page_count: 1,
-            peers_digest: Hash::new(arkret_canonical::canonical::sha256_digest(b"[]")).unwrap(),
-            issued_at: accepted_at,
-            proof: AccountErasureAffectedPeerManifestProof {
-                payload_digest: record.payload_digest().unwrap(),
-                verification_method: DidUrl::new("did:web:principal.example#assertion").unwrap(),
-                created_at: accepted_at,
-                signature: String::new(),
-            },
+            from_status_sequence: 2,
+            limit: 1,
         };
-        manifest.proof.payload_digest = manifest.payload_digest().unwrap();
-        manifest.proof.signature =
-            sign_native_ed25519(&home, &manifest.canonical_proof_input().unwrap());
-        manifest.validate_for_record(&record, accepted_at).unwrap();
+        let mut page = AccountStatusResolveResponseBody {
+            account_authority_id: record.account_authority_id.clone(),
+            account_id: record.account_id.clone(),
+            records: vec![record.clone()],
+            next_status_sequence: None,
+            has_more: false,
+        };
+        page.validate_for_erasure(&request, &record).unwrap();
+        page.next_status_sequence = Some(3);
+        page.has_more = true;
+        assert!(page.validate_for_erasure(&request, &record).is_err());
+        page.next_status_sequence = None;
+        page.has_more = false;
+        page.records.clear();
+        assert!(page.validate_for_erasure(&request, &record).is_err());
+        request.from_status_sequence = 3;
+        page.validate_for_erasure(&request, &record).unwrap();
+        request.from_status_sequence = u64::MAX;
+        assert!(request.validate().is_err());
         assert!(
             manifest
                 .validate_for_record(&record, record.issued_at)

@@ -4,10 +4,10 @@
 > Coverage is credited only from explicit evidence in `tools/operation-coverage-evidence.json`.
 
 - Claimable profiles: 58 (implementation + deployment + hardening profiles)
-- Effective profile/operation requirements: 1144
+- Effective profile/operation requirements: 1136
 - Complete rows: 6
 - Partial rows: 47
-- Gap rows: 1091
+- Gap rows: 1083
 
 `gap` is an explicit non-claim: registry recognition or a generated constant is not SDK implementation evidence. Inherited requirements are expanded into every claiming child profile.
 
@@ -20,7 +20,6 @@
 | `ak.profile.agent_auth.v1` | `server` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.open.service.resolution.resource.get.v1` | `GET /_arkret/open/services/{service_id}/resolution` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.peer.account_status.command.submit.v1` | `POST /_arkret/peer/account-status` | — | — | — | gap |
-| `ak.profile.agent_auth.v1` | `server` | `ak.peer.account_status.erasure_peers.read.resolve.v1` | `POST /_arkret/peer/account-status/erasure-peers/resolve` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.peer.account_status.read.resolve.v1` | `POST /_arkret/peer/account-status/resolve` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.peer.committed_event.read.scan.v1` | `POST /_arkret/peer/streams/scan` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.peer.consent.command.proxy.v1` | `POST /_arkret/peer/consents/proxy` | — | — | — | gap |
@@ -315,7 +314,6 @@
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.open.service.resolution.resource.get.v1` | `GET /_arkret/open/services/{service_id}/resolution` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.peer.account_status.command.submit.v1` | `POST /_arkret/peer/account-status` | — | — | — | gap |
-| `ak.profile.high_security_organization.v1` | `admin` | `ak.peer.account_status.erasure_peers.read.resolve.v1` | `POST /_arkret/peer/account-status/erasure-peers/resolve` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.peer.account_status.read.resolve.v1` | `POST /_arkret/peer/account-status/resolve` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.peer.committed_event.read.scan.v1` | `POST /_arkret/peer/streams/scan` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.peer.consent.command.proxy.v1` | `POST /_arkret/peer/consents/proxy` | — | — | — | gap |
@@ -431,7 +429,6 @@
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.open.service.resolution.resource.get.v1` | `GET /_arkret/open/services/{service_id}/resolution` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.peer.account_status.command.submit.v1` | `POST /_arkret/peer/account-status` | — | — | — | gap |
-| `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.peer.account_status.erasure_peers.read.resolve.v1` | `POST /_arkret/peer/account-status/erasure-peers/resolve` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.peer.account_status.read.resolve.v1` | `POST /_arkret/peer/account-status/resolve` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.peer.committed_event.read.scan.v1` | `POST /_arkret/peer/streams/scan` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.peer.consent.command.proxy.v1` | `POST /_arkret/peer/consents/proxy` | — | — | — | gap |
@@ -572,7 +569,6 @@
 | `ak.profile.organization.v1` | `admin` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.open.service.resolution.resource.get.v1` | `GET /_arkret/open/services/{service_id}/resolution` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.peer.account_status.command.submit.v1` | `POST /_arkret/peer/account-status` | — | — | — | gap |
-| `ak.profile.organization.v1` | `admin` | `ak.peer.account_status.erasure_peers.read.resolve.v1` | `POST /_arkret/peer/account-status/erasure-peers/resolve` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.peer.account_status.read.resolve.v1` | `POST /_arkret/peer/account-status/resolve` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.peer.committed_event.read.scan.v1` | `POST /_arkret/peer/streams/scan` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.peer.consent.command.proxy.v1` | `POST /_arkret/peer/consents/proxy` | — | — | — | gap |
@@ -725,7 +721,6 @@
 | `ak.profile.small_team.v1` | `admin` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.open.service.resolution.resource.get.v1` | `GET /_arkret/open/services/{service_id}/resolution` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.peer.account_status.command.submit.v1` | `POST /_arkret/peer/account-status` | — | — | — | gap |
-| `ak.profile.small_team.v1` | `admin` | `ak.peer.account_status.erasure_peers.read.resolve.v1` | `POST /_arkret/peer/account-status/erasure-peers/resolve` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.peer.account_status.read.resolve.v1` | `POST /_arkret/peer/account-status/resolve` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.peer.committed_event.read.scan.v1` | `POST /_arkret/peer/streams/scan` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.peer.consent.command.proxy.v1` | `POST /_arkret/peer/consents/proxy` | — | — | — | gap |
@@ -835,7 +830,6 @@
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.open.service.resolution.resource.get.v1` | `GET /_arkret/open/services/{service_id}/resolution` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.peer.account_status.command.submit.v1` | `POST /_arkret/peer/account-status` | — | — | — | gap |
-| `ak.profile.sovereign_deployment.v1` | `admin` | `ak.peer.account_status.erasure_peers.read.resolve.v1` | `POST /_arkret/peer/account-status/erasure-peers/resolve` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.peer.account_status.read.resolve.v1` | `POST /_arkret/peer/account-status/resolve` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.peer.committed_event.read.scan.v1` | `POST /_arkret/peer/streams/scan` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.peer.consent.command.proxy.v1` | `POST /_arkret/peer/consents/proxy` | — | — | — | gap |
@@ -940,7 +934,6 @@
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.open.service.resolution.resource.get.v1` | `GET /_arkret/open/services/{service_id}/resolution` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.peer.account_status.command.submit.v1` | `POST /_arkret/peer/account-status` | — | — | — | gap |
-| `ak.profile.sovereign_enclave.v1` | `admin` | `ak.peer.account_status.erasure_peers.read.resolve.v1` | `POST /_arkret/peer/account-status/erasure-peers/resolve` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.peer.account_status.read.resolve.v1` | `POST /_arkret/peer/account-status/resolve` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.peer.committed_event.read.scan.v1` | `POST /_arkret/peer/streams/scan` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.peer.consent.command.proxy.v1` | `POST /_arkret/peer/consents/proxy` | — | — | — | gap |
@@ -1045,7 +1038,6 @@
 | `ak.profile.station.v1` | `server` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.open.service.resolution.resource.get.v1` | `GET /_arkret/open/services/{service_id}/resolution` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.peer.account_status.command.submit.v1` | `POST /_arkret/peer/account-status` | — | — | — | gap |
-| `ak.profile.station.v1` | `server` | `ak.peer.account_status.erasure_peers.read.resolve.v1` | `POST /_arkret/peer/account-status/erasure-peers/resolve` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.peer.account_status.read.resolve.v1` | `POST /_arkret/peer/account-status/resolve` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.peer.committed_event.read.scan.v1` | `POST /_arkret/peer/streams/scan` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.peer.consent.command.proxy.v1` | `POST /_arkret/peer/consents/proxy` | — | — | — | gap |

@@ -586,6 +586,11 @@ impl Problem {
                 | "blob_digest_mismatch"
                 | "grant_already_consumed"
                 | "session_grant_replay_indeterminate"
+                | crate::ReasonCode::CURSOR_INVALID
+                | crate::ReasonCode::CURSOR_INTEGRITY_INVALID
+                | crate::ReasonCode::CURSOR_EXPIRED
+                | crate::ReasonCode::ERASURE_FEEDBACK_ORIGIN_SUPERSEDED
+                | crate::ReasonCode::REVISION_UNAVAILABLE
         ) && self.status != status
         {
             return Err(invalid());

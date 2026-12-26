@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use arkret_wire::{AccountId, Cursor, ProofContextId};
+use arkret_wire::{AccountId, ProofContextId};
 
 use super::*;
 use crate::account_status::AccountStatusRecord;
@@ -10,7 +10,7 @@ use crate::events_payloads::event_wire::ErasureTrigger;
 use crate::objects::account_status::AccountStatus;
 
 const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
-const PAGE_SIZE: u64 = 256;
+pub const ERASURE_STATUS_MAX_PAGE_BYTES: usize = 8 * 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -42,7 +42,6 @@ pub struct AccountErasureAffectedPeerManifest {
     pub account_id: AccountId,
     pub status_sequence: u64,
     pub total_peer_count: u64,
-    pub page_count: u64,
     pub peers_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,
@@ -71,7 +70,6 @@ impl AccountErasureAffectedPeerManifest {
         if self.schema != Self::SCHEMA
             || !(1..=MAX_SAFE_INTEGER).contains(&self.status_sequence)
             || self.total_peer_count > MAX_SAFE_INTEGER
-            || self.page_count != self.total_peer_count.div_ceil(PAGE_SIZE).max(1)
             || !self.record_digest.as_str().starts_with("sha256:")
             || !self.peers_digest.as_str().starts_with("sha256:")
             || self.proof.created_at != self.issued_at
@@ -130,17 +128,18 @@ impl AccountErasureAffectedPeerManifest {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
-pub struct AccountErasureAffectedPeerSnapshot {
+/// Deployment-private home seal. Never exposed as a peer operation.
+pub struct AccountErasureHomeSeal {
     pub manifest: AccountErasureAffectedPeerManifest,
     pub peers: Vec<AccountErasureAffectedPeerEntry>,
 }
 
-impl AccountErasureAffectedPeerSnapshot {
+impl AccountErasureHomeSeal {
     pub fn validate(&self) -> Result<()> {
         self.manifest.validate_shape()?;
         self.manifest.validate_entries(&self.peers)?;
         if self.peers.len() as u64 != self.manifest.total_peer_count
-            || canonical::canonical_sha256(&self.peers)? != self.manifest.peers_digest.as_str()
+            || evidence_digest(&self.peers)? != self.manifest.peers_digest
         {
             return Err(WireError::Protocol(
                 "erasure peer snapshot count or digest mismatch".into(),
@@ -148,105 +147,229 @@ impl AccountErasureAffectedPeerSnapshot {
         }
         Ok(())
     }
-
-    /// Reassemble in delivery order. Missing, reordered or mixed pages cannot seal a snapshot.
-    pub fn from_pages(pages: Vec<AccountErasurePeersResolveResponseBody>) -> Result<Self> {
-        let manifest = pages
-            .first()
-            .ok_or_else(|| WireError::Protocol("missing erasure peer pages".into()))?
-            .manifest
-            .clone();
-        if pages.len() as u64 != manifest.page_count {
-            return Err(WireError::Protocol("incomplete erasure peer pages".into()));
-        }
-        let mut peers = Vec::new();
-        for (i, page) in pages.into_iter().enumerate() {
-            page.validate_shape()?;
-            if page.page_index != i as u64 || page.manifest != manifest {
-                return Err(WireError::Protocol(
-                    "mixed or reordered erasure peer pages".into(),
-                ));
-            }
-            peers.extend(page.peers);
-        }
-        let snapshot = Self { manifest, peers };
-        snapshot.validate()?;
-        Ok(snapshot)
-    }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct AccountErasurePeersResolveRequestBody {
-    pub account_authority_id: DidCoreId,
-    pub account_id: AccountId,
-    pub account_status_record_id: AccountStatusRecordId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub cursor: Option<Cursor>,
+/// Digest an unbounded frozen array one item at a time. Each item is already a
+/// complete JCS value, so only the array brackets and commas remain to encode.
+pub fn evidence_digest<T: Serialize>(items: &[T]) -> Result<Hash> {
+    let mut hash = canonical::ContentHasher::new(arkret_canonical::DigestSuite::Sha256);
+    hash.update(b"[");
+    for (index, item) in items.iter().enumerate() {
+        if index != 0 {
+            hash.update(b",");
+        }
+        hash.update(&canonical::canonical_json_bytes(item)?);
+    }
+    hash.update(b"]");
+    Ok(Hash::new(hash.finish())?)
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct AccountErasurePeersResolveResponseBody {
-    pub manifest: AccountErasureAffectedPeerManifest,
-    pub page_index: u64,
-    pub peers: Vec<AccountErasureAffectedPeerEntry>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub next_cursor: Option<Cursor>,
-    pub has_more: bool,
-}
-
-impl AccountErasurePeersResolveResponseBody {
-    pub fn validate_shape(&self) -> Result<()> {
-        self.manifest.validate_shape()?;
-        self.manifest.validate_entries(&self.peers)?;
-        if self.page_index >= self.manifest.page_count
-            || self.has_more != (self.page_index + 1 < self.manifest.page_count)
-            || self.has_more != self.next_cursor.is_some()
-            || self.peers.len() as u64
-                != (self.manifest.total_peer_count - self.page_index * PAGE_SIZE).min(PAGE_SIZE)
-            || (self.manifest.page_count == 1
-                && canonical::canonical_sha256(&self.peers)? != self.manifest.peers_digest.as_str())
-        {
-            return Err(WireError::Protocol(
-                "invalid erasure peer page bounds or continuation".into(),
-            ));
-        }
-        Ok(())
-    }
-
-    pub fn validate_for_request(
-        &self,
-        request: &AccountErasurePeersResolveRequestBody,
-    ) -> Result<()> {
-        self.validate_shape()?;
-        if request.account_authority_id != self.manifest.account_authority_id
-            || request.account_id != self.manifest.account_id
-            || request.account_status_record_id != self.manifest.account_status_record_id
-            || request.cursor.is_some() != (self.page_index != 0)
-        {
-            return Err(WireError::Protocol(
-                "erasure peer page does not match the request".into(),
-            ));
-        }
-        Ok(())
-    }
+fn receipt_key(receipt: &ErasureReceipt) -> (&str, &'static str) {
+    (
+        receipt.issuer_id.as_str(),
+        receipt
+            .scope
+            .as_ref()
+            .map_or("", |scope| scope.storage_boundary.as_str()),
+    )
 }
 
 impl AccountErasureStatusResponseBody {
-    /// Structural checks performed on both wire directions. Trusted origin and
-    /// historical signing keys must be supplied separately by the holder.
+    /// A syntactically complete page is not evidence of physical completion.
     pub fn validate_shape(&self) -> Result<()> {
-        self.check_winners(
-            self.affected_peer_snapshot
+        self.application.validate()?;
+        let manifest = self.affected_peer_manifest.as_ref();
+        if let Some(m) = manifest {
+            m.validate_shape()?;
+            m.validate_entries(&self.peers)?;
+            if m.account_id != self.application.account_id {
+                return Err(WireError::Protocol(
+                    "erasure manifest account mismatch".into(),
+                ));
+            }
+        }
+        let total_peers = manifest.map_or(0, |m| m.total_peer_count);
+        if self.total_receipt_count > MAX_SAFE_INTEGER
+            || !self.receipts_digest.as_str().starts_with("sha256:")
+            || self.peers.len() as u64 > total_peers
+            || self.receipts.len() as u64 > self.total_receipt_count
+            || (matches!(
+                self.erasure_state,
+                ErasureState::Accepted | ErasureState::Withdrawn
+            ) && (manifest.is_some() || self.total_receipt_count != 0))
+            || (self.erasure_state == ErasureState::Completed
+                && (manifest.is_none() || self.total_receipt_count == 0))
+            || self.has_more != self.next_cursor.is_some()
+            || (self.has_more
+                && (self.peers.is_empty() && self.receipts.is_empty()
+                    || self.peers.len() as u64 == total_peers
+                        && self.receipts.len() as u64 == self.total_receipt_count))
+            || self
+                .receipts
+                .windows(2)
+                .any(|pair| receipt_key(&pair[0]) >= receipt_key(&pair[1]))
+            || (self.total_receipt_count == 0
+                && self.receipts_digest != evidence_digest(&self.receipts)?)
+        {
+            return Err(WireError::Protocol("invalid erasure status page".into()));
+        }
+        for receipt in &self.receipts {
+            receipt.validate_minimal()?;
+        }
+        // Use the remote serializer directly to avoid re-entering validate_shape.
+        #[derive(Serialize)]
+        #[serde(transparent)]
+        struct RawPage<'a>(
+            #[serde(with = "AccountErasureStatusResponseBody")]
+            &'a AccountErasureStatusResponseBody,
+        );
+        if canonical::canonical_json_bytes(&RawPage(self))?.len() > ERASURE_STATUS_MAX_PAGE_BYTES {
+            return Err(WireError::Protocol(
+                "erasure evidence exceeds the 8 MiB response budget".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn assemble(pages: Vec<Self>) -> Result<AccountErasureEvidence> {
+        let mut assembler = AccountErasureEvidenceAssembler::default();
+        for page in pages {
+            assembler.push(page)?;
+        }
+        assembler.finish()
+    }
+}
+
+/// Complete evidence from one cursor chain. This is not a wire page.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct AccountErasureEvidence {
+    pub application: arkret_models_identity::ErasureApplication,
+    pub erasure_state: ErasureState,
+    pub affected_peer_manifest: Option<AccountErasureAffectedPeerManifest>,
+    pub peers: Vec<AccountErasureAffectedPeerEntry>,
+    pub total_receipt_count: u64,
+    pub receipts_digest: Hash,
+    pub receipts: Vec<ErasureReceipt>,
+}
+
+/// Incremental holder-side assembly. An invalid page poisons the entire chain.
+#[derive(Default)]
+pub struct AccountErasureEvidenceAssembler {
+    evidence: Option<AccountErasureEvidence>,
+    cursors: BTreeSet<String>,
+    done: bool,
+    failed: bool,
+}
+
+impl AccountErasureEvidenceAssembler {
+    pub fn push(&mut self, page: AccountErasureStatusResponseBody) -> Result<()> {
+        if self.done || self.failed {
+            self.failed = true;
+            return Err(WireError::Protocol("closed erasure evidence chain".into()));
+        }
+        self.failed = true;
+        page.validate_shape()?;
+        if let Some(cursor) = &page.next_cursor {
+            if !self.cursors.insert(cursor.as_str().to_owned()) {
+                return Err(WireError::Protocol(
+                    "repeated erasure evidence cursor".into(),
+                ));
+            }
+        }
+        let continuation = self.evidence.is_some();
+        let cut = self.evidence.get_or_insert_with(|| AccountErasureEvidence {
+            application: page.application.clone(),
+            erasure_state: page.erasure_state.clone(),
+            affected_peer_manifest: page.affected_peer_manifest.clone(),
+            peers: Vec::new(),
+            total_receipt_count: page.total_receipt_count,
+            receipts_digest: page.receipts_digest.clone(),
+            receipts: Vec::new(),
+        });
+        if cut.application != page.application
+            || cut.erasure_state != page.erasure_state
+            || cut.affected_peer_manifest != page.affected_peer_manifest
+            || cut.total_receipt_count != page.total_receipt_count
+            || cut.receipts_digest != page.receipts_digest
+            || (continuation && page.peers.is_empty() && page.receipts.is_empty())
+            || (!cut.receipts.is_empty() && !page.peers.is_empty())
+            || cut
+                .peers
+                .last()
+                .zip(page.peers.first())
+                .is_some_and(|(a, b)| a.service_id.as_str() >= b.service_id.as_str())
+            || cut
+                .receipts
+                .last()
+                .zip(page.receipts.first())
+                .is_some_and(|(a, b)| receipt_key(a) >= receipt_key(b))
+        {
+            return Err(WireError::Protocol(
+                "mixed, empty or unordered erasure evidence pages".into(),
+            ));
+        }
+        let total_peers = cut
+            .affected_peer_manifest
+            .as_ref()
+            .map_or(0, |m| m.total_peer_count);
+        let peers = cut.peers.len() as u64 + page.peers.len() as u64;
+        let receipts = cut.receipts.len() as u64 + page.receipts.len() as u64;
+        if peers > total_peers
+            || receipts > cut.total_receipt_count
+            || (receipts != 0 && peers != total_peers)
+            || page.has_more == (peers == total_peers && receipts == cut.total_receipt_count)
+        {
+            return Err(WireError::Protocol(
+                "erasure evidence continuation or count mismatch".into(),
+            ));
+        }
+        cut.peers.extend(page.peers);
+        cut.receipts.extend(page.receipts);
+        self.done = !page.has_more;
+        self.failed = false;
+        Ok(())
+    }
+
+    pub fn finish(self) -> Result<AccountErasureEvidence> {
+        let cut = self
+            .evidence
+            .filter(|_| self.done && !self.failed)
+            .ok_or_else(|| WireError::Protocol("incomplete erasure evidence chain".into()))?;
+        cut.check_winners(
+            cut.affected_peer_manifest
                 .as_ref()
-                .map(|s| &s.manifest.account_authority_id),
-        )
-        .map(|_| ())
+                .map(|m| &m.account_authority_id),
+        )?;
+        Ok(cut)
+    }
+}
+
+impl AccountErasureEvidence {
+    /// Freeze the complete ordered winner set before applying any page budget.
+    /// Callers must authenticate the home seal and every original beforehand.
+    pub fn from_winners(
+        application: arkret_models_identity::ErasureApplication,
+        erasure_state: ErasureState,
+        seal: Option<AccountErasureHomeSeal>,
+        receipts: Vec<ErasureReceipt>,
+        authority: &DidCoreId,
+    ) -> Result<Self> {
+        let (affected_peer_manifest, peers) = match seal {
+            Some(sealed) => (Some(sealed.manifest), sealed.peers),
+            None => (None, Vec::new()),
+        };
+        let evidence = Self {
+            application,
+            erasure_state,
+            affected_peer_manifest,
+            peers,
+            total_receipt_count: receipts.len() as u64,
+            receipts_digest: evidence_digest(&receipts)?,
+            receipts,
+        };
+        evidence.validate_coverage(authority)?;
+        Ok(evidence)
     }
 
     /// Validate offline coverage against the independently authenticated issuer.
@@ -258,7 +381,15 @@ impl AccountErasureStatusResponseBody {
 
     fn check_winners(&self, authority: Option<&DidCoreId>) -> Result<bool> {
         self.application.validate()?;
-        let snapshot = self.affected_peer_snapshot.as_ref();
+        let snapshot = self.affected_peer_manifest.as_ref();
+        if self.receipts.len() as u64 != self.total_receipt_count
+            || evidence_digest(&self.receipts)? != self.receipts_digest
+            || (snapshot.is_none() && !self.peers.is_empty())
+        {
+            return Err(WireError::Protocol(
+                "erasure evidence array digest or count mismatch".into(),
+            ));
+        }
         if matches!(
             self.erasure_state,
             ErasureState::Accepted | ErasureState::Withdrawn
@@ -280,16 +411,22 @@ impl AccountErasureStatusResponseBody {
         }
         let mut trigger = None;
         if let Some(sealed) = snapshot {
-            sealed.validate()?;
-            if sealed.manifest.account_id != *account
-                || Some(&sealed.manifest.account_authority_id) != authority
+            sealed.validate_shape()?;
+            sealed.validate_entries(&self.peers)?;
+            if self.peers.len() as u64 != sealed.total_peer_count
+                || evidence_digest(&self.peers)? != sealed.peers_digest
             {
+                return Err(WireError::Protocol(
+                    "erasure peers digest or count mismatch".into(),
+                ));
+            }
+            if sealed.account_id != *account || Some(&sealed.account_authority_id) != authority {
                 return Err(WireError::Protocol(
                     "erasure snapshot identity mismatch".into(),
                 ));
             }
-            trigger = Some(&sealed.manifest.account_status_record_id);
-            for peer in &sealed.peers {
+            trigger = Some(&sealed.account_status_record_id);
+            for peer in &self.peers {
                 expected.insert(&peer.service_id, &peer.mandatory_storage_boundaries);
             }
         }

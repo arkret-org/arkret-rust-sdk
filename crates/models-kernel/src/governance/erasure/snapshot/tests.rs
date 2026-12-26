@@ -6,7 +6,7 @@ fn service(name: &str) -> DidCoreId {
     DidCoreId::new(format!("ak:did_core:web:{name}.example")).unwrap()
 }
 
-fn snapshot(n: u64) -> AccountErasureAffectedPeerSnapshot {
+fn snapshot(n: u64) -> AccountErasureHomeSeal {
     let peers: Vec<_> = (0..n)
         .map(|i| AccountErasureAffectedPeerEntry {
             service_id: service(&format!("peer{i:04}")),
@@ -23,7 +23,6 @@ fn snapshot(n: u64) -> AccountErasureAffectedPeerSnapshot {
         account_id: AccountId::new(service("alice"), service("home")),
         status_sequence: 2,
         total_peer_count: n,
-        page_count: n.div_ceil(256).max(1),
         peers_digest: Hash::new(canonical::canonical_sha256(&peers).unwrap()).unwrap(),
         issued_at,
         proof: AccountErasureAffectedPeerManifestProof {
@@ -35,16 +34,16 @@ fn snapshot(n: u64) -> AccountErasureAffectedPeerSnapshot {
         },
     };
     manifest.proof.payload_digest = manifest.payload_digest().unwrap();
-    AccountErasureAffectedPeerSnapshot { manifest, peers }
+    AccountErasureHomeSeal { manifest, peers }
 }
 
-fn refresh_digest(s: &mut AccountErasureAffectedPeerSnapshot) {
+fn refresh_digest(s: &mut AccountErasureHomeSeal) {
     s.manifest.peers_digest = Hash::new(canonical::canonical_sha256(&s.peers).unwrap()).unwrap();
     s.manifest.proof.payload_digest = s.manifest.payload_digest().unwrap();
 }
 
 #[test]
-fn empty_snapshot_has_one_page_and_a_domain_separated_unsigned_core() {
+fn empty_home_seal_has_a_closed_domain_separated_unsigned_core() {
     let s = snapshot(0);
     let m = &s.manifest;
     let mut unsigned = serde_json::to_value(m).unwrap();
@@ -63,71 +62,13 @@ fn empty_snapshot_has_one_page_and_a_domain_separated_unsigned_core() {
         .concat()
     );
     assert_eq!(m.peers_digest.as_str(), canonical::sha256_digest(b"[]"));
-    let mut page = AccountErasurePeersResolveResponseBody {
-        manifest: m.clone(),
-        page_index: 0,
-        peers: vec![],
-        has_more: false,
-        next_cursor: None,
-    };
-    assert_eq!(
-        AccountErasureAffectedPeerSnapshot::from_pages(vec![page.clone()]).unwrap(),
-        s
-    );
-    page.manifest.page_count = 0;
-    page.manifest.proof.payload_digest = page.manifest.payload_digest().unwrap();
-    assert!(page.validate_shape().is_err());
-    let mut bad = serde_json::to_value(s).unwrap();
+    s.validate().unwrap();
+    let mut bad = serde_json::to_value(&s).unwrap();
     bad["manifest"]["proof"]["domain"] = json!("unregistered");
-    assert!(serde_json::from_value::<AccountErasureAffectedPeerSnapshot>(bad).is_err());
-}
-
-#[test]
-fn erasure_peer_pages_require_continuity_and_the_complete_frozen_table() {
-    let op = arkret_wire::ServiceOperationId::PeerAccountStatusErasurePeersReadResolveV1;
-    assert!(op.matches_http_request("POST", "/_arkret/peer/account-status/erasure-peers/resolve"));
-    let s = snapshot(300);
-    let m = &s.manifest;
-    let request = AccountErasurePeersResolveRequestBody {
-        account_authority_id: m.account_authority_id.clone(),
-        account_id: m.account_id.clone(),
-        account_status_record_id: m.account_status_record_id.clone(),
-        cursor: None,
-    };
-    let mut page = AccountErasurePeersResolveResponseBody {
-        manifest: m.clone(),
-        page_index: 0,
-        peers: s.peers[..256].to_vec(),
-        has_more: true,
-        next_cursor: Some(Cursor::new("ak:cursor:b3RoZXI").unwrap()),
-    };
-    let last = AccountErasurePeersResolveResponseBody {
-        manifest: m.clone(),
-        page_index: 1,
-        peers: s.peers[256..].to_vec(),
-        has_more: false,
-        next_cursor: None,
-    };
-    page.validate_for_request(&request).unwrap();
-    assert!(last.validate_for_request(&request).is_err());
-    let assemble = AccountErasureAffectedPeerSnapshot::from_pages;
-    assert_eq!(assemble(vec![page.clone(), last.clone()]).unwrap(), s);
-    assert!(assemble(vec![page.clone()]).is_err());
-    assert!(assemble(vec![last.clone(), page.clone()]).is_err());
-    assert!(assemble(vec![page.clone(), page.clone()]).is_err());
-    let mut other = last.clone();
-    other.manifest.proof.signature = arkret_canonical::base64url_encode([9; 64]);
-    assert!(assemble(vec![page.clone(), other]).is_err());
-    let mut other = last.clone();
-    other.peers[0]
-        .mandatory_storage_boundaries
-        .push(ErasureStorageBoundary::BlobStore);
-    assert!(assemble(vec![page.clone(), other]).is_err());
-    page.peers.pop();
-    assert!(page.validate_shape().is_err());
-    let mut invalid = serde_json::to_value(last).unwrap();
-    invalid["next_cursor"] = json!(null);
-    assert!(serde_json::from_value::<AccountErasurePeersResolveResponseBody>(invalid).is_err());
+    assert!(serde_json::from_value::<AccountErasureHomeSeal>(bad).is_err());
+    let mut extra = serde_json::to_value(&s).unwrap();
+    extra["manifest"]["page_count"] = json!(1);
+    assert!(serde_json::from_value::<AccountErasureHomeSeal>(extra).is_err());
 }
 
 #[test]
@@ -174,79 +115,114 @@ fn receipt(m: &AccountErasureAffectedPeerManifest, issuer: &str, empty: bool) ->
 fn status() -> AccountErasureStatusResponseBody {
     let s = snapshot(1);
     let m = &s.manifest;
+    let receipts = vec![
+        receipt(m, "home", false),
+        receipt(m, "origin", false),
+        receipt(m, "peer0000", true),
+    ];
     AccountErasureStatusResponseBody {
         application: serde_json::from_value(json!({
             "account_id":m.account_id, "request_id":"ak:request:019b0000-0000-7000-8000-000000000001",
             "recorded_at":"2026-08-07T00:00:00.000Z", "retention_expires_at":"2026-09-07T00:00:00.000Z"
         })).unwrap(),
         erasure_state: ErasureState::Completed,
-        receipts: vec![receipt(m,"home",false),receipt(m,"origin",false),receipt(m,"peer0000",true)],
-        affected_peer_snapshot: Some(s),
+        affected_peer_manifest: Some(s.manifest),
+        peers:s.peers,
+        total_receipt_count:receipts.len() as u64,
+        receipts_digest:Hash::new(canonical::canonical_sha256(&receipts).unwrap()).unwrap(),
+        receipts,
+        has_more:false,
+        next_cursor:None,
     }
+}
+
+fn update(page: &mut AccountErasureStatusResponseBody) {
+    page.total_receipt_count = page.receipts.len() as u64;
+    page.receipts_digest = evidence_digest(&page.receipts).unwrap();
+    if let Some(m) = &mut page.affected_peer_manifest {
+        m.peers_digest = evidence_digest(&page.peers).unwrap();
+        m.proof.payload_digest = m.payload_digest().unwrap();
+    }
+}
+
+fn coverage(page: &AccountErasureStatusResponseBody, origin: &DidCoreId) -> Result<bool> {
+    AccountErasureStatusResponseBody::assemble(vec![page.clone()])?.validate_coverage(origin)
 }
 
 #[test]
 fn coverage_requires_all_winners_and_enforces_signed_floors() {
     let mut value = status();
     let origin = service("origin");
-    assert!(value.validate_coverage(&origin).unwrap());
-    assert!(value.validate_coverage(&service("other")).is_err());
+    assert!(coverage(&value, &origin).unwrap());
+    assert!(coverage(&value, &service("other")).is_err());
     let bytes = serde_json::to_vec(&value).unwrap();
     assert_eq!(
         serde_json::from_slice::<AccountErasureStatusResponseBody>(&bytes).unwrap(),
         value
     );
-    let s = value.affected_peer_snapshot.as_mut().unwrap();
-    s.peers[0]
+    value.peers[0]
         .mandatory_storage_boundaries
         .push(ErasureStorageBoundary::BlobStore);
-    refresh_digest(s);
-    let executed = receipt(&s.manifest, "peer0000", false);
-    assert!(value.validate_coverage(&origin).is_err());
-    value.receipts[2] = executed;
-    assert!(value.validate_coverage(&origin).unwrap());
+    update(&mut value);
+    assert!(coverage(&value, &origin).is_err());
+    value.receipts[2] = receipt(
+        value.affected_peer_manifest.as_ref().unwrap(),
+        "peer0000",
+        false,
+    );
+    update(&mut value);
+    assert!(coverage(&value, &origin).unwrap());
     value.receipts[2]
         .applicable_storage_boundaries
         .push(ErasureStorageBoundary::PushRoutes);
-    assert!(value.validate_coverage(&origin).is_err());
+    update(&mut value);
+    assert!(coverage(&value, &origin).is_err());
     value.erasure_state = ErasureState::ErasurePending;
-    assert!(!value.validate_coverage(&origin).unwrap());
+    assert!(!coverage(&value, &origin).unwrap());
     let mut second = value.receipts[2].clone();
     second.scope.as_mut().unwrap().storage_boundary = ErasureStorageBoundary::PushRoutes;
     value.receipts.push(second);
-    assert!(value.validate_coverage(&origin).is_err());
+    update(&mut value);
+    assert!(coverage(&value, &origin).is_err());
     value.receipts[3].receipt_id = "ak:receipt:01970e58-0004-7000-8000-000000000002".into();
     value.erasure_state = ErasureState::Completed;
-    assert!(value.validate_coverage(&origin).unwrap());
+    update(&mut value);
+    assert!(coverage(&value, &origin).unwrap());
     value.receipts.swap(2, 3);
-    assert!(value.validate_coverage(&origin).is_err());
+    update(&mut value);
+    assert!(coverage(&value, &origin).is_err());
 }
 
 #[test]
 fn unsealed_status_cannot_complete_or_include_an_unrelated_issuer() {
     let origin = service("origin");
     let mut value = status();
-    value.affected_peer_snapshot = None;
+    value.affected_peer_manifest = None;
+    value.peers.clear();
     assert!(serde_json::to_vec(&value).is_err());
     value.erasure_state = ErasureState::ErasurePending;
-    assert!(value.validate_coverage(&origin).is_err());
+    assert!(coverage(&value, &origin).is_err());
     value.receipts.pop();
-    assert!(!value.validate_coverage(&origin).unwrap());
+    update(&mut value);
+    assert!(!coverage(&value, &origin).unwrap());
     value.receipts[1].trigger = ErasureTrigger::AccountStatusRecord {
         account_status_record_id: AccountStatusRecordId::from_record_digest([4; 32]),
     };
-    assert!(value.validate_coverage(&origin).is_err());
+    update(&mut value);
+    assert!(coverage(&value, &origin).is_err());
     for state in [ErasureState::Accepted, ErasureState::Withdrawn] {
         let mut value = status();
         value.erasure_state = state;
         value.receipts.clear();
-        assert!(value.validate_coverage(&origin).is_err());
-        value.affected_peer_snapshot = None;
-        assert!(!value.validate_coverage(&origin).unwrap());
+        update(&mut value);
+        assert!(coverage(&value, &origin).is_err());
+        value.affected_peer_manifest = None;
+        value.peers.clear();
+        assert!(!coverage(&value, &origin).unwrap());
         assert!(
             serde_json::to_value(value)
                 .unwrap()
-                .get("affected_peer_snapshot")
+                .get("affected_peer_manifest")
                 .is_none()
         );
     }
@@ -256,14 +232,92 @@ fn unsealed_status_cannot_complete_or_include_an_unrelated_issuer() {
 fn same_service_identity_counts_once_and_still_requires_a_nonempty_manifest() {
     let mut value = status();
     let home = service("home");
-    let s = value.affected_peer_snapshot.as_mut().unwrap();
-    s.manifest.account_authority_id = home.clone();
-    refresh_digest(s);
-    let empty = receipt(&s.manifest, "home", true);
+    let m = value.affected_peer_manifest.as_mut().unwrap();
+    m.account_authority_id = home.clone();
+    let empty = receipt(m, "home", true);
     value.receipts.remove(1);
-    assert!(value.validate_coverage(&home).unwrap());
+    update(&mut value);
+    assert!(coverage(&value, &home).unwrap());
     value.receipts[0].outcome = ErasureAttemptOutcome::PartiallyCompleted;
-    assert!(value.validate_coverage(&home).is_err());
+    update(&mut value);
+    assert!(coverage(&value, &home).is_err());
     value.receipts[0] = empty;
-    assert!(value.validate_coverage(&home).is_err());
+    update(&mut value);
+    assert!(coverage(&value, &home).is_err());
+}
+
+fn pages() -> Vec<AccountErasureStatusResponseBody> {
+    let mut last = status();
+    let mut first = last.clone();
+    first.receipts.clear();
+    first.has_more = true;
+    first.next_cursor = Some(arkret_wire::Cursor::new("ak:cursor:b3RoZXI").unwrap());
+    last.peers.clear();
+    let mut middle = last.clone();
+    middle.receipts.truncate(1);
+    middle.has_more = true;
+    middle.next_cursor = Some(arkret_wire::Cursor::new("ak:cursor:bmV4dA").unwrap());
+    last.receipts.remove(0);
+    vec![first, middle, last]
+}
+
+#[test]
+fn holder_assembly_requires_an_entire_frozen_cut_in_peer_then_receipt_order() {
+    let assemble = AccountErasureStatusResponseBody::assemble;
+    let evidence = assemble(pages()).unwrap();
+    assert!(evidence.validate_coverage(&service("origin")).unwrap());
+    assert_eq!(evidence.receipts, status().receipts);
+    assert!(assemble(vec![]).is_err());
+    let mut truncated = pages();
+    truncated.pop();
+    assert!(assemble(truncated).is_err());
+    let mut mixed = pages();
+    mixed[1].erasure_state = ErasureState::ErasurePending;
+    assert!(assemble(mixed).is_err());
+    let mut swapped = pages();
+    swapped.swap(0, 1);
+    assert!(assemble(swapped).is_err());
+    let mut repeated = pages();
+    repeated[1].next_cursor = repeated[0].next_cursor.clone();
+    assert!(assemble(repeated).is_err());
+    let mut changed = pages();
+    changed[1].receipts[0].proofs[0].signature = arkret_canonical::base64url_encode([9; 64]);
+    assert!(assemble(changed).is_err());
+    let mut empty = pages();
+    empty[2].receipts.clear();
+    assert!(assemble(empty).is_err());
+    let mut duplicate = pages();
+    duplicate[2].receipts[0] = duplicate[1].receipts[0].clone();
+    assert!(assemble(duplicate).is_err());
+    let mut full = status();
+    full.has_more = true;
+    assert!(serde_json::to_vec(&full).is_err());
+    let mut invalid = serde_json::to_value(status()).unwrap();
+    invalid["next_cursor"] = json!(null);
+    assert!(serde_json::from_value::<AccountErasureStatusResponseBody>(invalid).is_err());
+}
+
+#[test]
+fn evidence_size_is_measured_over_the_whole_canonical_page() {
+    let mut oversized = status();
+    oversized.receipts[0].scope.as_mut().unwrap().service_scope =
+        Some("a".repeat(ERASURE_STATUS_MAX_PAGE_BYTES));
+    assert!(oversized.validate_shape().is_err());
+}
+
+#[test]
+fn invalid_page_poisons_the_assembler_even_after_an_otherwise_valid_prefix() {
+    let mut chain = AccountErasureEvidenceAssembler::default();
+    let mut pages = pages();
+    chain.push(pages.remove(0)).unwrap();
+    let mut altered = pages[0].clone();
+    altered
+        .affected_peer_manifest
+        .as_mut()
+        .unwrap()
+        .proof
+        .signature = arkret_canonical::base64url_encode([10; 64]);
+    assert!(chain.push(altered).is_err());
+    assert!(chain.push(pages.remove(0)).is_err());
+    assert!(chain.finish().is_err());
 }

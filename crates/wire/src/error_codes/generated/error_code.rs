@@ -2230,10 +2230,10 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             400,
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
-        "cursor_context_mismatch" => Some((
-            ErrorCode::CapabilityDenied,
-            403,
-            crate::RecoveryClass::FailTerminalNoRetry,
+        "erasure_feedback_origin_superseded" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::ResyncStateAndRebase,
         )),
         "revision_unavailable" => Some((
             ErrorCode::TemporarilyUnavailable,
@@ -2310,16 +2310,6 @@ pub fn problem_status_in(selector: &str, context: ErrorStatusContext) -> Option<
         ("account_locked", ErrorStatusContext::SessionIssuanceOrRefresh) => Some(403),
         ("account_deactivated", ErrorStatusContext::ProtectedResource) => Some(401),
         ("account_deactivated", ErrorStatusContext::SessionIssuanceOrRefresh) => Some(403),
-        _ => problem_projection(selector).map(|(_, status, _)| status),
-    }
-}
-
-pub fn problem_status_for_operation(
-    selector: &str,
-    operation: crate::ServiceOperationId,
-) -> Option<u16> {
-    match (selector, operation.as_str()) {
-        ("cursor_expired", "ak.peer.account_status.erasure_peers.read.resolve.v1") => Some(410),
         _ => problem_projection(selector).map(|(_, status, _)| status),
     }
 }

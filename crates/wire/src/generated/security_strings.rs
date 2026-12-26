@@ -1119,7 +1119,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "account_id",
             "status_sequence",
             "total_peer_count",
-            "page_count",
             "peers_digest",
             "issued_at",
         ],

@@ -82,13 +82,12 @@ fn mixed_producer_event_and_signal_share_the_explicit_authentication_realm() {
     let mut body: AppletEventTransactionRequestBody =
         serde_json::from_value(signal_example()).unwrap();
     let signal = &body.signals[0];
-    let account = signal.sender_actor_id.as_account_id().unwrap();
-    let event = arkret_wire::test_support::raw_event(
+    let event = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.message.create",
         signal.scope_ref.clone(),
-        account.principal_id.clone(),
-        account.station_id.clone(),
+        signal.sender_actor_id.clone(),
         json!({"content":{"kind":"ak.content.text","body":"hello"}}),
+        signal.sent_at,
     )
     .unwrap();
     body.events.push(event);

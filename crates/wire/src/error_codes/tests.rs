@@ -1,9 +1,8 @@
 use super::*;
 
 #[test]
-fn cursor_status_overrides_are_scoped_to_the_frozen_erasure_peer_pages() {
+fn all_cursor_inputs_share_the_holder_page_error_dispatch() {
     use crate::{OperationSpecificError, Problem, ServiceOperationId};
-    let snapshot = ServiceOperationId::PeerAccountStatusErasurePeersReadResolveV1;
     let mut inputs = 0;
     for &op in ServiceOperationId::ALL {
         let allows = |reason| {
@@ -11,36 +10,50 @@ fn cursor_status_overrides_are_scoped_to_the_frozen_erasure_peer_pages() {
                 .contains(&OperationSpecificError::Reason(reason))
         };
         if !allows(ReasonCode::CursorExpired) {
+            assert_ne!(
+                op,
+                ServiceOperationId::GateAccountErasureRequestResourceGetV1
+            );
             continue;
         }
         inputs += 1;
         assert!(allows(ReasonCode::CursorInvalid));
-        assert_eq!(allows(ReasonCode::CursorContextMismatch), op == snapshot);
-        assert_eq!(allows(ReasonCode::CursorIntegrityInvalid), op != snapshot);
-        let invalid = problem_status_for_operation(ReasonCode::CURSOR_INVALID, op);
-        assert_eq!(invalid, Some(400));
-        let expired = problem_status_for_operation(ReasonCode::CURSOR_EXPIRED, op);
-        assert_eq!(expired, Some(if op == snapshot { 410 } else { 409 }));
+        assert!(allows(ReasonCode::CursorIntegrityInvalid));
     }
     assert_eq!(inputs, 31);
     for (selector, status, base) in [
         (ReasonCode::CURSOR_INVALID, 400, ErrorCode::InvalidRequest),
         (
-            ReasonCode::CURSOR_CONTEXT_MISMATCH,
-            403,
-            ErrorCode::CapabilityDenied,
+            ReasonCode::CURSOR_INTEGRITY_INVALID,
+            400,
+            ErrorCode::StreamResyncRequired,
         ),
         (
             ReasonCode::CURSOR_EXPIRED,
-            410,
+            409,
             ErrorCode::StreamResyncRequired,
         ),
+        (
+            ReasonCode::ERASURE_FEEDBACK_ORIGIN_SUPERSEDED,
+            409,
+            ErrorCode::FailedPrecondition,
+        ),
+        (
+            ReasonCode::REVISION_UNAVAILABLE,
+            503,
+            ErrorCode::TemporarilyUnavailable,
+        ),
     ] {
-        let projected = problem_status_for_operation(selector, snapshot).unwrap();
-        let problem = Problem::try_new(selector, projected, "discard the cursor").unwrap();
+        let problem = Problem::from_code(selector, "recover using the authenticated state");
         assert_eq!(problem.status, status);
         assert_eq!(problem.error_code(), Some(base));
         assert_eq!(problem.diagnostic_code(), selector);
+        for other in [400, 403, 409, 410, 503] {
+            assert_eq!(
+                problem.clone().with_status(other).validate().is_ok(),
+                other == status
+            );
+        }
     }
 }
 
@@ -74,11 +87,12 @@ fn erasure_delivery_uses_four_distinct_durable_coordination_relations() {
             row.sub_operations
                 .contains(&"ak.peer.erasure_receipt.command.submit.v1")
         );
-        assert_eq!(
-            row.sub_operations
-                .contains(&"ak.peer.account_status.erasure_peers.read.resolve.v1"),
-            kind == Relation::AccountAuthorityStatusErasurePropagation
-        );
+        if kind == Relation::AccountAuthorityStatusErasurePropagation {
+            assert!(
+                row.sub_operations
+                    .contains(&"ak.peer.account_status.command.submit.v1")
+            );
+        }
     }
 }
 

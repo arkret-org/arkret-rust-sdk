@@ -2,7 +2,7 @@
 // Generator: tools/generate-http-operation-metadata.py
 // Input: registry/contract-registry.json
 // Input: openapi/arkret-service-api.openapi.yaml
-// Entries: operations=196, response_shapes=34, default_responses=2, idempotency_carriers=35
+// Entries: operations=195, response_shapes=34, default_responses=2, idempotency_carriers=35
 
 // Used by:
 // - ak.edge.applet.authority_material.read.resolve.v1
@@ -232,6 +232,7 @@ const RESPONSES_200_206_67E743E750B8: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
+// - ak.gate.account.erasure_request.resource.get.v1
 // - ak.self.agent.action_request.read.list.v1
 // - ak.self.realm_organization.read.list.v1
 // - ak.self.realm_stream.read.list.v1
@@ -487,7 +488,6 @@ const RESPONSES_200_6B21A778AC54: &[HttpResponseDescriptor] = &[
 // Used by:
 // - ak.gate.account.session_grant.command.issue.v1
 // - ak.gate.account.session_grant.command.refresh.v1
-// - ak.peer.account_status.erasure_peers.read.resolve.v1
 // - ak.root.identity.read.resolve.v1
 // - ak.self.blob.command.presign.v1
 // - ak.self.call.media_token.exchange.issue.v1
@@ -558,7 +558,6 @@ const RESPONSES_200_6FC51A1B7AA2: &[HttpResponseDescriptor] = &[
 
 // Used by:
 // - ak.edge.applet.ghost.read.resolve.v1
-// - ak.gate.account.erasure_request.resource.get.v1
 // - ak.peer.erasure_receipt.resource.get.v1
 // - ak.root.identity.organization_registration.resource.get.v1
 // - ak.self.account_data.resource.get.v1
@@ -1092,7 +1091,7 @@ impl ServiceOperationId {
             Self::GateAccountDeviceRevokeApprovalCommandIssueV1 => RESPONSES_200_03AE15CAA29E,
             Self::GateAccountErasureRequestCommandCreateV1 => RESPONSES_202_CACBC6698FD3,
             Self::GateAccountErasureRequestCommandRecoverV1 => RESPONSES_200_881B2B467E8D,
-            Self::GateAccountErasureRequestResourceGetV1 => RESPONSES_200_79A3BE82E37E,
+            Self::GateAccountErasureRequestResourceGetV1 => RESPONSES_200_2C353AA80E3F,
             Self::GateAccountIdentityCreationCommandAbandonV1 => RESPONSES_200_FE702134D355,
             Self::GateAccountReadOnboardingV1 => RESPONSES_200_3FB9D1FFD36B,
             Self::GateAccountRecoveryCompletionGrantCommandIssueV1 => RESPONSES_200_FE702134D355,
@@ -1110,7 +1109,6 @@ impl ServiceOperationId {
             Self::OpenRealmAuthorityBundleReadResolveV1 => RESPONSES_200_881B2B467E8D,
             Self::OpenServiceResolutionResourceGetV1 => RESPONSES_200_60C3419EDD64,
             Self::PeerAccountStatusCommandSubmitV1 => RESPONSES_200_FE702134D355,
-            Self::PeerAccountStatusErasurePeersReadResolveV1 => RESPONSES_200_6E00FF76980C,
             Self::PeerAccountStatusReadResolveV1 => RESPONSES_200_98AF693193CC,
             Self::PeerAgentActionRequestCommandSettleV1 => RESPONSES_200_C1DE4475F324,
             Self::PeerAppletConfigurationCommandSubmitV1 => RESPONSES_200_C1DE4475F324,

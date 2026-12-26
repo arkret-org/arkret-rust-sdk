@@ -760,8 +760,15 @@ pub struct AccountErasureStatusResponseBody {
     pub erasure_state: ErasureState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub affected_peer_snapshot: Option<AccountErasureAffectedPeerSnapshot>,
+    pub affected_peer_manifest: Option<AccountErasureAffectedPeerManifest>,
+    pub peers: Vec<AccountErasureAffectedPeerEntry>,
+    pub total_receipt_count: u64,
+    pub receipts_digest: Hash,
     pub receipts: Vec<ErasureReceipt>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub next_cursor: Option<arkret_wire::Cursor>,
+    pub has_more: bool,
 }
 
 impl Serialize for AccountErasureStatusResponseBody {
