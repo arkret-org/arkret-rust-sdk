@@ -6,6 +6,7 @@
 pub mod applet;
 pub mod cursor;
 pub mod cursor_authority;
+pub mod http_selector;
 pub mod idempotency;
 pub mod rate_limit;
 pub mod registry;

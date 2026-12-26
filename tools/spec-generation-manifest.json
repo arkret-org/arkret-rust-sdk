@@ -262,6 +262,17 @@
     {
       "generator": "spec-codegen",
       "outputs": [
+        "crates/server/src/generated/http_selectors.rs"
+      ],
+      "owner": "arkret-server",
+      "mode": "enum+descriptor",
+      "artifacts": [
+        "registry/contract-registry.json"
+      ]
+    },
+    {
+      "generator": "spec-codegen",
+      "outputs": [
         "crates/wire/src/generated/operation_ids.rs"
       ],
       "owner": "arkret-wire",

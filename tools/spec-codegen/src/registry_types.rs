@@ -117,6 +117,7 @@ pub fn generate(artifacts_dir: &Path) -> Result<Vec<GeneratedOutput>> {
         generate_capability_discovery(artifacts_dir)?,
         generate_security_strings(artifacts_dir)?,
         generate_operations(artifacts_dir)?,
+        generate_http_selectors(artifacts_dir)?,
         generate_service_kinds(artifacts_dir)?,
         generate_relation_kinds(artifacts_dir)?,
         generate_capability_actions(artifacts_dir)?,
@@ -567,6 +568,82 @@ fn durable_effect(row: &Map<String, Value>) -> Result<String> {
         }
         kind => bail!("unsupported durable effect kind {kind}"),
     }
+}
+
+fn generate_http_selectors(artifacts_dir: &Path) -> Result<GeneratedOutput> {
+    let artifact = Artifact::load(artifacts_dir, "registry/contract-registry.json")?;
+    let rows = sorted_rows(
+        artifact.section_array("operation_registry", "operations")?,
+        "operation",
+    )?;
+    let mut output = header(&[&artifact.source], &format!("registered={}", rows.len()));
+    output.push_str("fn allowed(operation: ServiceOperationId) -> u8 { match operation {\n");
+    let mut groups: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for row in rows {
+        let id = string(row, "operation")?;
+        let alternatives = row
+            .get("http_binding")
+            .and_then(|binding| binding.get("security"))
+            .and_then(Value::as_array)
+            .with_context(|| format!("{id} has no HTTP security alternatives"))?;
+        let mut mask = BTreeSet::new();
+        if alternatives.is_empty() {
+            mask.insert("ANONYMOUS");
+        }
+        for alternative in alternatives {
+            let requirements = alternative
+                .as_object()
+                .context("invalid HTTP security requirement")?;
+            let mut selectors = BTreeSet::new();
+            for key in requirements.keys() {
+                match key.as_str() {
+                    "SessionGrantAuth" | "AccountHandoffAuth" | "ErasureStatusAuth"
+                    | "DpopProof" => {
+                        selectors.insert("SESSION");
+                    }
+                    "SourceServiceId" => {
+                        selectors.insert("SERVICE");
+                    }
+                    "ManagedDeviceMetadata" => {
+                        selectors.insert("MANAGED");
+                    }
+                    "PresignParam" => {
+                        selectors.insert("PRESIGN");
+                    }
+                    "HttpMessageSignature"
+                    | "DestinationServiceId"
+                    | "ContentDigest"
+                    | "SourceTrustDomain"
+                    | "DestinationTrustDomain" => {}
+                    _ => bail!("{id} has an unknown HTTP security requirement {key}"),
+                }
+            }
+            if requirements.is_empty() {
+                selectors.insert(match id {
+                    "ak.open.device_pairing.read.resolve.v1" => "ANONYMOUS",
+                    // The inner Agent key branch still requires DPoP.
+                    "ak.gate.account.session_grant.command.issue.v1" => "SESSION",
+                    _ => bail!("{id} has an unclassified empty authentication branch"),
+                });
+            }
+            if selectors.len() != 1 {
+                bail!("{id} must select one HTTP subject per alternative");
+            }
+            mask.extend(selectors);
+        }
+        groups
+            .entry(mask.into_iter().collect::<Vec<_>>().join(" | "))
+            .or_default()
+            .push(format!("ServiceOperationId::{}", variant(id, &["ak."])));
+    }
+    for (mask, ids) in groups {
+        writeln!(output, "{} => {mask},", ids.join(" | "))?;
+    }
+    output.push_str("} }\n");
+    Ok(GeneratedOutput {
+        relative_path: "crates/server/src/generated/http_selectors.rs".into(),
+        contents: output,
+    })
 }
 
 fn generate_operations(artifacts_dir: &Path) -> Result<GeneratedOutput> {
@@ -3370,11 +3447,12 @@ mod tests {
     #[test]
     fn all_registry_surfaces_are_generated_by_rust() {
         let outputs = generate(&spec_artifacts()).expect("generate registry surfaces");
-        assert_eq!(outputs.len(), 27);
+        assert_eq!(outputs.len(), 28);
         for required in [
             "crates/wire/src/generated/profile_tables.rs",
             "crates/wire/src/generated/reducer_managed_patch_paths.rs",
             "crates/wire/src/generated/mls_creator_bootstrap.rs",
+            "crates/server/src/generated/http_selectors.rs",
             "crates/wire/src/generated/operation_ids.rs",
             "crates/wire/src/generated/operation_errors.rs",
             "crates/wire/src/generated/applet_managed_device_rules.rs",
@@ -3554,7 +3632,8 @@ mod tests {
                     == Path::new("crates/wire/src/error_codes/generated/error_code.rs")
             })
             .expect("generated error codes");
-        assert!(error_codes.contents.contains("StateMismatch"));
+        assert!(error_codes.contents.contains("StreamResyncRequired"));
+        assert!(!error_codes.contents.contains("Self::StateMismatch"));
         assert!(!error_codes.contents.contains("AgentAuthorizationInactive"));
         let reason_codes = outputs
             .iter()
@@ -3564,6 +3643,7 @@ mod tests {
             })
             .expect("generated reason codes");
         assert!(reason_codes.contents.contains("ApprovalRequired"));
+        assert!(reason_codes.contents.contains("Self::StateMismatch"));
         assert!(!reason_codes.contents.contains("ProofBindingMissing"));
     }
 
