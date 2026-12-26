@@ -273,7 +273,7 @@ impl PushRegisterDeviceIntent {
             arkret_wire::ServiceOperationId::EdgePushDeviceRegistrationCommandRegisterV1;
         Ok(Hash::new(arkret_canonical::canonical_sha256(
             &serde_json::json!({
-                "operation_id": operation.as_str(), "body": self
+                "operation": operation.as_str(), "body": self
             }),
         )?)?)
     }
@@ -457,7 +457,7 @@ impl PushUnregisterDeviceIntent {
             arkret_wire::ServiceOperationId::EdgePushDeviceRegistrationCommandUnregisterV1;
         Ok(Hash::new(arkret_canonical::canonical_sha256(
             &serde_json::json!({
-                "operation_id": operation.as_str(), "body": self
+                "operation": operation.as_str(), "body": self
             }),
         )?)?)
     }

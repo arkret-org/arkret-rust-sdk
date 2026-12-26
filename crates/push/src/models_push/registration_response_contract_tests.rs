@@ -13,10 +13,18 @@ fn registration_intent_and_exact_unregistration_are_closed() {
     assert!(serde_json::from_value::<PushRegisterDeviceRequestBody>(register.clone()).is_err());
     let intent: PushRegisterDeviceIntent = serde_json::from_value(register.clone()).unwrap();
     let digest = intent.registration_intent_digest().unwrap();
-    assert_eq!(digest.as_str(),canonical::canonical_sha256(&json!({"body":register,"operation_id":"ak.edge.push.device_registration.command.register.v1"})).unwrap());
-    assert_eq!(
+    let fixture =
+        arkret_schema_conformance::spec_json_artifact("fixtures/push-notify-outcome-fixture.json")
+            .unwrap();
+    let vectors = &fixture["registration_intents"];
+    assert_eq!(vectors[0]["body"], register);
+    assert_eq!(vectors[0]["registration_intent_digest"], digest.as_str());
+    assert_ne!(
         digest.as_str(),
-        "sha256:25334344d097a402359faa0aa99078e5e510cd9db53609efdc2fd9bcd0fa3b46"
+        canonical::canonical_sha256(
+            &json!({"body":register,"operation_id":vectors[0]["operation"]})
+        )
+        .unwrap()
     );
     for key in [
         "device_id",
@@ -55,6 +63,16 @@ fn registration_intent_and_exact_unregistration_are_closed() {
     let mut unregister = json!({"push_registration_handle":"registration_0123456789abcdef"});
     assert!(serde_json::from_value::<PushUnregisterDeviceRequestBody>(unregister.clone()).is_err());
     let body: PushUnregisterDeviceIntent = serde_json::from_value(unregister.clone()).unwrap();
+    assert_eq!(vectors[1]["body"], unregister);
+    let revoke = body.registration_intent_digest().unwrap();
+    assert_eq!(vectors[1]["registration_intent_digest"], revoke.as_str());
+    assert_ne!(
+        revoke.as_str(),
+        canonical::canonical_sha256(
+            &json!({"body":unregister,"operation_id":vectors[1]["operation"]})
+        )
+        .unwrap()
+    );
     let mut changed = unregister.clone();
     changed["push_registration_handle"] = json!("registration_1123456789abcdef");
     assert_ne!(
