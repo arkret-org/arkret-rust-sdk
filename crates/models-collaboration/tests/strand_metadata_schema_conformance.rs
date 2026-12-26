@@ -72,7 +72,10 @@ fn present_title_retains_the_canonical_display_text_profile() {
         );
         let decoded = serde_json::from_value::<Strand>(wire);
         if title == "e\u{301}" {
-            assert!(decoded.is_err(), "non-NFC metadata must fail during decoding");
+            assert!(
+                decoded.is_err(),
+                "non-NFC metadata must fail during decoding"
+            );
         } else {
             assert_eq!(decoded.unwrap().validate_title().is_ok(), accepted);
         }
