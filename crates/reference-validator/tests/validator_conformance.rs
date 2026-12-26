@@ -610,6 +610,10 @@ fn reducer_enforces_uncommitted_zero_write_and_cas_conflict() {
         )
         .unwrap();
     assert_eq!(cas_out.status, ReducerStepStatus::RejectedCasConflict);
+    assert_eq!(
+        cas_out.reason_code.as_deref(),
+        Some("commit_revision_mismatch")
+    );
     assert!(!cas_out.mutated_shared_state);
     assert_eq!(cas_out.state_digest_after, digest_after_c0);
     assert_eq!(
@@ -652,21 +656,25 @@ fn authz_evaluator_allows_covering_grant_and_denies_unnamed() {
     assert!(!unnamed.allowed);
     assert_eq!(unnamed.decision, "unnamed");
 
+    let root_ref = json!({
+        "kind": "realm_root",
+        "realm_id": realm_id,
+        "authority_event_id": realm_id.event_id(),
+        "authority_generation": "0"
+    });
     let grant_json = json!({
         "schema": SchemaId::CAPABILITY_V1,
         "id": grant_id,
+        "status": "active",
         "realm_id": realm_id,
         "issuer_actor_id": issuer,
         "subject": CapabilitySubject::Actor(subject.clone()),
         "actions": ["ak.message.create"],
         "resources": [target.clone()],
         "issued_at": "2026-10-01T00:00:00.000Z",
-        "issuer_authority_refs": [{
-            "kind": "realm_root",
-            "realm_id": realm_id,
-            "authority_event_id": realm_id.event_id(),
-            "authority_generation": "0"
-        }]
+        "issuer_authority_refs": [root_ref],
+        "authority_depth": 1,
+        "authority_root_ref": root_ref
     });
     let grant: CapabilityGrant = serde_json::from_value(grant_json).unwrap();
     let allowed = evaluate_authorization(&AuthzEvaluationInput {
@@ -715,7 +723,7 @@ fn core_fixtures_and_signed_interop_evidence_verify_cleanly() {
             artifact_digest: sha256_digest(&[seed; 32]),
             service_describe_digest: sha256_digest(&[seed.wrapping_add(1); 32]),
             client_session_authentication: "rfc9449_dpop".to_owned(),
-            claimed_tier_0_profiles: vec!["ak.profile.station_core.v1".to_owned()],
+            claimed_tier_0_profiles: vec![arkret_wire::ProfileId::STATION_V1.to_owned()],
             runner_result: "pass".to_owned(),
             passed_suites: REQUIRED_TIER_0_SUITES
                 .iter()

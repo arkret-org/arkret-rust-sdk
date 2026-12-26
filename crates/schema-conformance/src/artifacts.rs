@@ -600,6 +600,7 @@ pub const SUPPORTED_ID_KINDS: &[&str] = &[
     "relation",
     "request",
     "rtc_participant",
+    "runtime_installation",
     "scheduled_send",
     "session_grant",
     "space",

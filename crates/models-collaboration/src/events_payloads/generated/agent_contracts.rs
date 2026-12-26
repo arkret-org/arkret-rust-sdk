@@ -117,8 +117,10 @@ pub struct AgentKeyScope {
 #[serde(deny_unknown_fields)]
 pub struct AgentKeyAuthorizePayload {
     pub agent_id: DidCoreId,
-    #[serde(deserialize_with = "arkret_wire::deserialize_agent_key_identifier")]
-    pub key_id: NonEmptyString,
+    pub key_id: arkret_wire::AgentKeyId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub runtime_installation_id: Option<arkret_wire::RuntimeInstallationId>,
     pub public_key: crate::agent_scope::AgentRuntimePublicKey,
     pub accountable_principal_id: DidCoreId,
     pub agent_key_scope: AgentKeyScope,
@@ -148,8 +150,7 @@ pub struct AgentKeyAuthorizePayload {
 #[serde(deny_unknown_fields)]
 pub struct AgentKeyRevokePayload {
     pub agent_id: DidCoreId,
-    #[serde(deserialize_with = "arkret_wire::deserialize_agent_key_identifier")]
-    pub key_id: NonEmptyString,
+    pub key_id: arkret_wire::AgentKeyId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<AuditReasonText>,

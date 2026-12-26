@@ -27,7 +27,9 @@ pub fn structural_signal_envelope_at(
     crate::SignalEnvelope {
         scope_ref,
         sender_actor_id,
-        sender_device_id: Some(sender_device_id),
+        sender_endpoint: crate::EndpointId::Device {
+            device_id: sender_device_id,
+        },
         authority_commit_id,
         signal_class,
         sent_at,

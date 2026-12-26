@@ -480,7 +480,7 @@ impl CallSignalData {
 pub struct CallSignalPlaintext {
     pub kind: CallSignalPlaintextKind,
     /// Signal-rail dedupe component, third member of the
-    /// `(sender_device_id, scope_ref, payload_sequence)` triple
+    /// `(sender_actor_id, sender_endpoint.device_id, scope_ref, payload_sequence)` triple
     /// (`sync/signal.md` §1.1).
     ///
     /// It coexists with [`Self::sequence`] and neither may be omitted: `sequence` is the

@@ -9,9 +9,9 @@ use arkret_identifiers::{
     NotificationProjectionId, OrganizationRegistrationChallengeId,
     OrganizationRegistrationReceiptId, PolicyId, PushTargetId, RealmAuthorityHandoffId, RealmId,
     RealmInviteLinkId, RealmSnapshotId, ReceiptId, RecoverySessionId, RelationId, RequestId,
-    RtcParticipantId, ScheduledSendId, ServiceRegistrationReceiptId, SessionGrantId, Sha256Digest,
-    SpaceId, StrandId, StreamCommitId, TransactionId, TrustDomainId, WebOrigin, WidgetTokenId,
-    decode_digest_token, hlc,
+    RtcParticipantId, RuntimeInstallationId, ScheduledSendId, ServiceRegistrationReceiptId,
+    SessionGrantId, Sha256Digest, SpaceId, StrandId, StreamCommitId, TransactionId, TrustDomainId,
+    WebOrigin, WidgetTokenId, decode_digest_token, hlc,
 };
 use arkret_wire::generated::EVENT_KIND_DESCRIPTORS;
 use arkret_wire::{
@@ -253,6 +253,7 @@ fn infer_kind(input: &str) -> Option<&'static str> {
             "organization_registration_receipt" => "organization_registration_receipt",
             "service_registration_receipt" => "service_registration_receipt",
             "device" => "device",
+            "runtime_installation" => "runtime_installation",
             "request" => "request",
             "receipt" => "receipt",
             "policy" => "policy",
@@ -343,6 +344,7 @@ fn normalize_kind_alias(raw: &str) -> &str {
         "Hash" => "hash",
         "Sha256Digest" => "sha256_digest",
         "DeviceId" | "ak:device" => "device",
+        "RuntimeInstallationId" | "ak:runtime_installation" => "runtime_installation",
         "RequestId" | "ak:request" => "request",
         "ReceiptId" | "ak:receipt" => "receipt",
         "PolicyId" | "ak:policy" => "policy",
@@ -520,6 +522,12 @@ pub fn validate_typed_id(input: &str, requested_kind: Option<&str>) -> TypedIdVe
             Err((code, msg)) => err_verdict(input, requested_kind, Some("blob"), code, msg),
         },
         "device" => validate_simple_newtype!(input, requested_kind, "device", DeviceId),
+        "runtime_installation" => validate_simple_newtype!(
+            input,
+            requested_kind,
+            "runtime_installation",
+            RuntimeInstallationId
+        ),
         "request" => validate_simple_newtype!(input, requested_kind, "request", RequestId),
         "receipt" => validate_simple_newtype!(input, requested_kind, "receipt", ReceiptId),
         "policy" => validate_simple_newtype!(input, requested_kind, "policy", PolicyId),
@@ -694,5 +702,19 @@ pub fn validate_typed_id(input: &str, requested_kind: Option<&str>) -> TypedIdVe
             "unknown_requested_kind",
             format!("unsupported --kind '{other}'"),
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_typed_id;
+
+    #[test]
+    fn runtime_installation_is_a_distinct_producer_uuid_v7() {
+        let id = "ak:runtime_installation:01964137-1000-7000-8000-000000000011";
+        assert!(validate_typed_id(id, None).valid);
+        assert!(validate_typed_id(id, Some("RuntimeInstallationId")).valid);
+        assert!(!validate_typed_id(id, Some("DeviceId")).valid);
+        assert!(!validate_typed_id(&id.replace("-7000-", "-4000-"), None).valid);
     }
 }

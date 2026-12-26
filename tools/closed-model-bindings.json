@@ -1231,8 +1231,16 @@
               "key_id": {
                 "name": "key_id",
                 "visibility": "pub",
-                "type": "NonEmptyString",
+                "type": "arkret_wire::AgentKeyId",
                 "attributes": []
+              },
+              "runtime_installation_id": {
+                "name": "runtime_installation_id",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::RuntimeInstallationId>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               },
               "public_key": {
                 "name": "public_key",
@@ -1312,7 +1320,7 @@
               "key_id": {
                 "name": "key_id",
                 "visibility": "pub",
-                "type": "NonEmptyString",
+                "type": "arkret_wire::AgentKeyId",
                 "attributes": []
               },
               "revoked_by": {
@@ -3812,8 +3820,16 @@
               "key_id": {
                 "name": "key_id",
                 "visibility": "pub",
-                "type": "NonEmptyString",
+                "type": "arkret_wire::AgentKeyId",
                 "attributes": []
+              },
+              "runtime_installation_id": {
+                "name": "runtime_installation_id",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::RuntimeInstallationId>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               },
               "verification_method": {
                 "name": "verification_method",
@@ -8895,10 +8911,10 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "principal_id": {
-                "name": "principal_id",
+              "agent_account_id": {
+                "name": "agent_account_id",
                 "visibility": "pub",
-                "type": "DidCoreId",
+                "type": "arkret_wire::AccountId",
                 "attributes": []
               },
               "agent_session_refresh_proof": {
@@ -8994,10 +9010,10 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "principal_id": {
-                "name": "principal_id",
+              "agent_account_id": {
+                "name": "agent_account_id",
                 "visibility": "pub",
-                "type": "DidCoreId",
+                "type": "arkret_wire::AccountId",
                 "attributes": []
               },
               "requested_scope": {

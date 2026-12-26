@@ -58,9 +58,14 @@ impl RecoverySessionGrantRequestBody {
 impl AgentSessionGrantRefreshRequestBody {
     pub fn validate(&self, predecessor_session_grant: &SessionGrantSecret) -> Result<()> {
         self.agent_session_refresh_proof.validate()?;
+        crate::session_grants::validate_agent_account(
+            &self.agent_account_id,
+            &self.agent_session_refresh_proof.audience_id,
+            &self.agent_session_refresh_proof.verification_method,
+        )?;
         let expected = agent_session_refresh_request_digest(
             predecessor_session_grant,
-            &self.principal_id,
+            &self.agent_account_id,
             &self.agent_key_authorization_ref,
             &self.agent_session_refresh_proof.audience_id,
             &self.agent_session_refresh_proof.verification_method,
@@ -175,7 +180,7 @@ fn validate_agent_session_refresh_window(
 struct AgentSessionRefreshRequestDigestInput<'a> {
     operation: &'static str,
     session_grant_digest: String,
-    principal_id: &'a DidCoreId,
+    agent_account_id: &'a arkret_wire::AccountId,
     #[serde(rename = "agent_key_authorization_event_id")]
     agent_key_authorization_ref: &'a EventId,
     audience_id: &'a DidCoreId,
@@ -188,7 +193,7 @@ struct AgentSessionRefreshRequestDigestInput<'a> {
 /// re-exposes the credential it replaces.
 pub fn agent_session_refresh_request_digest(
     session_grant: &SessionGrantSecret,
-    principal_id: &DidCoreId,
+    agent_account_id: &arkret_wire::AccountId,
     agent_key_authorization_ref: &EventId,
     audience_id: &DidCoreId,
     verification_method: &DidUrl,
@@ -197,7 +202,7 @@ pub fn agent_session_refresh_request_digest(
         &AgentSessionRefreshRequestDigestInput {
             operation: AGENT_SESSION_REFRESH_OPERATION,
             session_grant_digest: canonical::sha256_digest(session_grant.as_str().as_bytes()),
-            principal_id,
+            agent_account_id,
             agent_key_authorization_ref,
             audience_id,
             verification_method,
@@ -254,7 +259,7 @@ mod tests {
     const DEVICE: &str = "ak:device:01964137-0000-7000-8000-000000000001";
     const PRINCIPAL: &str = "ak:did_core:web:alice.example";
     const AUDIENCE: &str = "ak:did_core:web:station.example";
-    const VERIFICATION_METHOD: &str = "did:web:agent.example#key-1";
+    const VERIFICATION_METHOD: &str = "did:web:alice.example#key-1";
     const AUTHORIZATION: &str = "ak:event:Ae6YFfDokA1FLUx_l-MhAbSvTvoys2ZpRPmqFwrWjd9g";
 
     fn signature() -> String {
@@ -275,14 +280,14 @@ mod tests {
 
     fn agent_refresh_value() -> Value {
         let mut value = json!({
-            "principal_id": PRINCIPAL,
+            "agent_account_id": {"principal_id": PRINCIPAL, "station_id": AUDIENCE},
             "agent_key_authorization_event_id": AUTHORIZATION,
             "agent_session_refresh_proof": refresh_proof_value()
         });
         value["agent_session_refresh_proof"]["request_canonical_digest"] = serde_json::to_value(
             agent_session_refresh_request_digest(
                 &SessionGrantSecret::from_bytes([42; 32]),
-                &PRINCIPAL.parse().unwrap(),
+                &arkret_wire::AccountId::new(PRINCIPAL.parse().unwrap(), AUDIENCE.parse().unwrap()),
                 &AUTHORIZATION.parse().unwrap(),
                 &AUDIENCE.parse().unwrap(),
                 &DidUrl::new(VERIFICATION_METHOD).unwrap(),
@@ -375,7 +380,7 @@ mod tests {
         assert_rejects_each_omitted_required_member::<AgentSessionGrantRefreshRequestBody>(
             agent_refresh_value(),
             &[
-                "principal_id",
+                "agent_account_id",
                 "agent_key_authorization_event_id",
                 "agent_session_refresh_proof",
             ],
@@ -483,7 +488,8 @@ mod tests {
 
     #[test]
     fn refresh_request_digest_hashes_the_predecessor_grant() {
-        let principal_id = DidCoreId::new(PRINCIPAL).unwrap();
+        let principal_id =
+            arkret_wire::AccountId::new(PRINCIPAL.parse().unwrap(), AUDIENCE.parse().unwrap());
         let authorization_ref = EventId::new(AUTHORIZATION).unwrap();
         let audience_id = DidCoreId::new(AUDIENCE).unwrap();
         let verification_method = DidUrl::new(VERIFICATION_METHOD).unwrap();

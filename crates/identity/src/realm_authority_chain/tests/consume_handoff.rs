@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 
 use arkret_models_crypto::{
     KeyPackageConsumeReceipt, KeyPackageConsumeReceiptProjection, KeyPackagesConsumeResponseBody,
-    RecipientMlsDurableReceipt, RecipientMlsDurableSigner,
+    RecipientMlsDurableReceipt,
 };
 use arkret_signatures::keypackages::{
     sign_keypackage_signing_input, verify_keypackage_signing_input,
@@ -131,11 +131,12 @@ fn freeze() -> Replay {
     let device_key = signing_key(43);
     let fragment = multibase(&device_key);
     let signer = DidUrl::new(format!("did:key:{fragment}#{fragment}")).unwrap();
-    request.recipient = RecipientMlsDurableSigner::RealmDevice {
-        recipient_actor_id: actor.clone(),
-        recipient_device_id: device.clone(),
-        device_verification_method: signer.clone(),
+    request.recipient_actor_id = actor.clone();
+    request.recipient_endpoint = arkret_wire::EndpointId::Device {
+        device_id: device.clone(),
     };
+    request.authorization_event_id =
+        EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [24; 32]);
     request.effective_scope = chain.item.event.scope_ref.clone();
     request.recipient_id = original.service_id.clone();
     request.durable_at = issued_at() + SignedDuration::from_secs(1);
@@ -274,20 +275,11 @@ fn replay(frozen: Replay) {
     assert_eq!(claim.intended_scope, request.effective_scope);
     verify_keypackage_claim_attestation(&claim, g1, &original).unwrap();
     assert!(verify_keypackage_claim_attestation(&claim, g1, &accepting).is_err());
-    let RecipientMlsDurableSigner::RealmDevice {
-        recipient_actor_id,
-        recipient_device_id,
-        device_verification_method,
-    } = &request.recipient
-    else {
-        panic!("Realm device expected")
-    };
-    assert_eq!(&claim.actor_id, recipient_actor_id);
+    assert_eq!(claim.actor_id, request.recipient_actor_id);
+    assert_eq!(claim.endpoint, request.recipient_endpoint);
     assert_eq!(
-        claim.endpoint,
-        EndpointId::Device {
-            device_id: recipient_device_id.clone()
-        }
+        claim.authorization_event_ref,
+        request.authorization_event_id
     );
     let device_key: [u8; 32] =
         arkret_canonical::base64url_decode(claim.leaf_signature_key_base64url.as_str())
@@ -296,7 +288,7 @@ fn replay(frozen: Replay) {
             .unwrap();
     verify_keypackage_signing_input(
         &device_key,
-        device_verification_method.as_str(),
+        request.signature.kid.as_str(),
         &request.canonical_signing_bytes().unwrap(),
         &request.signature,
     )

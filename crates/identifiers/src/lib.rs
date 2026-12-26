@@ -698,6 +698,7 @@ declare_uuid_id_kinds! {
     MessageStreamId, "ak:message_stream:", UUID_VERSION_PRODUCER_ALLOCATED;
     InviteLocatorId, "ak:invite_locator:", UUID_VERSION_PRODUCER_ALLOCATED;
     DeviceId, "ak:device:", UUID_VERSION_PRODUCER_ALLOCATED;
+    RuntimeInstallationId, "ak:runtime_installation:", UUID_VERSION_PRODUCER_ALLOCATED;
     PolicyId, "ak:policy:", UUID_VERSION_PRODUCER_ALLOCATED;
     ReceiptId, "ak:receipt:", UUID_VERSION_PRODUCER_ALLOCATED;
     RequestId, "ak:request:", UUID_VERSION_PRODUCER_ALLOCATED;

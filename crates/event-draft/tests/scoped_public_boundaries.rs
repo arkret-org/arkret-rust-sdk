@@ -6,9 +6,7 @@ use arkret_models_collaboration::events_payloads::agent::{
     AgentKeyAuthorizePayload, AgentKeyRevokePayload,
 };
 use arkret_models_kernel::events_payloads::realm::RealmOrganizationPayload;
-use arkret_wire::{
-    AccountId, ActorId, DidCoreId, EventId, NonEmptyString, RealmId, ScopeRef, event_spec,
-};
+use arkret_wire::{AccountId, ActorId, DidCoreId, EventId, RealmId, ScopeRef, event_spec};
 use serde_json::{Value, json};
 
 fn scope() -> ScopeRef {
@@ -32,42 +30,18 @@ fn scoped<K: EventSpec>(payload: K::Payload, mutate: impl Fn(&mut K::Payload, &s
 where
     K::Payload: Clone,
 {
-    check::<K>(payload, mutate, false);
-}
-fn check<K: EventSpec>(
-    payload: K::Payload,
-    mutate: impl Fn(&mut K::Payload, &str),
-    key_profile: bool,
-) where
-    K::Payload: Clone,
-{
-    let literals = if key_profile {
-        vec![
-            "runtime-key".into(),
-            "a".repeat(256),
-            String::new(),
-            "ak:key:invalid".into(),
-            "a".repeat(257),
-            "runtime\n".into(),
-        ]
-    } else {
-        vec![
-            " ".into(),
-            "é".into(),
-            "🦀".repeat(256),
-            String::new(),
-            "ak:handle:invalid".into(),
-            "🦀".repeat(257),
-        ]
-    };
+    let literals = vec![
+        " ".into(),
+        "é".into(),
+        "🦀".repeat(256),
+        String::new(),
+        "ak:handle:invalid".into(),
+        "🦀".repeat(257),
+    ];
     for literal in literals {
         let mut candidate = payload.clone();
         mutate(&mut candidate, &literal);
-        let valid = if key_profile {
-            arkret_wire::AgentKeyId::new(literal.clone()).is_ok()
-        } else {
-            arkret_wire::validate_bounded_non_typed_identifier(&literal, 256).is_ok()
-        };
+        let valid = arkret_wire::validate_bounded_non_typed_identifier(&literal, 256).is_ok();
         let expected = serde_json::to_value(&candidate).unwrap();
         let draft = TypedEventDraft::<K>::new(scope(), actor(), candidate.clone());
         assert_eq!(draft.is_ok(), valid, "{} {literal:?}", K::KIND_STR);
@@ -120,18 +94,42 @@ fn agent_action_and_draft_handles_cannot_bypass_serde_via_typed_authoring() {
 #[test]
 fn agent_key_selectors_cannot_bypass_serde_via_typed_authoring() {
     let authorize:AgentKeyAuthorizePayload=serde_json::from_value(json!({"agent_id":"ak:did_core:web:agent.example","key_id":"valid","public_key":{"kty":"OKP","verification_method":"did:web:agent.example#key","algorithm":"Ed25519","key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"accountable_principal_id":"ak:did_core:web:controller.example","agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":scope().realm_id()}]},"audience":["ak:did_core:web:station.example"],"issued_at":"2026-11-12T00:00:00.000Z","expected_control_commit_id":arkret_wire::StreamCommitId::from_digest([42;32])})).unwrap();
-    // NonEmptyString itself cannot represent empty; other invalid profiles can.
-    check::<event_spec::AgentKeyAuthorize>(
-        authorize,
-        |p, s| p.key_id = NonEmptyString::new(if s.is_empty() { "ak:invalid" } else { s }).unwrap(),
-        true,
-    );
     let revoke:AgentKeyRevokePayload=serde_json::from_value(json!({"agent_id":"ak:did_core:web:agent.example","key_id":"valid","revoked_by":"ak:did_core:web:controller.example","revoked_at":"2026-11-12T00:00:00.000Z"})).unwrap();
-    check::<event_spec::AgentKeyRevoke>(
-        revoke,
-        |p, s| p.key_id = NonEmptyString::new(if s.is_empty() { "ak:invalid" } else { s }).unwrap(),
-        true,
-    );
+    for raw in ["runtime-key".to_owned(), "a".repeat(128)] {
+        let mut authorize = authorize.clone();
+        let mut revoke = revoke.clone();
+        authorize.key_id = arkret_wire::AgentKeyId::new(&raw).unwrap();
+        authorize.public_key.verification_method =
+            arkret_wire::DidUrl::new(format!("did:web:agent.example#{raw}")).unwrap();
+        revoke.key_id = authorize.key_id.clone();
+        macro_rules! assert_authorable {
+            ($kind:ty, $body:expr) => {{
+                let expected = serde_json::to_value(&$body).unwrap();
+                let draft = TypedEventDraft::<$kind>::new(scope(), actor(), $body.clone()).unwrap();
+                assert_eq!(
+                    serde_json::to_value(draft.into_intent(now()).unwrap()).unwrap()["payload"],
+                    expected
+                );
+                EventContentDraft::<$kind>::new(scope(), actor(), now())
+                    .unwrap()
+                    .intent()
+                    .clone()
+                    .with_typed_payload::<$kind>($body)
+                    .unwrap();
+            }};
+        }
+        assert_authorable!(event_spec::AgentKeyAuthorize, authorize);
+        assert_authorable!(event_spec::AgentKeyRevoke, revoke);
+    }
+    for raw in [
+        String::new(),
+        "ak:key:invalid".into(),
+        "did:web:agent.example#key".into(),
+        "a".repeat(129),
+        "runtime\n".into(),
+    ] {
+        assert!(arkret_wire::AgentKeyId::new(raw).is_err());
+    }
 }
 #[test]
 fn organization_statement_handles_cannot_bypass_serde_via_typed_authoring() {

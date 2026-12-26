@@ -70,7 +70,10 @@ async fn read_http_request(socket: &mut tokio::net::TcpStream) -> Vec<u8> {
 #[cfg(not(target_arch = "wasm32"))]
 fn session_grant_request() -> SessionGrantRequestBody {
     AgentSessionGrantSigningInput {
-        principal_id: arkret_wire::DidCoreId::new("ak:did_core:web:agent.example").unwrap(),
+        agent_account_id: arkret_wire::AccountId::new(
+            "ak:did_core:web:agent.example".parse().unwrap(),
+            "ak:did_core:web:service.example".parse().unwrap(),
+        ),
         requested_scope: vec!["ak.message.create".to_owned()],
         agent_key_authorization_ref: arkret_wire::EventId::new(
             "ak:event:Ae6YFfDokA1FLUx_l-MhAbSvTvoys2ZpRPmqFwrWjd9g",

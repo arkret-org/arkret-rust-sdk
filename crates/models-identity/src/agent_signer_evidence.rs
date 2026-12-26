@@ -227,7 +227,7 @@ pub struct AgentSigningPublicKey {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AgentAuthorizedSigningKey {
     pub agent_id: DidCoreId,
-    pub agent_key_id: NonEmptyString,
+    pub agent_key_id: arkret_wire::AgentKeyId,
     pub verification_method: DidUrl,
     pub public_key: AgentSigningPublicKey,
     pub public_key_digest: Hash,
@@ -252,8 +252,7 @@ impl AgentAuthorizedSigningKey {
                 .cloned()
                 .ok_or_else(|| invalid("authorize Event omits key material"))
         };
-        let agent_key_id: NonEmptyString = serde_json::from_value(field("key_id")?)?;
-        arkret_wire::validate_agent_key_identifier(agent_key_id.as_str())?;
+        let agent_key_id: arkret_wire::AgentKeyId = serde_json::from_value(field("key_id")?)?;
         let key = field("public_key")?;
         let verification_method: DidUrl =
             serde_json::from_value(key["verification_method"].clone())?;

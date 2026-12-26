@@ -29,12 +29,7 @@ use crate::mls_records::MlsKeyPackageRecord;
 #[serde(deny_unknown_fields, try_from = "UploadBodyWire")]
 pub struct KeyPackagesUploadRequestBody {
     pub actor_id: ActorId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub device_id: Option<DeviceId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub agent_verification_method: Option<DidUrl>,
+    pub endpoint: arkret_wire::EndpointId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub agent_key_authorize_event_id: Option<EventId>,
@@ -52,12 +47,7 @@ pub struct KeyPackagesUploadRequestBody {
 #[serde(deny_unknown_fields)]
 struct UploadBodyWire {
     actor_id: ActorId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    device_id: Option<DeviceId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    agent_verification_method: Option<DidUrl>,
+    endpoint: arkret_wire::EndpointId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     agent_key_authorize_event_id: Option<EventId>,
@@ -75,8 +65,7 @@ impl TryFrom<UploadBodyWire> for KeyPackagesUploadRequestBody {
     fn try_from(wire: UploadBodyWire) -> Result<Self, Self::Error> {
         let body = Self {
             actor_id: wire.actor_id,
-            device_id: wire.device_id,
-            agent_verification_method: wire.agent_verification_method,
+            endpoint: wire.endpoint,
             agent_key_authorize_event_id: wire.agent_key_authorize_event_id,
             keypackages: wire.keypackages,
             endpoint_auth_bundles: wire.endpoint_auth_bundles,
@@ -169,15 +158,23 @@ impl KeyPackagesUploadRequestBody {
                 return Err("KeyPackage upload requires unique KeyPackage identities");
             }
         }
-        match (
-            &self.device_id,
-            &self.agent_verification_method,
-            &self.agent_key_authorize_event_id,
-        ) {
-            (Some(_), None, None) | (None, Some(_), Some(_)) => Ok(()),
-            _ => Err("KeyPackage upload must select exactly one Human-device or Agent endpoint"),
+        if self.endpoint.agent_verification_method().is_some()
+            && self.actor_id.as_account_id().is_none()
+        {
+            return Err("Agent KeyPackage upload requires an Account actor");
         }
+        validate_keypackage_endpoint(&self.endpoint, self.agent_key_authorize_event_id.as_ref())
     }
+}
+
+fn validate_keypackage_endpoint(
+    endpoint: &arkret_wire::EndpointId,
+    event: Option<&EventId>,
+) -> Result<(), &'static str> {
+    if endpoint.agent_verification_method().is_some() != event.is_some() {
+        return Err("only Agent Runtime endpoints require an authorization event");
+    }
+    Ok(())
 }
 
 /// Convert a persisted MLS KeyPackage record into the canonical typed upload
@@ -280,7 +277,6 @@ pub enum PeerKeyPackageRequesterAuthorization {
     },
     Agent {
         verification_method: DidUrl,
-        requester_agent_id: DidCoreId,
         agent_key_authorize_event_id: EventId,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         signed_at: Timestamp,
@@ -349,7 +345,7 @@ pub struct PeerKeyPackagesClaimFields {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub target_agent_id: Option<DidCoreId>,
+    pub target_agent_account_id: Option<arkret_wire::AccountId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

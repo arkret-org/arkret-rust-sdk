@@ -321,40 +321,27 @@ pub fn validate_target_claim_evidence(
     {
         return Err(PeerKeyPackageClaimShapeError::TargetSignerEvidenceMismatch);
     }
-    match (
-        &claim.device_authorize_event_id,
-        &claim.agent_key_authorize_event_id,
-    ) {
-        (Some(_), None) => {
-            if claim.device_id.is_none()
-                || claim
-                    .device_id
-                    .as_ref()
-                    .is_some_and(|device| !request.target_device_ids.contains(device))
-                || request.target_device_ids.is_empty()
-                || request.target_agent_id.is_some()
-                || request.target_agent_verification_method.is_some()
-                || request.target_agent_key_authorize_event_id.is_some()
-                || claim.agent_verification_method.is_some()
-            {
-                return Err(PeerKeyPackageClaimShapeError::TargetSignerEvidenceMismatch);
-            }
+    let matches = match &claim.endpoint {
+        arkret_wire::EndpointId::Device { device_id } => {
+            request.target_device_ids.contains(device_id)
+                && (request.target_actor_id.as_ref() == Some(&claim.actor_id)
+                    || claim
+                        .actor_id
+                        .as_account_id()
+                        .is_some_and(|id| request.target_account_id.as_ref() == Some(id)))
         }
-        (None, Some(_)) => {
-            if request.target_agent_id.is_none()
-                || claim.actor_id.signing_principal_id() != request.target_agent_id.as_ref()
-                || claim.agent_verification_method.as_ref()
-                    != request.target_agent_verification_method.as_ref()
-                || claim.agent_key_authorize_event_id.as_ref()
-                    != request.target_agent_key_authorize_event_id.as_ref()
-                || !request.target_device_ids.is_empty()
-                || claim.device_id.is_some()
-                || claim.agent_verification_method.as_ref().is_none()
-            {
-                return Err(PeerKeyPackageClaimShapeError::TargetSignerEvidenceMismatch);
-            }
+        arkret_wire::EndpointId::AgentRuntime {
+            verification_method,
+        } => {
+            request.target_agent_account_id.is_some()
+                && claim.actor_id.as_account_id() == request.target_agent_account_id.as_ref()
+                && Some(verification_method) == request.target_agent_verification_method.as_ref()
+                && Some(&claim.authorization_event_id)
+                    == request.target_agent_key_authorize_event_id.as_ref()
         }
-        _ => return Err(PeerKeyPackageClaimShapeError::TargetSignerEvidenceMismatch),
+    };
+    if !matches || claim.validate_shape().is_err() {
+        return Err(PeerKeyPackageClaimShapeError::TargetSignerEvidenceMismatch);
     }
     Ok(())
 }
@@ -441,13 +428,13 @@ pub(super) fn validate_peer_claim_fields(
     let human_target = request.target_actor_id.is_none()
         && request.target_account_id.is_some()
         && !request.target_device_ids.is_empty()
-        && request.target_agent_id.is_none()
+        && request.target_agent_account_id.is_none()
         && request.target_agent_verification_method.is_none()
         && request.target_agent_key_authorize_event_id.is_none();
     let agent_target = request.target_actor_id.is_none()
         && request.target_account_id.is_none()
         && request.target_device_ids.is_empty()
-        && request.target_agent_id.is_some()
+        && request.target_agent_account_id.is_some()
         && request.target_agent_verification_method.is_some()
         && request.target_agent_key_authorize_event_id.is_some();
     let realm_target = request.target_account_id.is_none()
@@ -458,7 +445,7 @@ pub(super) fn validate_peer_claim_fields(
                     .is_some_and(|id| Some(&id.realm_id) == request.intended_scope.as_realm_scope())
         })
         && !request.target_device_ids.is_empty()
-        && request.target_agent_id.is_none()
+        && request.target_agent_account_id.is_none()
         && request.target_agent_verification_method.is_none()
         && request.target_agent_key_authorize_event_id.is_none();
     if request.requester_actor_id.as_ref().is_some_and(|actor| {
@@ -466,7 +453,7 @@ pub(super) fn validate_peer_claim_fields(
             || actor
                 .as_realm_actor_id()
                 .is_none_or(|id| Some(&id.realm_id) != request.intended_scope.as_realm_scope())
-    }) || request.requester_actor_id.is_some() && request.requester_account_id.is_some()
+    }) || request.requester_actor_id.is_some() == request.requester_account_id.is_some()
         || (request.target_actor_id.is_some() || request.requester_actor_id.is_some())
             && (request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
                 || !matches!(request.intended_scope, ScopeRef::Realm { .. }))
@@ -512,7 +499,11 @@ impl PeerKeyPackagesClaimFields {
                     .as_ref()
                     .and_then(|actor| actor.signing_principal_id().cloned())
             })
-            .or_else(|| self.target_agent_id.clone())
+            .or_else(|| {
+                self.target_agent_account_id
+                    .as_ref()
+                    .map(|a| a.principal_id.clone())
+            })
     }
 
     pub fn requester_principal_id(
@@ -528,9 +519,10 @@ impl PeerKeyPackagesClaimFields {
                 .requester_actor_id
                 .as_ref()
                 .and_then(|actor| actor.signing_principal_id().cloned()),
-            PeerKeyPackageRequesterAuthorization::Agent {
-                requester_agent_id, ..
-            } => Some(requester_agent_id.clone()),
+            PeerKeyPackageRequesterAuthorization::Agent { .. } => self
+                .requester_account_id
+                .as_ref()
+                .map(|a| a.principal_id.clone()),
         }
     }
 }
@@ -550,8 +542,6 @@ pub(super) struct PeerKeyPackageAuthorizationMetadata<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) device_authorize_event_id: Option<&'a EventId>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) requester_agent_id: Option<&'a DidCoreId>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) agent_key_authorize_event_id: Option<&'a EventId>,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
     pub(super) signed_at: Timestamp,
@@ -562,9 +552,12 @@ pub fn keypackage_claim_authorization_signing_bytes(
     service_binding: &KeyPackagesClaimServiceBinding,
     authorization: &PeerKeyPackageRequesterAuthorization,
 ) -> arkret_canonical::Result<Vec<u8>> {
-    request
-        .validate_shape()
-        .map_err(|error| arkret_canonical::CanonicalError::Protocol(error.to_string()))?;
+    super::claim::validate_key_packages_claim_request_shape(
+        request,
+        authorization,
+        service_binding,
+    )
+    .map_err(|error| arkret_canonical::CanonicalError::Protocol(error.to_string()))?;
     let metadata = match authorization {
         PeerKeyPackageRequesterAuthorization::Device {
             verification_method,
@@ -576,7 +569,6 @@ pub fn keypackage_claim_authorization_signing_bytes(
             verification_method,
             requester_device_id: Some(requester_device_id),
             device_authorize_event_id: Some(device_authorize_event_id),
-            requester_agent_id: None,
             agent_key_authorize_event_id: None,
             signed_at: *signed_at,
         },
@@ -590,13 +582,11 @@ pub fn keypackage_claim_authorization_signing_bytes(
             verification_method,
             requester_device_id: Some(requester_device_id),
             device_authorize_event_id: Some(device_authorize_event_id),
-            requester_agent_id: None,
             agent_key_authorize_event_id: None,
             signed_at: *signed_at,
         },
         PeerKeyPackageRequesterAuthorization::Agent {
             verification_method,
-            requester_agent_id,
             agent_key_authorize_event_id,
             signed_at,
             ..
@@ -604,7 +594,6 @@ pub fn keypackage_claim_authorization_signing_bytes(
             verification_method,
             requester_device_id: None,
             device_authorize_event_id: None,
-            requester_agent_id: Some(requester_agent_id),
             agent_key_authorize_event_id: Some(agent_key_authorize_event_id),
             signed_at: *signed_at,
         },
@@ -655,42 +644,26 @@ pub fn peer_keypackage_claim_receipt_signing_bytes(
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, remote = "Self")]
 pub struct RecipientMlsDurableReceipt {
-    pub claim_id: KeypackageClaimId,
     pub domain: NonEmptyString,
+    pub claim_id: KeypackageClaimId,
+    #[serde(with = "arkret_wire::claim_request_token")]
     pub claim_request_token: Base64UrlString,
     pub keypackage_ref: NonEmptyString,
-    pub recipient: RecipientMlsDurableSigner,
+    pub recipient_actor_id: ActorId,
+    pub recipient_endpoint: arkret_wire::EndpointId,
+    pub authorization_event_id: EventId,
     pub recipient_id: DidCoreId,
     pub effective_scope: ScopeRef,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub mls_epoch: u64,
-    /// The delivery is not an Event and has no independent StreamCommit
-    /// (`keypackage-operations.schema.json#/$defs/recipient_mls_durable_receipt`).
+    #[serde(rename = "welcome_delivery_id")]
     pub welcome_ref: MlsWelcomeDeliveryId,
     pub welcome_digest: Hash,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub durable_at: Timestamp,
     pub signature: KeyOperationSignature,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug)]
-#[allow(clippy::large_enum_variant)]
-pub enum RecipientMlsDurableSigner {
-    RealmDevice {
-        recipient_actor_id: ActorId,
-        recipient_device_id: DeviceId,
-        device_verification_method: DidUrl,
-    },
-    Device {
-        recipient_account_id: AccountId,
-        recipient_device_id: DeviceId,
-        device_verification_method: DidUrl,
-    },
-    Agent {
-        recipient_agent_id: DidCoreId,
-        recipient_agent_verification_method: DidUrl,
-        agent_key_authorize_event_id: EventId,
-    },
 }

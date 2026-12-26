@@ -248,6 +248,7 @@ fn active_id_kind_wrappers_accept_their_registered_wire_forms() {
     assert_id!(CallId, "ak:call:");
     assert_id!(ConsentId, "ak:consent:");
     assert_id!(DeviceId, "ak:device:");
+    assert_id!(RuntimeInstallationId, "ak:runtime_installation:");
     assert_id!(DeviceMessageId, "ak:device_message:");
     assert_id!(DevicePairingRequestId, "ak:device_pairing_request:");
     assert_id!(EventId, "ak:event:");

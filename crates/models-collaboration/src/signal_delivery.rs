@@ -75,7 +75,8 @@ pub struct SidecarSignalProductAuthority {
 }
 impl SidecarSignalProductAuthority {
     pub fn validate_for_envelope(&self, envelope: &SignalEnvelope) -> Result<()> {
-        if !matches!(envelope.scope_ref, ScopeRef::Realm { .. })
+        if envelope.sender_actor_id.as_account_id().is_none()
+            || !matches!(envelope.scope_ref, ScopeRef::Realm { .. })
             || self.sent_at != envelope.sent_at
             || self.authority_commit_id != envelope.authority_commit_id
             || self.current_scope_head.stream_ref
@@ -94,10 +95,16 @@ impl SidecarSignalProductAuthority {
         }
         for sender in [&self.historical_sender, &self.current_sender] {
             match sender {
-                SidecarSignalSender::Owner { .. } if envelope.sender_device_id.is_some() => {}
+                SidecarSignalSender::Owner { .. }
+                    if matches!(
+                        envelope.sender_endpoint,
+                        arkret_wire::EndpointId::Device { .. }
+                    ) => {}
                 SidecarSignalSender::Agent { key_scope, .. }
-                    if envelope.sender_device_id.is_none()
-                        && key_scope.len() <= 3
+                    if matches!(
+                        envelope.sender_endpoint,
+                        arkret_wire::EndpointId::AgentRuntime { .. }
+                    ) && key_scope.len() <= 3
                         && !key_scope
                             .iter()
                             .enumerate()
@@ -291,7 +298,11 @@ impl RealmSignalProductAuthority {
         }
         if self.current_realm_head.stream_ref != realm_stream
             || StreamRef::from_scope(&envelope.scope_ref, None)? != realm_stream
-            || (self.agent.is_some() != envelope.sender_device_id.is_none())
+            || (self.agent.is_some()
+                != matches!(
+                    envelope.sender_endpoint,
+                    arkret_wire::EndpointId::AgentRuntime { .. }
+                ))
             || arkret_canonical::canonical_json_bytes(self)?.len() > Self::MAX_CANONICAL_BYTES
         {
             return Err(WireError::Protocol(

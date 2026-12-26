@@ -99,6 +99,11 @@ pub enum SignalSenderAuthority<'a> {
         public_key: &'a PublicKeyMaterial,
         device_authorize_event_id: &'a EventId,
     },
+    RealmDevice {
+        public_key: &'a PublicKeyMaterial,
+        verification_method: &'a arkret_wire::DidUrl,
+        device_authorize_event_id: &'a EventId,
+    },
     Agent {
         public_key: &'a PublicKeyMaterial,
         verification_method: &'a arkret_wire::DidUrl,
@@ -109,7 +114,9 @@ pub enum SignalSenderAuthority<'a> {
 impl SignalSenderAuthority<'_> {
     fn public_key(&self) -> &PublicKeyMaterial {
         match self {
-            Self::AccountDevice { public_key, .. } | Self::Agent { public_key, .. } => public_key,
+            Self::AccountDevice { public_key, .. }
+            | Self::RealmDevice { public_key, .. }
+            | Self::Agent { public_key, .. } => public_key,
         }
     }
 }
@@ -283,32 +290,36 @@ impl ArkretMlsGroup {
                     .to_owned(),
             ));
         }
-        let (endpoint, authorization) = match (current_authority, &envelope.sender_device_id) {
+        let authorization = match (current_authority, &envelope.sender_endpoint) {
             (
                 SignalSenderAuthority::AccountDevice {
                     device_authorize_event_id,
                     ..
                 },
-                Some(device_id),
-            ) => (
-                EndpointId::Device {
-                    device_id: device_id.clone(),
+                EndpointId::Device { .. },
+            ) if envelope.sender_actor_id.as_account_id().is_some() => device_authorize_event_id,
+            (
+                SignalSenderAuthority::RealmDevice {
+                    verification_method,
+                    device_authorize_event_id,
+                    ..
                 },
-                device_authorize_event_id,
-            ),
+                EndpointId::Device { .. },
+            ) if envelope.sender_actor_id.as_realm_actor_id().is_some()
+                && verification_method == &envelope.proof.verification_method =>
+            {
+                device_authorize_event_id
+            }
             (
                 SignalSenderAuthority::Agent {
                     verification_method,
                     agent_key_authorize_event_id,
                     ..
                 },
-                None,
-            ) if envelope.proof.verification_method == *verification_method => (
                 EndpointId::AgentRuntime {
-                    verification_method: verification_method.clone(),
+                    verification_method: endpoint_method,
                 },
-                agent_key_authorize_event_id,
-            ),
+            ) if endpoint_method == verification_method => agent_key_authorize_event_id,
             _ => {
                 return Err(Error::Protocol(
                     "signal authority differs from sender".into(),
@@ -318,7 +329,7 @@ impl ArkretMlsGroup {
         verify_ed25519_signal_proof(envelope, current_authority.public_key())
             .map_err(|error| Error::Crypto(error.to_string()))?;
         self.decrypt_signal_payload(
-            &endpoint,
+            &envelope.sender_endpoint,
             authorization,
             &envelope.aead_binding(),
             &envelope.encrypted_payload.nonce,
@@ -348,8 +359,8 @@ impl ArkretMlsGroup {
         let public_key = PublicKeyMaterial::Ed25519Raw {
             bytes: base64url_decode(key.public_key_base64url.as_str())?,
         };
-        let authority = match &envelope.sender_device_id {
-            Some(device) => {
+        let authority = match &envelope.sender_endpoint {
+            EndpointId::Device { device_id: device } => {
                 if key
                     .verification_method
                     .as_str()
@@ -361,12 +372,20 @@ impl ArkretMlsGroup {
                         "Signal Station key names another Device".into(),
                     ));
                 }
-                SignalSenderAuthority::AccountDevice {
-                    public_key: &public_key,
-                    device_authorize_event_id: &key.authorization_ref,
+                if key.actor.as_realm_actor_id().is_some() {
+                    SignalSenderAuthority::RealmDevice {
+                        public_key: &public_key,
+                        verification_method: &key.verification_method,
+                        device_authorize_event_id: &key.authorization_ref,
+                    }
+                } else {
+                    SignalSenderAuthority::AccountDevice {
+                        public_key: &public_key,
+                        device_authorize_event_id: &key.authorization_ref,
+                    }
                 }
             }
-            None => SignalSenderAuthority::Agent {
+            EndpointId::AgentRuntime { .. } => SignalSenderAuthority::Agent {
                 public_key: &public_key,
                 verification_method: &key.verification_method,
                 agent_key_authorize_event_id: &key.authorization_ref,
@@ -425,7 +444,7 @@ impl ArkretMlsGroup {
         }
         match &self.identity.endpoint {
             MlsEndpointIdentity::RealmDevice { device_id, .. } => {
-                binding.sender_device_id == Some(device_id)
+                binding.sender_endpoint.device_id() == Some(device_id)
             }
             MlsEndpointIdentity::HumanDevice {
                 principal_id,
@@ -433,11 +452,15 @@ impl ArkretMlsGroup {
             } => {
                 binding.sender_actor_id.as_account_id().is_some()
                     && binding.sender_actor_id.signing_principal_id() == Some(principal_id)
-                    && binding.sender_device_id == Some(device_id)
+                    && binding.sender_endpoint.device_id() == Some(device_id)
             }
-            MlsEndpointIdentity::AgentRuntime { agent_id, .. } => {
+            MlsEndpointIdentity::AgentRuntime {
+                agent_id,
+                verification_method,
+                ..
+            } => {
                 binding.sender_actor_id.signing_principal_id() == Some(agent_id)
-                    && binding.sender_device_id.is_none()
+                    && matches!(binding.sender_endpoint, EndpointId::AgentRuntime { verification_method: method } if method == verification_method)
             }
         }
     }
@@ -450,17 +473,16 @@ impl ArkretMlsGroup {
     ) -> Result<Vec<u8>> {
         let mut matching = self.verified_leaf_bindings()?.into_iter().filter(|leaf| {
             &leaf.actor_id == binding.sender_actor_id
-                && match (&leaf.endpoint, endpoint, binding.sender_device_id) {
+                && binding.sender_endpoint == endpoint
+                && match (&leaf.endpoint, endpoint) {
                     (
                         MlsEndpointIdentity::HumanDevice { device_id, .. }
                         | MlsEndpointIdentity::RealmDevice { device_id, .. },
                         EndpointId::Device {
                             device_id: expected,
                         },
-                        Some(sender),
                     ) => {
                         device_id == expected
-                            && device_id == sender
                             && leaf.device_authorize_event_id.as_ref() == Some(authorization)
                     }
                     (
@@ -472,7 +494,6 @@ impl ArkretMlsGroup {
                         EndpointId::AgentRuntime {
                             verification_method: expected,
                         },
-                        None,
                     ) => {
                         verification_method == expected
                             && agent_key_authorize_event_id == authorization

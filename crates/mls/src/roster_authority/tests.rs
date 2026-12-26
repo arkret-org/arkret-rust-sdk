@@ -85,9 +85,7 @@ fn terminal_claim_signature_binds_original_result_and_actual_station_history() {
 
 #[test]
 fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer() {
-    use arkret_models_crypto::{
-        KeyPackageConsumeReceipt, RecipientMlsDurableReceipt, RecipientMlsDurableSigner,
-    };
+    use arkret_models_crypto::{KeyPackageConsumeReceipt, RecipientMlsDurableReceipt};
     use arkret_wire::{DeviceId, DidUrl, DomainSeparationId, RealmActorId};
     let (_, pages, resolution) = signed_two_page_roster();
     let MlsRosterRecord::Add {
@@ -126,12 +124,11 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
         domain: NonEmptyString::new(DomainSeparationId::MLS_RECIPIENT_DURABLE_RECEIPT_V1).unwrap(),
         claim_request_token: attestation.claim_request_token.clone(),
         keypackage_ref: NonEmptyString::new(arkret_canonical::sha256_digest(b"package")).unwrap(),
-        recipient: RecipientMlsDurableSigner::RealmDevice {
-            recipient_actor_id: actor.clone(),
-            recipient_device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001")
-                .unwrap(),
-            device_verification_method: method.clone(),
+        recipient_actor_id: actor.clone(),
+        recipient_endpoint: arkret_wire::EndpointId::Device {
+            device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001").unwrap(),
         },
+        authorization_event_id: attestation.authorization_event_ref.clone(),
         recipient_id: old.clone(),
         effective_scope: attestation.intended_scope.clone(),
         mls_epoch: 1,
@@ -182,14 +179,13 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
         )
         .is_err()
     );
-    receipt.recipient_durable_receipt.recipient = RecipientMlsDurableSigner::Device {
-        recipient_account_id: arkret_wire::AccountId::new(
+    receipt.recipient_durable_receipt.recipient_actor_id =
+        arkret_wire::ActorId::account(arkret_wire::AccountId::new(
             DidCoreId::new("ak:did_core:web:other-user.example").unwrap(),
             old,
-        ),
-        recipient_device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001")
-            .unwrap(),
-        device_verification_method: method,
+        ));
+    receipt.recipient_durable_receipt.recipient_endpoint = arkret_wire::EndpointId::Device {
+        device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001").unwrap(),
     };
     receipt.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
         &[41; 32],

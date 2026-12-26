@@ -150,7 +150,7 @@ impl SidecarEnsureJournalEntry {
             if claims.is_empty()
                 || claims.iter().enumerate().any(|(i, c)| {
                     c.intended_scope != scope
-                        || c.target_agent_id.is_none()
+                        || c.target_agent_account_id.is_none()
                         || c.validate_shape().is_err()
                         || claims[..i].iter().any(|prior| {
                             prior.claim_request_token == c.claim_request_token

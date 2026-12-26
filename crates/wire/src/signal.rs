@@ -26,7 +26,7 @@ use crate::event_envelope::ScopeRef;
 use crate::generated::ProofContextId;
 use crate::primitives::Audience;
 use crate::{
-    ActorId, Base64UrlString, DeviceId, Did, DidUrl, EventId, ExporterLabelId, Hash, RealmId,
+    ActorId, Base64UrlString, Did, DidUrl, EndpointId, EventId, ExporterLabelId, Hash, RealmId,
     StreamCommitId, canonical, project_did_to_core_id,
 };
 
@@ -152,7 +152,7 @@ pub struct SignalKeyRef {
 pub struct SignalAeadBinding<'a> {
     pub scope_ref: &'a ScopeRef,
     pub sender_actor_id: &'a ActorId,
-    pub sender_device_id: Option<&'a DeviceId>,
+    pub sender_endpoint: &'a EndpointId,
     /// Exact head of this scope's independent commit stream used for current
     /// sender authorization.
     pub authority_commit_id: &'a StreamCommitId,
@@ -176,7 +176,7 @@ impl SignalAeadBinding<'_> {
     /// [`SignalEnvelope::validate_structural`], so a sender cannot encrypt
     /// under a header an ingress would then reject.
     pub fn validate(&self) -> Result<()> {
-        self.sender_actor_id.validate()?;
+        validate_signal_sender(self.sender_actor_id, self.sender_endpoint, self.scope_ref)?;
         if !matches!(
             self.scope_ref,
             ScopeRef::Realm { .. } | ScopeRef::Call { .. }
@@ -239,12 +239,10 @@ impl SignalAeadBinding<'_> {
             "sender_actor_id".to_owned(),
             serde_json::to_value(self.sender_actor_id)?,
         );
-        if let Some(sender_device_id) = self.sender_device_id {
-            object.insert(
-                "sender_device_id".to_owned(),
-                Value::String(sender_device_id.as_str().to_owned()),
-            );
-        }
+        object.insert(
+            "sender_endpoint".to_owned(),
+            serde_json::to_value(&self.sender_endpoint)?,
+        );
         object.insert(
             "authority_commit_id".to_owned(),
             Value::String(self.authority_commit_id.as_str().to_owned()),
@@ -316,12 +314,7 @@ pub struct SignalProof {
 pub struct SignalEnvelope {
     pub scope_ref: ScopeRef,
     pub sender_actor_id: ActorId,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub sender_device_id: Option<DeviceId>,
+    pub sender_endpoint: EndpointId,
     pub authority_commit_id: StreamCommitId,
     pub signal_class: SignalClass,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
@@ -332,15 +325,19 @@ pub struct SignalEnvelope {
     pub proof: SignalProof,
 }
 
-/// Closed sender branch selected by the presence of `sender_device_id`.
-///
-/// This is only a structural discriminator. `Agent` becomes trusted only
-/// after the caller validates accepted Agent classification and current
-/// runtime authority.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SignalSenderEndpoint<'a> {
-    AccountDevice(&'a DeviceId),
-    Agent,
+fn validate_signal_sender(actor: &ActorId, endpoint: &EndpointId, scope: &ScopeRef) -> Result<()> {
+    actor.validate()?;
+    match (actor, endpoint, scope) {
+        (ActorId::Account { .. }, _, _) => Ok(()),
+        (
+            ActorId::Realm { realm_actor_id },
+            EndpointId::Device { .. },
+            ScopeRef::Realm { realm_id },
+        ) if &realm_actor_id.realm_id == realm_id => Ok(()),
+        _ => Err(WireError::Protocol(
+            "invalid Signal actor and endpoint combination".into(),
+        )),
+    }
 }
 
 impl SignalEnvelope {
@@ -371,13 +368,6 @@ impl SignalEnvelope {
             .then_some(expiry)
     }
 
-    pub fn sender_endpoint(&self) -> SignalSenderEndpoint<'_> {
-        match self.sender_device_id.as_ref() {
-            Some(device_id) => SignalSenderEndpoint::AccountDevice(device_id),
-            None => SignalSenderEndpoint::Agent,
-        }
-    }
-
     /// `H(canonical_json(envelope_without_proof))`.
     ///
     /// Because `proof` is the only removal, the digest commits to the
@@ -388,8 +378,7 @@ impl SignalEnvelope {
         struct Preimage<'a> {
             scope_ref: &'a ScopeRef,
             sender_actor_id: &'a ActorId,
-            #[serde(skip_serializing_if = "Option::is_none")]
-            sender_device_id: Option<&'a DeviceId>,
+            sender_endpoint: &'a EndpointId,
             authority_commit_id: &'a StreamCommitId,
             signal_class: &'a SignalClass,
             #[serde(with = "crate::serde_helpers::canonical_timestamp")]
@@ -401,7 +390,7 @@ impl SignalEnvelope {
         let json = Preimage {
             scope_ref: &self.scope_ref,
             sender_actor_id: &self.sender_actor_id,
-            sender_device_id: self.sender_device_id.as_ref(),
+            sender_endpoint: &self.sender_endpoint,
             authority_commit_id: &self.authority_commit_id,
             signal_class: &self.signal_class,
             sent_at: self.sent_at,
@@ -420,7 +409,7 @@ impl SignalEnvelope {
         SignalAeadBinding {
             scope_ref: &self.scope_ref,
             sender_actor_id: &self.sender_actor_id,
-            sender_device_id: self.sender_device_id.as_ref(),
+            sender_endpoint: &self.sender_endpoint,
             authority_commit_id: &self.authority_commit_id,
             signal_class: self.signal_class,
             sent_at: self.sent_at,
@@ -448,12 +437,10 @@ impl SignalEnvelope {
             "sender_actor_id".to_owned(),
             serde_json::to_value(&self.sender_actor_id)?,
         );
-        if let Some(sender_device_id) = &self.sender_device_id {
-            object.insert(
-                "sender_device_id".to_owned(),
-                Value::String(sender_device_id.as_str().to_owned()),
-            );
-        }
+        object.insert(
+            "sender_endpoint".to_owned(),
+            serde_json::to_value(&self.sender_endpoint)?,
+        );
         object.insert(
             "verification_method".to_owned(),
             Value::String(self.proof.verification_method.as_str().to_owned()),
@@ -487,7 +474,11 @@ impl SignalEnvelope {
         let invalid = || {
             WireError::Protocol("signal envelope does not match its closed wire schema".to_owned())
         };
-        self.sender_actor_id.validate()?;
+        validate_signal_sender(
+            &self.sender_actor_id,
+            &self.sender_endpoint,
+            &self.scope_ref,
+        )?;
         let payload = &self.encrypted_payload;
         if payload.ciphertext.len() > MAX_SIGNAL_CIPHERTEXT_CHARS {
             return Err(WireError::Protocol(format!(
@@ -566,13 +557,22 @@ impl SignalEnvelope {
                     "signal proof verification_method requires a DID URL fragment".to_owned(),
                 )
             })?;
-        let proof_controller = project_did_to_core_id(&Did::new(proof_controller)?)?;
-        if Some(&proof_controller) != self.sender_actor_id.signing_principal_id()
-            || self
-                .sender_device_id
-                .as_ref()
-                .is_some_and(|device_id| proof_fragment != device_id.as_str())
-        {
+        let controller = Did::new(proof_controller)?;
+        let actor_matches = match &self.sender_actor_id {
+            ActorId::Account { account_id } => {
+                project_did_to_core_id(&controller)? == account_id.principal_id
+            }
+            // The current Realm device key is checked by the authenticated resolver.
+            ActorId::Realm { .. } => proof_controller.starts_with("did:key:"),
+            _ => false,
+        };
+        let endpoint_matches = match &self.sender_endpoint {
+            EndpointId::Device { device_id } => proof_fragment == device_id.as_str(),
+            EndpointId::AgentRuntime {
+                verification_method,
+            } => verification_method == &self.proof.verification_method,
+        };
+        if !actor_matches || !endpoint_matches {
             return Err(WireError::Protocol(
                 "signal proof verification_method does not match the sender endpoint".to_owned(),
             ));
@@ -607,14 +607,16 @@ impl StationSigningKey {
                 )
             })?;
         let did = Did::new(did.to_owned())?;
-        if project_did_to_core_id(&did)? != *self.actor.require_signing_principal_id()? {
+        if let ActorId::Account { account_id } = &self.actor
+            && project_did_to_core_id(&did)? != account_id.principal_id
+        {
             return Err(station_key_error(
                 ErrorCode::SchemaViolation,
                 "signing method principal mismatch",
             ));
         }
         let value = self.public_key_base64url.as_str();
-        if !matches!(self.actor, ActorId::Account { .. })
+        if !matches!(self.actor, ActorId::Account { .. } | ActorId::Realm { .. })
             || value.len() != 43
             || !value
                 .bytes()
@@ -678,7 +680,7 @@ impl SignalRelayRequestBody {
 mod tests {
 
     use super::*;
-    use crate::AccountId;
+    use crate::{AccountId, DeviceId};
 
     fn realm() -> RealmId {
         RealmId::new("ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI").unwrap()
@@ -806,6 +808,8 @@ mod tests {
                 .unwrap(),
         )
         .unwrap();
+        assert_eq!(aad["sender_endpoint"], value["sender_endpoint"]);
+        assert_eq!(proof["sender_endpoint"], value["sender_endpoint"]);
         assert_eq!(aad["sender_actor_id"], value["sender_actor_id"]);
         assert_eq!(proof["sender_actor_id"], value["sender_actor_id"]);
         let mut moved = original.clone();
@@ -830,16 +834,63 @@ mod tests {
     }
 
     #[test]
-    fn agent_sender_omits_device_and_null_is_not_an_alias() {
+    fn realm_sender_requires_a_device_in_its_own_realm() {
+        let mut signal = envelope(SignalClass::Session, 30);
+        signal.sender_actor_id = ActorId::Realm {
+            realm_actor_id: crate::RealmActorId::new(
+                realm(),
+                crate::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
+            )
+            .unwrap(),
+        };
+        signal.proof.verification_method = DidUrl::new(format!(
+            "did:key:z6MkjR5HKx3fbzEm7U9zh1MVqznYk5fZtdamVcA16FqLZadH#{}",
+            device()
+        ))
+        .unwrap();
+        signal.validate_structural().unwrap();
+        let mut invalid = signal.clone();
+        invalid.sender_endpoint = EndpointId::AgentRuntime {
+            verification_method: signal.proof.verification_method.clone(),
+        };
+        assert!(invalid.validate_structural().is_err());
+        invalid = signal.clone();
+        invalid.sender_actor_id = ActorId::Service {
+            service_id: crate::DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+        };
+        assert!(invalid.validate_structural().is_err());
+        signal.scope_ref = ScopeRef::Realm {
+            realm_id: RealmId::new("ak:realm:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB")
+                .unwrap(),
+        };
+        assert!(signal.validate_structural().is_err());
+    }
+
+    #[test]
+    fn agent_sender_binds_the_complete_method_and_rejects_missing_endpoints() {
         let mut agent = envelope(SignalClass::Session, 30);
-        agent.sender_device_id = None;
         agent.proof.verification_method =
             DidUrl::new("did:webvh:z6mkfixture:alice.example#runtime-key").unwrap();
+        agent.sender_endpoint = EndpointId::AgentRuntime {
+            verification_method: agent.proof.verification_method.clone(),
+        };
         agent.validate_structural().unwrap();
-        assert_eq!(agent.sender_endpoint(), SignalSenderEndpoint::Agent);
+        let mut wrong = agent.clone();
+        wrong.proof.verification_method =
+            DidUrl::new("did:webvh:z6mkfixture:alice.example#different").unwrap();
+        assert!(wrong.validate_structural().is_err());
 
         let mut encoded = serde_json::to_value(agent).unwrap();
         assert!(encoded.get("sender_device_id").is_none());
+        let endpoint = encoded
+            .as_object_mut()
+            .unwrap()
+            .remove("sender_endpoint")
+            .unwrap();
+        assert!(serde_json::from_value::<SignalEnvelope>(encoded.clone()).is_err());
+        encoded["sender_endpoint"] = Value::Null;
+        assert!(serde_json::from_value::<SignalEnvelope>(encoded.clone()).is_err());
+        encoded["sender_endpoint"] = endpoint;
         encoded["sender_device_id"] = Value::Null;
         assert!(serde_json::from_value::<SignalEnvelope>(encoded).is_err());
     }
@@ -1099,6 +1150,6 @@ mod tests {
         let envelope = envelope(SignalClass::Setup, 120);
         let bytes = String::from_utf8(envelope.proof_binding_bytes().unwrap()).unwrap();
         assert!(bytes.contains(ProofContextId::SIGNAL_PROOF_V1));
-        assert!(bytes.contains("sender_device_id"));
+        assert!(bytes.contains("sender_endpoint"));
     }
 }

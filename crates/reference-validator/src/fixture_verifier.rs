@@ -275,6 +275,16 @@ fn verify_encoding_fixture(doc: &Value, out: &mut Vec<FixtureCaseOutcome>) {
             .and_then(Value::as_str)
             .unwrap_or_default();
 
+        if entry_kind == "domain_separated_canonical_json_digest" {
+            let checked = verify_domain_digest(vec_entry);
+            out.push(FixtureCaseOutcome {
+                case_id,
+                passed: checked.is_ok(),
+                detail: checked.err(),
+            });
+            continue;
+        }
+
         if let Some(input_node) = vec_entry.get("input")
             && let Some(expected_utf8) = vec_entry
                 .get("expected_canonical_bytes_utf8")
@@ -375,6 +385,36 @@ fn verify_encoding_fixture(doc: &Value, out: &mut Vec<FixtureCaseOutcome>) {
             detail: None,
         });
     }
+}
+
+fn verify_domain_digest(vector: &Value) -> std::result::Result<(), String> {
+    let required = |key: &str| {
+        vector
+            .get(key)
+            .and_then(Value::as_str)
+            .ok_or_else(|| format!("missing {key}"))
+    };
+    let prefix = required("domain_separator_utf8")?;
+    let domain = prefix
+        .strip_suffix('\n')
+        .ok_or("domain separator missing LF")?;
+    let input = vector.get("input").ok_or("missing input")?;
+    let transcript =
+        arkret_wire::native_signing_bytes(domain, input).map_err(|error| error.to_string())?;
+    if transcript.strip_prefix(prefix.as_bytes())
+        != Some(required("expected_canonical_bytes_utf8")?.as_bytes())
+    {
+        return Err("canonical JSON bytes mismatch".into());
+    }
+    if hex::encode(&transcript) != required("digest_input_hex")? {
+        return Err("digest_input_hex mismatch".into());
+    }
+    let expected = required("expected_digest")?;
+    let actual = sha256_digest(&transcript);
+    if actual != expected {
+        return Err(format!("expected digest '{expected}', got '{actual}'"));
+    }
+    Ok(())
 }
 
 fn verify_canonical_json_digest_kat_fixture(doc: &Value, out: &mut Vec<FixtureCaseOutcome>) {

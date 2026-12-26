@@ -69,18 +69,15 @@ impl<'de> Deserialize<'de> for AgentKeyId {
 
 /// Canonical Agent-key selector profile; verification methods keep their own bounds.
 pub fn validate_agent_key_identifier(value: &str) -> Result<()> {
-    crate::validate_bounded_non_typed_identifier(value, 256)
-        .map_err(|reason| WireError::Protocol(reason.to_owned()))?;
-    let valid = if value.contains('#') {
-        crate::DidUrl::new(value).is_ok()
-    } else {
-        value
+    if !(1..=128).contains(&value.len())
+        || value.starts_with("ak:")
+        || value.starts_with("did:")
+        || !value
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'-'))
-    };
-    if !valid {
+    {
         return Err(WireError::Protocol(
-            "Agent key selector violates its DID-URL/local-token vocabulary".into(),
+            "Agent key selector must be a local key fragment".into(),
         ));
     }
     Ok(())
@@ -167,13 +164,10 @@ mod tests {
             derive_agent_key_current_key(
                 &DidCoreId::new("ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH")
                     .unwrap(),
-                &AgentKeyId::new(
-                    "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#runtime-1"
-                )
-                .unwrap(),
+                &AgentKeyId::new("runtime-1").unwrap(),
             )
             .unwrap(),
-            "FGVryBRC-d00UQWhYMklAIwHXiowTLDt_K6pptVYXoM"
+            "L2T6eMmTdPpAlkYVhBLEJvXwPg3w9n-8V8jvBDhKSsg"
         );
     }
 
@@ -203,34 +197,34 @@ mod tests {
     fn family_domain_and_component_order_diverge() {
         let components = json!([
             "ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
-            "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#runtime-1"
+            "runtime-1"
         ]);
         assert_eq!(
             derive(AGENT_KEY_DOMAIN, &components).unwrap(),
-            "FGVryBRC-d00UQWhYMklAIwHXiowTLDt_K6pptVYXoM"
+            "L2T6eMmTdPpAlkYVhBLEJvXwPg3w9n-8V8jvBDhKSsg"
         );
         assert_eq!(
             derive(
                 AGENT_KEY_DOMAIN,
                 &json!([
-                    "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#runtime-1",
+                    "runtime-1",
                     "ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH"
                 ])
             )
             .unwrap(),
-            "Aqt-nwQAPc-Vx3v_jxYeV7_KG5iYWWnC6XUmbD8s9F0"
+            "bcRALz2_-m7gn_Yx4792N-Oy466Ch1mlKCFmsbH9vTE"
         );
         assert_eq!(
             derive("ak.current_key.wrong_family.v1", &components).unwrap(),
-            "-V_5Z3AsY6NblROl4dImeAQG2JRFZnn_LRSt8FG6HHo"
+            "uwh-uEOnv0fD8z35Vw8k8W6NM8DwfVrDdMM_vJNuZKk"
         );
     }
 
     #[test]
-    fn agent_key_selector_has_shared_total_bounds_and_absolute_vocabulary() {
+    fn agent_key_selector_is_a_bounded_local_fragment() {
         let absolute = format!("did:web:{}#k", "a".repeat(246));
         assert_eq!(absolute.chars().count(), 256);
-        for value in ["runtime-key".to_owned(), "a".repeat(256), absolute] {
+        for value in ["runtime-key".to_owned(), "a".repeat(128), "A:._-9".into()] {
             let id = AgentKeyId::new(value.clone()).unwrap();
             assert_eq!(serde_json::to_value(&id).unwrap(), json!(value));
             assert!(serde_json::from_value::<AgentKeyId>(json!(value)).is_ok());
@@ -244,7 +238,10 @@ mod tests {
         }
         for value in [
             String::new(),
-            "a".repeat(257),
+            "a".repeat(129),
+            absolute,
+            "did:example".into(),
+            "did:web:a#k".into(),
             "ak:key:example".to_owned(),
             " ".to_owned(),
             "runtime\n".to_owned(),

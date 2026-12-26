@@ -61,7 +61,7 @@ pub struct KeyPackagesClaimRequestBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub target_agent_id: Option<DidCoreId>,
+    pub target_agent_account_id: Option<arkret_wire::AccountId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -125,7 +125,7 @@ impl KeyPackagesClaimRequestBody {
             expires_at: self.expires_at,
             target_device_ids: self.target_device_ids.clone(),
             target_keypackage_ref: self.target_keypackage_ref.clone(),
-            target_agent_id: self.target_agent_id.clone(),
+            target_agent_account_id: self.target_agent_account_id.clone(),
             target_agent_verification_method: self.target_agent_verification_method.clone(),
             target_agent_key_authorize_event_id: self.target_agent_key_authorize_event_id.clone(),
             timeout_ms: self.timeout_ms,
@@ -146,6 +146,7 @@ impl KeyPackagesClaimRequestBody {
         validate_key_packages_claim_request_shape(
             &self.unsigned_request(),
             &self.requester_authorization,
+            &self.service_binding,
         )
     }
 }
@@ -153,8 +154,25 @@ impl KeyPackagesClaimRequestBody {
 pub(super) fn validate_key_packages_claim_request_shape(
     unsigned_request: &PeerKeyPackagesClaimFields,
     requester_authorization: &PeerKeyPackageRequesterAuthorization,
+    binding: &KeyPackagesClaimServiceBinding,
 ) -> Result<(), PeerKeyPackageClaimShapeError> {
     validate_peer_claim_fields(unsigned_request)?;
+    if unsigned_request
+        .requester_account_id
+        .as_ref()
+        .is_some_and(|a| a.station_id != binding.source_id)
+        || unsigned_request
+            .target_agent_account_id
+            .as_ref()
+            .is_some_and(|a| a.station_id != binding.destination_id)
+        || unsigned_request
+            .target_account_id
+            .as_ref()
+            .is_some_and(|a| a.station_id != binding.destination_id)
+    {
+        return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
+    }
+
     match requester_authorization {
         PeerKeyPackageRequesterAuthorization::Device {
             verification_method,
@@ -192,12 +210,11 @@ pub(super) fn validate_key_packages_claim_request_shape(
         }
         PeerKeyPackageRequesterAuthorization::Agent {
             verification_method,
-            requester_agent_id: _,
             agent_key_authorize_event_id,
             signature,
             ..
         } => {
-            if unsigned_request.requester_account_id.is_some()
+            if unsigned_request.requester_account_id.is_none()
                 || unsigned_request.requester_actor_id.is_some()
                 || signature.kid.as_str() != verification_method.as_str()
             {

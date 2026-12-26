@@ -40,7 +40,7 @@ pub fn human_session_grant_refresh_request(
 
 #[allow(clippy::too_many_arguments)]
 pub fn agent_key_proof_session_grant_request(
-    principal_id: DidCoreId,
+    agent_account_id: arkret_wire::AccountId,
     requested_scope: Vec<String>,
     agent_key_authorization_ref: EventId,
     agent_scope_request: RequestedAgentSessionGrantScope,
@@ -53,7 +53,7 @@ pub fn agent_key_proof_session_grant_request(
     signature: impl Into<String>,
 ) -> arkret_wire::Result<SessionGrantRequestBody> {
     let request = AgentSessionGrantSigningInput::new(
-        principal_id,
+        agent_account_id,
         requested_scope,
         agent_key_authorization_ref,
         agent_scope_request,
@@ -78,7 +78,10 @@ mod tests {
     #[test]
     fn empty_agent_scope_is_rejected() {
         let error = agent_key_proof_session_grant_request(
-            DidCoreId::new("ak:did_core:web:agent.example").unwrap(),
+            arkret_wire::AccountId::new(
+                DidCoreId::new("ak:did_core:web:agent.example").unwrap(),
+                DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+            ),
             Vec::new(),
             EventId::new("ak:event:Ae6YFfDokA1FLUx_l-MhAbSvTvoys2ZpRPmqFwrWjd9g").unwrap(),
             RequestedAgentSessionGrantScope {
@@ -93,7 +96,7 @@ mod tests {
             },
             DidUrl::new("did:web:agent.example#runtime-key-1").unwrap(),
             "AAECAwQFBgcICQoLDA0ODw",
-            DidCoreId::new("ak:did_core:web:service.example").unwrap(),
+            DidCoreId::new("ak:did_core:web:station.example").unwrap(),
             "2026-08-08T12:00:00.000Z".parse().unwrap(),
             "2026-08-08T12:05:00.000Z".parse().unwrap(),
             "signature",

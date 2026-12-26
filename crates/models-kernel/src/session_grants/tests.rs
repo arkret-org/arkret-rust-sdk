@@ -10,11 +10,14 @@ const PRINCIPAL: &str = "ak:did_core:web:alice.example";
 const AUDIENCE: &str = "ak:did_core:web:station.example";
 const REQUEST: &str = "ak:request:01970000-0000-7000-8000-000000000021";
 const AUTHORIZATION: &str = "ak:event:Ae6YFfDokA1FLUx_l-MhAbSvTvoys2ZpRPmqFwrWjd9g";
-const VERIFICATION_METHOD: &str = "did:web:agent.example#runtime-1";
+const VERIFICATION_METHOD: &str = "did:web:alice.example#runtime-1";
 
 fn unsigned_agent_request() -> AgentSessionGrantSigningInput {
     AgentSessionGrantSigningInput::new(
-        DidCoreId::new(PRINCIPAL).unwrap(),
+        arkret_wire::AccountId::new(
+            DidCoreId::new(PRINCIPAL).unwrap(),
+            DidCoreId::new(AUDIENCE).unwrap(),
+        ),
         vec!["ak.self.committed_event.read.scan.v1".to_owned()],
         EventId::new(AUTHORIZATION).unwrap(),
         RequestedAgentSessionGrantScope {
@@ -75,6 +78,19 @@ fn the_agent_key_authorization_ref_is_an_event_id() {
         json!("not-an-id"),
     );
     assert!(serde_json::from_value::<AgentSessionGrantRequestBody>(encoded).is_err());
+}
+
+#[test]
+fn agent_request_rejects_another_station_or_signer_even_after_rehashing() {
+    let mut request = signed_agent_request();
+    request.agent_account_id.station_id = "ak:did_core:web:elsewhere.example".parse().unwrap();
+    request.proof.request_canonical_digest = request.canonical_request_digest().unwrap();
+    assert!(request.validate().is_err());
+
+    let mut request = signed_agent_request();
+    request.proof.verification_method = DidUrl::new("did:web:elsewhere.example#runtime-1").unwrap();
+    request.proof.request_canonical_digest = request.canonical_request_digest().unwrap();
+    assert!(request.validate().is_err());
 }
 
 #[test]
@@ -259,7 +275,7 @@ fn issuance_union_accepts_only_the_three_registered_branches() {
 #[test]
 fn refresh_union_separates_human_and_agent_branches() {
     let mut agent = json!({
-        "principal_id": PRINCIPAL,
+        "agent_account_id": {"principal_id": PRINCIPAL, "station_id": AUDIENCE},
         "agent_key_authorization_event_id": AUTHORIZATION,
         "agent_session_refresh_proof": {
             "context": "ak.agent_session_refresh_proof.v1",
@@ -274,7 +290,7 @@ fn refresh_union_separates_human_and_agent_branches() {
     agent["agent_session_refresh_proof"]["request_canonical_digest"] = serde_json::to_value(
         crate::session_grant_bodies::agent_session_refresh_request_digest(
             &SessionGrantSecret::from_bytes([42; 32]),
-            &PRINCIPAL.parse().unwrap(),
+            &arkret_wire::AccountId::new(PRINCIPAL.parse().unwrap(), AUDIENCE.parse().unwrap()),
             &AUTHORIZATION.parse().unwrap(),
             &AUDIENCE.parse().unwrap(),
             &DidUrl::new(VERIFICATION_METHOD).unwrap(),

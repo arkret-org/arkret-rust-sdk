@@ -65,16 +65,22 @@ fn upload_accepts_only_closed_human_and_agent_branches() {
         }
     }
     let mut mixed = agent.clone();
-    mixed["device_id"] = human["device_id"].clone();
+    mixed["device_id"] = human["endpoint"]["device_id"].clone();
     assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(mixed).is_err());
-    for missing in ["agent_verification_method", "agent_key_authorize_event_id"] {
+    for missing in ["endpoint", "agent_key_authorize_event_id"] {
         let mut incomplete = agent.clone();
         incomplete.as_object_mut().unwrap().remove(missing);
         assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(incomplete).is_err());
     }
     let mut missing = human.clone();
-    missing.as_object_mut().unwrap().remove("device_id");
+    missing.as_object_mut().unwrap().remove("endpoint");
     assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(missing).is_err());
+    let mut wrong_branch = agent.clone();
+    wrong_branch["endpoint"] = human["endpoint"].clone();
+    assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(wrong_branch).is_err());
+    let mut mixed_endpoint = agent.clone();
+    mixed_endpoint["endpoint"]["device_id"] = human["endpoint"]["device_id"].clone();
+    assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(mixed_endpoint).is_err());
     let mut wrong_kid = agent;
     wrong_kid["endpoint_signature"]["kid"] = json!("did:web:another.example#key");
     assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(wrong_kid).is_err());
@@ -82,6 +88,7 @@ fn upload_accepts_only_closed_human_and_agent_branches() {
     empty["keypackages"] = json!([]);
     assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(empty).is_err());
     for field in [
+        "endpoint",
         "device_id",
         "agent_verification_method",
         "agent_key_authorize_event_id",
@@ -162,8 +169,39 @@ fn invalid_constructed_request_cannot_be_published() {
         upload_case(&fixture(), "upload_batch_agent_runtime")["unsigned_request"].clone(),
     )
     .unwrap();
-    unsigned.agent_verification_method = None;
-    assert!(unsigned.validate_shape().is_err());
     unsigned.agent_key_authorize_event_id = None;
     assert!(unsigned.validate_shape().is_err());
+}
+
+#[test]
+fn revoke_requires_exactly_the_endpoint_authorization_for_its_branch() {
+    use arkret_models_crypto::KeyPackagesRevokeRequestBody;
+    let fixture =
+        arkret_schema_conformance::spec_json_artifact("fixtures/keypackage-lifecycle-fixture.json")
+            .unwrap();
+    let agent = fixture["runtime_revocation"]["request"].clone();
+    let parsed: KeyPackagesRevokeRequestBody = serde_json::from_value(agent.clone()).unwrap();
+    assert_eq!(serde_json::to_value(parsed).unwrap(), agent);
+    let mut malformed = agent.clone();
+    malformed["keypackage_refs"] = json!(["not-a-digest"]);
+    assert!(serde_json::from_value::<KeyPackagesRevokeRequestBody>(malformed).is_err());
+    let mut missing = agent.clone();
+    missing
+        .as_object_mut()
+        .unwrap()
+        .remove("agent_key_authorize_event_id");
+    assert!(serde_json::from_value::<KeyPackagesRevokeRequestBody>(missing).is_err());
+    let mut device = agent.clone();
+    device["endpoint"] =
+        json!({"kind":"device", "device_id":"ak:device:01904100-0000-7000-8000-bbbbbbbbbbbb"});
+    assert!(serde_json::from_value::<KeyPackagesRevokeRequestBody>(device.clone()).is_err());
+    device["agent_key_authorize_event_id"] = serde_json::Value::Null;
+    assert!(serde_json::from_value::<KeyPackagesRevokeRequestBody>(device.clone()).is_err());
+    device
+        .as_object_mut()
+        .unwrap()
+        .remove("agent_key_authorize_event_id");
+    serde_json::from_value::<KeyPackagesRevokeRequestBody>(device.clone()).unwrap();
+    device["device_id"] = device["endpoint"]["device_id"].clone();
+    assert!(serde_json::from_value::<KeyPackagesRevokeRequestBody>(device).is_err());
 }

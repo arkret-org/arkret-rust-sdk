@@ -243,6 +243,8 @@ struct AgentRuntimeKeyClaimTranscript<'a> {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     expires_at: Timestamp,
     principal_control_realm_id: &'a RealmId,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    runtime_installation_id: Option<&'a arkret_wire::RuntimeInstallationId>,
     public_key_digest: &'a str,
     signature_algorithm: &'static str,
 }
@@ -253,6 +255,7 @@ pub fn agent_runtime_key_claim_proof_transcript(
     agent_account_id: &AccountId,
     controller_account_id: &AccountId,
     principal_control_realm_id: &RealmId,
+    runtime_installation_id: Option<&arkret_wire::RuntimeInstallationId>,
     public_key_digest: &Hash,
     created_at: Timestamp,
     expires_at: Timestamp,
@@ -264,6 +267,7 @@ pub fn agent_runtime_key_claim_proof_transcript(
         created_at,
         expires_at,
         principal_control_realm_id,
+        runtime_installation_id,
         public_key_digest: public_key_digest.as_str(),
         signature_algorithm: "Ed25519",
     };
@@ -283,6 +287,27 @@ pub fn build_agent_runtime_key_claim(
     created_at: Timestamp,
     expires_at: Timestamp,
 ) -> Result<AgentRuntimeKeyClaim> {
+    build_agent_runtime_key_claim_with_installation(
+        signing_key,
+        agent_account_id,
+        controller_account_id,
+        principal_control_realm_id,
+        None,
+        created_at,
+        expires_at,
+    )
+}
+
+/// Include the optional physical installation in the same signed claim as its target.
+pub fn build_agent_runtime_key_claim_with_installation(
+    signing_key: &SigningKey,
+    agent_account_id: AccountId,
+    controller_account_id: AccountId,
+    principal_control_realm_id: RealmId,
+    runtime_installation_id: Option<arkret_wire::RuntimeInstallationId>,
+    created_at: Timestamp,
+    expires_at: Timestamp,
+) -> Result<AgentRuntimeKeyClaim> {
     let raw_pk = signing_key.verifying_key().to_bytes();
     let key_b64 = Base64UrlString::new(arkret_canonical::base64url_encode(raw_pk))
         .map_err(|e| Error::Protocol(e.to_owned()))?;
@@ -292,6 +317,7 @@ pub fn build_agent_runtime_key_claim(
         &agent_account_id,
         &controller_account_id,
         &principal_control_realm_id,
+        runtime_installation_id.as_ref(),
         &public_key_digest,
         created_at,
         expires_at,
@@ -303,6 +329,7 @@ pub fn build_agent_runtime_key_claim(
         agent_account_id,
         controller_account_id,
         principal_control_realm_id,
+        runtime_installation_id,
         public_key,
         proof_of_possession: AgentRuntimeKeyClaimProof {
             signature_algorithm: "Ed25519".to_owned(),
@@ -345,6 +372,7 @@ pub fn verify_agent_runtime_key_claim(
         &claim.agent_account_id,
         &claim.controller_account_id,
         &claim.principal_control_realm_id,
+        claim.runtime_installation_id.as_ref(),
         &public_key_digest,
         claim.proof_of_possession.created_at,
         claim.proof_of_possession.expires_at,
@@ -437,6 +465,41 @@ mod tests {
         let now = claim.proof_of_possession.created_at + jiff::SignedDuration::from_secs(30);
         let (_raw_pk, digest) = verify_agent_runtime_key_claim(&claim, now).unwrap();
 
+        let installation = arkret_wire::RuntimeInstallationId::new(
+            "ak:runtime_installation:01904100-0000-7000-8000-000000000001",
+        )
+        .unwrap();
+        let mut signed = build_agent_runtime_key_claim_with_installation(
+            &SigningKey::from_bytes(&[17; 32]),
+            claim.agent_account_id.clone(),
+            claim.controller_account_id.clone(),
+            claim.principal_control_realm_id.clone(),
+            Some(installation.clone()),
+            claim.proof_of_possession.created_at,
+            claim.proof_of_possession.expires_at,
+        )
+        .unwrap();
+        verify_agent_runtime_key_claim(&signed, now).unwrap();
+        let mut json = serde_json::to_value(&signed).unwrap();
+        assert_eq!(json["runtime_installation_id"], installation.as_str());
+        json["runtime_installation_id"] = serde_json::Value::Null;
+        assert!(serde_json::from_value::<AgentRuntimeKeyClaim>(json).is_err());
+        signed.runtime_installation_id = Some(
+            arkret_wire::RuntimeInstallationId::new(
+                "ak:runtime_installation:01904100-0000-7000-8000-000000000002",
+            )
+            .unwrap(),
+        );
+        assert!(verify_agent_runtime_key_claim(&signed, now).is_err());
+        signed.runtime_installation_id = None;
+        assert!(verify_agent_runtime_key_claim(&signed, now).is_err());
+        assert!(
+            serde_json::to_value(&signed)
+                .unwrap()
+                .get("runtime_installation_id")
+                .is_none()
+        );
+
         let acceptance_case = fixture["cases"]
             .as_array()
             .unwrap()
@@ -451,6 +514,7 @@ mod tests {
             &claim.agent_account_id,
             &claim.controller_account_id,
             &claim.principal_control_realm_id,
+            claim.runtime_installation_id.as_ref(),
             &digest,
             claim.proof_of_possession.created_at,
             claim.proof_of_possession.expires_at,

@@ -352,6 +352,7 @@ impl KeyState {
                 || !self.active_authorizations.iter().any(|dot| {
                     dot.authorized_event_ref == event.event_id
                         && dot.key_id == payload.key_id
+                        && dot.runtime_installation_id == payload.runtime_installation_id
                         && dot.verification_method == payload.public_key.verification_method
                         && dot.expires_at == payload.expires_at
                 })
@@ -764,7 +765,7 @@ impl AgentRuntimeTargetConfig {
         proposed_key_scope: AgentKeyScope,
     ) -> Result<Self> {
         if !(1..=9_007_199_254_740_991).contains(&controller_device_generation)
-            || key_id.as_str().contains('#')
+            || provision.agent_id.as_str().strip_prefix("ak:did_core:key:") == Some(key_id.as_str())
         {
             return Err(WireError::Protocol(
                 "Invalid Agent enrollment generation or key fragment".into(),
@@ -816,6 +817,9 @@ impl AgentRuntimeTargetConfig {
             .as_str()
             .strip_prefix("ak:did_core:key:")
             .ok_or_else(|| WireError::Protocol("Agent target is not an owned Agent".into()))?;
+        if key == self.key_id.as_str() {
+            return Err(WireError::Protocol("Agent runtime cannot select its birth key".into()));
+        }
         let endpoint_subject = arkret_wire::EndpointSubject::OwnedAgentRuntime {
             agent_id: id.clone(),
             key_id: self.key_id.clone(),

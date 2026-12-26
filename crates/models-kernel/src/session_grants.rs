@@ -101,9 +101,32 @@ impl HumanSessionGrantRequestBody {
     }
 }
 
+pub(crate) fn validate_agent_account(
+    account: &arkret_wire::AccountId,
+    audience: &DidCoreId,
+    method: &DidUrl,
+) -> Result<()> {
+    let principal = method
+        .as_str()
+        .split_once('#')
+        .and_then(|(did, _)| arkret_identifiers::Did::new(did.to_owned()).ok())
+        .and_then(|did| arkret_identifiers::project_did_to_core_id(&did).ok());
+    if &account.station_id != audience || principal.as_ref() != Some(&account.principal_id) {
+        return Err(WireError::Protocol(
+            "Agent account does not match audience and signing method".into(),
+        ));
+    }
+    Ok(())
+}
+
 impl AgentSessionGrantRequestBody {
     pub fn validate(&self) -> Result<()> {
         self.proof.validate_structure()?;
+        validate_agent_account(
+            &self.agent_account_id,
+            &self.proof.audience_id,
+            &self.proof.verification_method,
+        )?;
         validate_agent_session_approval_evidence_refs(self.approval_evidence_refs.as_deref())?;
         if self.requested_scope.is_empty()
             || self
@@ -250,7 +273,7 @@ pub struct AgentSessionGrantProofInput {
 
 #[derive(Clone, Debug)]
 pub struct AgentSessionGrantSigningInput {
-    pub principal_id: DidCoreId,
+    pub agent_account_id: arkret_wire::AccountId,
     pub requested_scope: Vec<String>,
     /// Event id of the accepted `ak.agent.key.authorize` that authorized the
     /// runtime key. The Spec pins it to the `ak:event:` form, and
@@ -266,13 +289,18 @@ pub struct AgentSessionGrantSigningInput {
 impl AgentSessionGrantSigningInput {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
-        principal_id: DidCoreId,
+        agent_account_id: arkret_wire::AccountId,
         requested_scope: Vec<String>,
         agent_key_authorization_ref: EventId,
         agent_scope_request: RequestedAgentSessionGrantScope,
         target: AgentSessionGrantTarget,
         proof: AgentSessionGrantProofInput,
     ) -> Result<Self> {
+        validate_agent_account(
+            &agent_account_id,
+            &proof.audience_id,
+            &proof.verification_method,
+        )?;
         if !valid_agent_session_challenge(&proof.challenge) {
             return Err(WireError::Protocol("agent session grant proof challenge must be canonical Base64URL with at least 128 bits".into()));
         }
@@ -283,7 +311,7 @@ impl AgentSessionGrantSigningInput {
             ));
         }
         Ok(Self {
-            principal_id,
+            agent_account_id,
             requested_scope,
             agent_key_authorization_ref,
             agent_scope_request,
@@ -308,7 +336,7 @@ impl AgentSessionGrantSigningInput {
         let request_canonical_digest = self.canonical_request_digest()?;
         Ok(SessionGrantRequestBody::Agent(
             AgentSessionGrantRequestBody {
-                principal_id: self.principal_id,
+                agent_account_id: self.agent_account_id,
                 requested_scope: self.requested_scope,
                 agent_key_authorization_ref: self.agent_key_authorization_ref,
                 agent_scope_request: self.agent_scope_request,
@@ -336,7 +364,7 @@ impl AgentSessionGrantSigningInput {
 
     fn unsigned_request_value(&self) -> Value {
         let mut value = serde_json::json!({
-            "principal_id": &self.principal_id,
+            "agent_account_id": &self.agent_account_id,
             "requested_scope": &self.requested_scope,
             "agent_key_authorization_event_id": &self.agent_key_authorization_ref,
             "agent_scope_request": &self.agent_scope_request,

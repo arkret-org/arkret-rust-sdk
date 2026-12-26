@@ -99,11 +99,9 @@ fn realm_consume_replay_keeps_original_claim_station_and_first_consume_key() {
     )
     .unwrap();
     let method = DidUrl::new("did:webvh:zRealmActorFixture:applet.example#runtime").unwrap();
-    request.recipient = arkret_models_crypto::RecipientMlsDurableSigner::RealmDevice {
-        recipient_actor_id: ActorId::realm(actor),
-        recipient_device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001")
-            .unwrap(),
-        device_verification_method: method.clone(),
+    request.recipient_actor_id = ActorId::realm(actor);
+    request.recipient_endpoint = arkret_wire::EndpointId::Device {
+        device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001").unwrap(),
     };
     request.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
         &[43; 32],

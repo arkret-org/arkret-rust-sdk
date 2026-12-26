@@ -440,7 +440,7 @@ impl ReferenceCoreReducer {
                 status: ReducerStepStatus::RejectedCasConflict,
                 mutated_shared_state: false,
                 state_digest_after: digest_before,
-                reason_code: Some("cas_conflict".to_owned()),
+                reason_code: Some("commit_revision_mismatch".to_owned()),
                 detail: Some(detail),
             }),
             Err(ProjectionRejection::Precondition(code, detail)) => Ok(ReducerStepOutcome {

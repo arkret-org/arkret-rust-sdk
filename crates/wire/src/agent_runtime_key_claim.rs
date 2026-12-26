@@ -133,6 +133,12 @@ pub struct AgentRuntimeKeyClaim {
     pub agent_account_id: AccountId,
     pub controller_account_id: AccountId,
     pub principal_control_realm_id: RealmId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub runtime_installation_id: Option<crate::RuntimeInstallationId>,
     pub public_key: AgentRuntimeClaimPublicKey,
     pub proof_of_possession: AgentRuntimeKeyClaimProof,
 }

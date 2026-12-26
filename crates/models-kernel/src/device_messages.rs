@@ -22,7 +22,7 @@ pub enum DeviceMessageSender {
         sender_device_id: DeviceId,
     },
     Agent {
-        sender_agent_id: DidCoreId,
+        sender_agent_account_id: AccountId,
         sender_agent_verification_method: DidUrl,
         sender_agent_key_authorize_event_id: EventId,
     },
@@ -49,6 +49,9 @@ pub fn decode_read_cursor_update(
     let marker: arkret_wire::ReadCursorMarker =
         serde_json::from_value(Value::Object(projection.into_iter().collect()))
             .map_err(|error| error.to_string())?;
+    if !matches!(marker.endpoint, arkret_wire::EndpointId::Device { .. }) {
+        return Err("read cursor update requires a human device endpoint".into());
+    }
     marker
         .read_scope
         .validate()
@@ -97,7 +100,7 @@ struct DeviceMessageEnvelopeFields {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    sender_agent_id: Option<DidCoreId>,
+    sender_agent_account_id: Option<AccountId>,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
@@ -135,7 +138,7 @@ impl<'de> Deserialize<'de> for DeviceMessageEnvelope {
         let sender = match (
             fields.sender_account_id,
             fields.sender_device_id,
-            fields.sender_agent_id,
+            fields.sender_agent_account_id,
             fields.sender_agent_verification_method,
             fields.sender_agent_key_authorize_event_id,
             fields.sender_station_id,
@@ -149,15 +152,30 @@ impl<'de> Deserialize<'de> for DeviceMessageEnvelope {
             (
                 None,
                 None,
-                Some(sender_agent_id),
+                Some(sender_agent_account_id),
                 Some(sender_agent_verification_method),
                 Some(sender_agent_key_authorize_event_id),
                 None,
-            ) => DeviceMessageSender::Agent {
-                sender_agent_id,
-                sender_agent_verification_method,
-                sender_agent_key_authorize_event_id,
-            },
+            ) => {
+                let bare = sender_agent_verification_method
+                    .as_str()
+                    .split(['/', '?', '#'])
+                    .next()
+                    .unwrap_or_default();
+                let did = arkret_wire::Did::new(bare.to_owned()).map_err(D::Error::custom)?;
+                if arkret_wire::project_did_to_core_id(&did).map_err(D::Error::custom)?
+                    != sender_agent_account_id.principal_id
+                {
+                    return Err(D::Error::custom(
+                        "Agent sender method does not belong to the sender account",
+                    ));
+                }
+                DeviceMessageSender::Agent {
+                    sender_agent_account_id,
+                    sender_agent_verification_method,
+                    sender_agent_key_authorize_event_id,
+                }
+            }
             (None, None, None, None, None, Some(sender_station_id)) => {
                 if !matches!(
                     fields.kind.as_str(),
@@ -396,14 +414,16 @@ impl RecipientDelivery {
                     && match (&a.sender, &b.sender) {
                         (
                             DeviceMessageSender::Agent {
-                                sender_agent_id: left,
+                                sender_agent_account_id: left,
+                                sender_agent_verification_method: left_method,
                                 ..
                             },
                             DeviceMessageSender::Agent {
-                                sender_agent_id: right,
+                                sender_agent_account_id: right,
+                                sender_agent_verification_method: right_method,
                                 ..
                             },
-                        ) => left == right,
+                        ) => left == right && left_method == right_method,
                         (left, right) => left == right,
                     }
             }
@@ -573,7 +593,7 @@ mod tests {
         let mut agent = device_message();
         agent.as_object_mut().unwrap().remove("sender_account_id");
         agent.as_object_mut().unwrap().remove("sender_device_id");
-        agent["sender_agent_id"] = json!("ak:did_core:web:agent.example");
+        agent["sender_agent_account_id"] = json!({"principal_id":"ak:did_core:web:agent.example","station_id":"ak:did_core:web:station.example"});
         agent["sender_agent_verification_method"] = json!("did:web:agent.example#key-1");
         agent["sender_agent_key_authorize_event_id"] =
             json!("ak:event:ARn9Y97Ha81FH12YY8HLiDixId_wA5Wx2c25p82mJcJ5");
@@ -581,6 +601,23 @@ mod tests {
         assert!(matches!(parsed.sender, DeviceMessageSender::Agent { .. }));
         assert_eq!(serde_json::to_value(parsed).unwrap(), agent);
 
+        let delivery = |value: Value| RecipientDelivery::DeviceMessage {
+            device_message: serde_json::from_value(value).unwrap(),
+        };
+        let first = delivery(agent.clone());
+        let mut rotated = agent.clone();
+        rotated["sender_agent_verification_method"] = json!("did:web:agent.example#key-2");
+        assert!(!first.same_identity(&delivery(rotated)));
+        let mut remote = agent.clone();
+        remote["sender_agent_account_id"]["station_id"] = json!("ak:did_core:web:other.example");
+        assert!(!first.same_identity(&delivery(remote)));
+        let mut reauthorized = agent.clone();
+        reauthorized["sender_agent_key_authorize_event_id"] =
+            json!("ak:event:Abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+        assert!(first.same_identity(&delivery(reauthorized)));
+        let mut mismatch = agent.clone();
+        mismatch["sender_agent_verification_method"] = json!("did:web:other.example#key-1");
+        assert!(serde_json::from_value::<DeviceMessageEnvelope>(mismatch).is_err());
         let mut station = device_message();
         station.as_object_mut().unwrap().remove("sender_account_id");
         station.as_object_mut().unwrap().remove("sender_device_id");

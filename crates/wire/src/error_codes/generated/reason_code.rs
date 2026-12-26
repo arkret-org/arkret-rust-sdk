@@ -152,8 +152,8 @@ pub enum ReasonCode {
     /// No terminal decision exists and the trusted governor clock has not passed the attested
     /// expiry. Home owns one retry after retry_after_ms and a fresh exact read.
     AgentRequestNotExpired,
-    /// Sub-reason for failed_precondition or duplicate_conflict when an approval or conflicting
-    /// settlement targets an Agent action request that is already terminally rejected or expired.
+    /// Late approval of a request already settled as closed_expired. A competing approval of an
+    /// occupied slot instead uses agent_request_already_approved.
     AgentRequestTerminalClosed,
     /// The complete immutable Agent requested_scope commitment is missing from accepted-at Agent
     /// DID history, differs from the service projection, or its domain-separated digest does not
@@ -289,8 +289,8 @@ pub enum ReasonCode {
     BlobDigestMismatch,
     /// The referenced blob, upload slot, or presigned blob authority has expired.
     BlobExpired,
-    /// A blob presign request or presigned URL token is malformed, out of policy, expired, or
-    /// fails integrity checks.
+    /// A presign issuance request has invalid parameters. Never expose an invalid bearer on GET
+    /// or HEAD.
     BlobPresignInvalid,
     /// The blob operation exceeds actor, Realm, organization, or deployment storage/bandwidth
     /// quota.
@@ -392,8 +392,10 @@ pub enum ReasonCode {
     /// A claim, attestation, or invite / binding proof submitted for membership or invitation
     /// admission is malformed, unverifiable, or fails policy checks.
     ClaimInvalid,
-    /// A generic state conflict occurred.
-    Conflict,
+    /// At first admission the signed Commit guard mismatches the locked shared or PCR row and no
+    /// domain-specific reason applies. No current state disclosure. Read the authorized exact
+    /// row and confirm intent before signing a new Event.
+    CommitRevisionMismatch,
     /// Authorization outcome when a cached consent decision is re-evaluated and the underlying
     /// consent has been revoked; the stale cache entry MUST NOT authorize the action. See
     /// zh/conformance/conformance-vectors.md §3.5 (ak.vector.consent.cache_invalidation.v1).
@@ -417,25 +419,23 @@ pub enum ReasonCode {
     /// A call site explicitly registered as current-DID-dependent cannot obtain fresh current
     /// authority. Unrelated human PCR operations remain available.
     CurrentDidAuthorityUnavailable,
-    /// The opaque cursor (ak:cursor:...) has a valid shape but its expires_at is in the past.
-    /// Client MUST request a fresh cursor (initial /account/subscribe, /snapshot/head, or new
-    /// write barrier).
+    /// A valid cursor has now &gt;= expires_at, regardless of handle or session. Rebuild only
+    /// the affected baseline.
     CursorExpired,
     /// Cursor integrity check failed for the v1 stateful opaque handle (client-sync §12.1,
-    /// canonical body `{v, purpose, issued_at, expires_at, h}`): the h handle is unknown, its
-    /// stored binding has expired, or the binding (including the private issuing-session
+    /// canonical body `{v, cursor_kind, issued_at, expires_at, h}`): the h handle is unknown,
+    /// its stored binding has expired, or the binding (including the private issuing-session
     /// identity for standard SessionGrant self continuation/pagination) does not match the
-    /// authenticated account/device/service/operation/filter/purpose. A fresh cursor issued by
-    /// another service and an unknown tampered handle are indistinguishable at this service and
-    /// MUST both fail with this code. Syntax failures use param_invalid with cursor_invalid;
-    /// wire expires_at expiry uses cursor_expired. Before any server-side advancement, reject
-    /// and rebuild only the affected surface baseline without deleting verified Commits, MLS
-    /// private state or delivery ACKs.
+    /// authenticated account/device/service/operation/filter/cursor_kind. A fresh cursor issued
+    /// by another service and an unknown tampered handle are indistinguishable at this service
+    /// and MUST both fail with this code. Syntax failures use invalid_request with
+    /// reason_code=cursor_invalid; wire expires_at expiry uses cursor_expired. Before any
+    /// server-side advancement, reject and rebuild only the affected surface baseline without
+    /// deleting verified Commits, MLS private state or delivery ACKs.
     CursorIntegrityInvalid,
-    /// The supplied cursor fails syntax, schema, purpose, binding, or integrity validation
-    /// before the operation can advance state. Welcome recipient discovery also uses this code
-    /// when its bound current eligibility revision changed or its frozen window is no longer
-    /// retained; unrelated StreamCommit advancement alone does not invalidate it.
+    /// A supplied cursor fails lexical, canonical JSON, closed schema, version, time order,
+    /// issuance skew, TTL bound or cursor_kind placement checks. Reject before testing expiry or
+    /// looking up the handle.
     CursorInvalid,
     /// Recipient cannot decrypt the targeted MLS epoch yet; client MUST surface a placeholder
     /// and continue retrying within the configured window.
@@ -711,12 +711,8 @@ pub enum ReasonCode {
     /// Treated as a credential-compromise signal; the rotation chain SHOULD be terminated. See
     /// account-lifecycle §4.1.
     GrantAlreadyConsumed,
-    /// An `ak.capability.grant` attempts to grant actions[] / resources[] that exceed the union
-    /// of its `issuer_authority_refs[]` at the issuing authority commit basis. Holding the
-    /// `ak.capability.grant` action alone does not permit minting authority the issuer does not
-    /// itself hold; reducers MUST fail closed (schema_violation for actions/resources
-    /// over-scope, failed_precondition when the issuer does not hold the required upper bound at
-    /// that basis). See zh/authz/capabilities.md §3.2.
+    /// The requested grant exceeds the issuer authority proven at the admission cut. Static
+    /// action or resource schema errors use schema_violation without this reason.
     GrantExceedsIssuerAuthority,
     /// A ak.capability.relinquish named a grant whose subject is not the actor. Relinquish is
     /// subject-only precisely so it needs no revoke capability; allowing any other actor would
@@ -766,7 +762,7 @@ pub enum ReasonCode {
     /// The sole missing explicit owned-Agent content grant can be supplied by the controller
     /// while all other current gates are satisfied. The top-level service error is HTTP403
     /// claim_required; RFC9457 direct extensions carry reason_code=human_approval_required and
-    /// an opaque approval_request_id. The identifier is correlation only, not a bearer,
+    /// an opaque approval_request_handle. The identifier is correlation only, not a bearer,
     /// authority source or private-intent lookup. The controller supplies an accepted
     /// capability/delegation Event and the runtime retries with signed accepted Event
     /// references. No CAPTCHA, OTP, browser challenge or independent approval permission system
@@ -1210,22 +1206,12 @@ pub enum ReasonCode {
     /// defined in artifacts/schemas/recovery-session.schema.json; completion ownership is
     /// defined in zh/identity/security-transactions.md §2.
     ProofFailed,
-    /// A runtime key-pairing or session-grant proof (DID `assertionMethod` signature,
-    /// agent_key_proof transcript, etc.) failed signature verification, transcript binding, or
-    /// `proof_kind` check. Distinct from `signature_invalid` in that the wire shape was
-    /// syntactically valid but the proof semantics did not bind to the expected principal /
-    /// nonce / audience. See zh/identity/agent-key-lifecycle.md §1.2. For
-    /// issue_recovery_completion_grant only, paired with HTTP 401 reauthentication_required, it
-    /// exclusively means the issuer has serialized against all first acceptances, found no
-    /// accepted or unresolved operation and confirmed the exact frozen PoP expired; no old-body
-    /// first acceptance may follow. It permits same-holder client CAS replacement of only the
-    /// PoP and request digest, with fresh authentication still mandatory. Other proof or
-    /// current-eligibility errors must not emit this combination. See
-    /// zh/identity/security-transactions.md section 2.3. For registration, signature_invalid
-    /// (401) with this reason identifies an invalid control proof or anchor binding.
+    /// Holder or controller proof verification failed. Only the registered recovery completion
+    /// grant outcome for expired frozen proof after excluding accepted and pending results uses
+    /// unauthenticated and reauthenticate_or_recover.
     ProofInvalid,
     /// The push gateway or downstream push provider could not be reached or is unavailable for
-    /// this route.edge.push.command.notify.v1 (see reason_codes[]).
+    /// this route.
     PushGatewayUnreachable,
     /// Per-device rejection reason in ak.edge.push.command.notify.v1: the notification exceeds
     /// the push profile, provider, or deployment size limit. Target-level, so the gateway MUST
@@ -1253,7 +1239,7 @@ pub enum ReasonCode {
     /// retry_after_ms. See zh/discovery/push-notifications.md §5.2.
     PushTargetUnknown,
     /// The supplied push token is malformed, fails provider validation, or is not bound to the
-    /// authenticated principal/device.edge.push.command.notify.v1 (see reason_codes[]).
+    /// authenticated principal/device.
     PushTokenInvalid,
     /// Per-installation rejection reason in ak.edge.push.command.notify.v1. No current
     /// registration matches (push_target_id, registration_id) for the authenticated source. The
@@ -1421,10 +1407,9 @@ pub enum ReasonCode {
     /// than the currently accepted policy_id for the exact account_id. Servers MUST reject with
     /// 409 Conflict.
     RecoveryPolicySupersedesInvalid,
-    /// A recovery policy or recovery session request targets an AccountId different from the
-    /// exact account bound to the authenticated SessionGrant. Servers MUST compare both
-    /// principal_id and station_id and reject without revealing the target account's recovery
-    /// state.
+    /// The authenticated principal cannot act on behalf of the requested recovery principal. Do
+    /// not disclose hidden read targets. Creation with mismatched home Station or candidate
+    /// device uses recovery_evidence_unbound.
     RecoveryPrincipalIsolation,
     /// The recovery proof kind is not allowed.
     RecoveryProofKindNotAllowed,
@@ -1461,9 +1446,8 @@ pub enum ReasonCode {
     RecoverySessionChallengeMismatch,
     /// The recovery session is not in a pending state.
     RecoverySessionNotPending,
-    /// Reject a statically ineligible preserve path with 422 schema_violation. A path vetoed by
-    /// the target’s active built-in profile at the committed pre-state instead fails with 409
-    /// failed_precondition. Neither case writes.
+    /// Static preserve path ineligibility. An active profile veto at the accepted cut instead
+    /// uses redaction_preserve_not_strict_subset.
     RedactionPreserveInvalidPath,
     /// A subsequent preserve list is not a strict subset of the last effective set. No writes.
     RedactionPreserveNotStrictSubset,
@@ -1494,8 +1478,8 @@ pub enum ReasonCode {
     /// payload.relation.to_ref equal to the old active relation's to_ref. See
     /// zh/models/relation.md §6.3.
     RelationReplaceSameTarget,
-    /// Sub-reason for param_invalid when ak.self.identity.resolution_audit.read.list.v1 receives
-    /// an after_resolution_event_id that is neither the genesis Event nor an accepted
+    /// Sub-reason for invalid_request when ak.self.identity.resolution_audit.read.list.v1
+    /// receives an after_resolution_event_id that is neither the genesis Event nor an accepted
     /// ak.identity.resolution.update in this account's current resolution lineage. The audit
     /// surface is already exact-current-holder authorized, so a stale or foreign cursor is
     /// reported as an invalid parameter rather than folded into the anti-enumeration outcome.
@@ -1718,8 +1702,9 @@ pub enum ReasonCode {
     /// Candidate current row exceeds a row or call admission bound. HTTP 409 failed_precondition
     /// with this reason and zero writes.
     StateEntryLimitExceeded,
-    /// Encrypted content or MLS epoch is bound to an application state root that cannot be
-    /// verified against accepted state.
+    /// Replication read cannot verify the public MLS group-state binding against accepted state.
+    /// Isolate this scope without installing partial material or inferring permanent
+    /// equivocation. Actor-bound reads use not_found or revision_unavailable.
     StateMismatch,
     /// A `ak.redaction` event targeting a Strand is rejected because the target Strand is
     /// already in terminal state `redacted`. Strand terminal state is reached via ak.redaction.
@@ -1862,10 +1847,8 @@ pub enum ReasonCode {
     /// this deployment does not offer it. The scope vocabulary is closed so that a deployment
     /// cannot mint administrative authority the organization never consented to.
     UnsupportedOrganizationRegistrationScope,
-    /// The selected operation or portable artifact requires a profile or feature the service
-    /// does not implement. Capabilities use supported_features / supported_profiles. The server
-    /// MUST fail closed and MUST NOT substitute a local default or permissive
-    /// interpretation.edge.push.command.notify.v1 (see reason_codes[]).
+    /// The target device has not opted into the selected notification profile. Return this
+    /// rejection only in the per-device notify outcome.
     UnsupportedProfile,
     /// `ak.self.events.command.submit.v1` received a patch path outside the account self-service
     /// allowlist (`display_name`, `avatar_blob_ref`, `profile_fields.&lt;key&gt;`). Handle,
@@ -2038,7 +2021,7 @@ impl ReasonCode {
     pub const CHALLENGE_PROOF_INVALID: &'static str = "challenge_proof_invalid";
     pub const CLAIM_FAILED: &'static str = "claim_failed";
     pub const CLAIM_INVALID: &'static str = "claim_invalid";
-    pub const CONFLICT: &'static str = "conflict";
+    pub const COMMIT_REVISION_MISMATCH: &'static str = "commit_revision_mismatch";
     pub const CONSENT_REVOKE: &'static str = "consent_revoke";
     pub const CONTACT_LINEAGE_CONFLICT: &'static str = "contact_lineage_conflict";
     pub const CONTACT_SCOPE_STALE: &'static str = "contact_scope_stale";
@@ -2506,7 +2489,7 @@ impl ReasonCode {
             Self::ChallengeProofInvalid => Self::CHALLENGE_PROOF_INVALID,
             Self::ClaimFailed => Self::CLAIM_FAILED,
             Self::ClaimInvalid => Self::CLAIM_INVALID,
-            Self::Conflict => Self::CONFLICT,
+            Self::CommitRevisionMismatch => Self::COMMIT_REVISION_MISMATCH,
             Self::ConsentRevoke => Self::CONSENT_REVOKE,
             Self::ContactLineageConflict => Self::CONTACT_LINEAGE_CONFLICT,
             Self::ContactScopeStale => Self::CONTACT_SCOPE_STALE,
@@ -2986,7 +2969,7 @@ impl ReasonCode {
             Self::CHALLENGE_PROOF_INVALID => Self::ChallengeProofInvalid,
             Self::CLAIM_FAILED => Self::ClaimFailed,
             Self::CLAIM_INVALID => Self::ClaimInvalid,
-            Self::CONFLICT => Self::Conflict,
+            Self::COMMIT_REVISION_MISMATCH => Self::CommitRevisionMismatch,
             Self::CONSENT_REVOKE => Self::ConsentRevoke,
             Self::CONTACT_LINEAGE_CONFLICT => Self::ContactLineageConflict,
             Self::CONTACT_SCOPE_STALE => Self::ContactScopeStale,
@@ -3450,11 +3433,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_BINDING_PRINCIPAL_MISMATCH,
-        applies_to: &["identity_creation", "client_validation"],
+        applies_to: &["client_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_DATA_KEY_NOT_BACKED_UP,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_DEACTIVATED,
@@ -3474,19 +3457,24 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_STATUS_BINDING_ROLLBACK,
-        applies_to: &["account_status", "service_call", "state_resolution"],
+        applies_to: &["account_status", "service_call", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_STATUS_RECORD_FORK,
-        applies_to: &["account_status", "service_call", "state_resolution"],
+        applies_to: &["account_status", "service_call", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_STATUS_RECORD_STALE,
-        applies_to: &["account_status", "service_call", "state_resolution"],
+        applies_to: &["account_status", "service_call", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_STATUS_TRANSITION_INVALID,
-        applies_to: &["account_status", "event_envelope", "state_resolution"],
+        applies_to: &[
+            "account_status",
+            "event_envelope",
+            "state_resolution",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_SUSPENDED,
@@ -3494,59 +3482,59 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNTABILITY_GRANT_MISSING,
-        applies_to: &["event_envelope", "auth_decision", "service_call"],
+        applies_to: &["event_envelope", "auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AEAD_NONCE_COUNTER_REPLAY,
-        applies_to: &["event_envelope", "encoding"],
+        applies_to: &["event_envelope", "encoding", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_DEACTIVATED,
-        applies_to: &["auth_decision", "service_call", "event_envelope"],
+        applies_to: &["auth_decision", "service_call", "event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_GRANT_EXCEEDS_KEY_SCOPE,
-        applies_to: &["event_envelope", "auth_decision", "service_call"],
+        applies_to: &["event_envelope", "auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_KEY_AUTHORIZATION_EXPIRED,
-        applies_to: &["auth_decision"],
+        applies_to: &["auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_KEY_SCOPE_REAUTHORIZATION_REQUIRED,
-        applies_to: &["auth_decision", "service_call"],
+        applies_to: &["auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_PARTICIPATION_CEILING_UNRESOLVED,
-        applies_to: &["event_envelope", "auth_decision", "service_call"],
+        applies_to: &["event_envelope", "auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_PARTICIPATION_CEILING_WIDEN,
-        applies_to: &["state_resolution"],
+        applies_to: &["state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_PAUSED,
-        applies_to: &["auth_decision", "service_call", "event_envelope"],
+        applies_to: &["auth_decision", "service_call", "event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_PCR_GENESIS_DECLARATION_CONFLICT,
-        applies_to: &["service_call", "event_envelope"],
+        applies_to: &["service_call", "event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_PCR_GENESIS_DECLARATION_MISSING,
-        applies_to: &["pcr_genesis", "event_envelope"],
+        applies_to: &["pcr_genesis", "event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_PROVISIONING_ALREADY_DECLARED,
-        applies_to: &["event_envelope", "service_call"],
+        applies_to: &["event_envelope", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_REPLY_NOT_PERMITTED,
-        applies_to: &["state_resolution"],
+        applies_to: &["state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_REQUEST_ALREADY_APPROVED,
-        applies_to: &["auth_decision", "event_envelope", "service_call"],
+        applies_to: &["auth_decision", "event_envelope", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_REQUEST_NOT_EXPIRED,
@@ -3554,23 +3542,23 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_REQUEST_TERMINAL_CLOSED,
-        applies_to: &["auth_decision", "event_envelope", "service_call"],
+        applies_to: &["auth_decision", "event_envelope", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_REQUESTED_SCOPE_COMMITMENT_INVALID,
-        applies_to: &["event_envelope", "auth_decision", "service_call"],
+        applies_to: &["event_envelope", "auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_SESSION_SCOPE_REFRESH_REQUIRED,
-        applies_to: &["auth_decision", "service_call"],
+        applies_to: &["auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPLET_E2EE_JOIN_UNAUTHORIZED,
-        applies_to: &["service_call", "auth_decision", "state_resolution"],
+        applies_to: &["service_call", "auth_decision", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPLET_INSTALL_PLAN_MISMATCH,
-        applies_to: &["service_call"],
+        applies_to: &["service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPLET_NAMESPACE_CONFLICT,
@@ -3578,7 +3566,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPLET_NAMESPACE_MISMATCH,
-        applies_to: &["state_resolution", "auth_decision"],
+        applies_to: &["state_resolution", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPLET_NAMESPACE_PATTERN_INVALID,
@@ -3590,27 +3578,27 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPLET_REGISTRATION_UNAUTHORIZED,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["service_call", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPLET_REVOKED,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["service_call", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPROVAL_ALREADY_CONSUMED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPROVAL_CARRIER_UNREGISTERED,
-        applies_to: &["auth_decision", "event_envelope"],
+        applies_to: &["auth_decision", "event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPROVAL_NONCE_REUSED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPROVAL_REQUIRED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AUDIENCE_MISMATCH,
@@ -3626,31 +3614,36 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AUTHORITY_EXPIRY_WIDENING,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AUTHORITY_REGRANT_DENIED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AVATAR_BLOB_REF_INVALID,
-        applies_to: &["schema_validation", "service_call"],
+        applies_to: &["schema_validation", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BACKUP_DELETE_BREAKS_LIVE_KEY_COVERAGE,
-        applies_to: &["auth_decision"],
+        applies_to: &["auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BACKUP_OMITS_IN_USE_SECRET,
-        applies_to: &["auth_decision"],
+        applies_to: &["auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BACKUP_REVISION_STALE,
-        applies_to: &["device_recovery", "state_resolution", "event_envelope"],
+        applies_to: &[
+            "device_recovery",
+            "state_resolution",
+            "event_envelope",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BACKUP_SUPERSEDED_BY_REPLACEMENT,
-        applies_to: &["auth_decision"],
+        applies_to: &["auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BLOB_DIGEST_MISMATCH,
@@ -3670,59 +3663,59 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BLOB_REDACTED,
-        applies_to: &["state_resolution"],
+        applies_to: &["state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CALENDAR_ACTIVATION_MISMATCH,
-        applies_to: &["event_envelope", "schema_validation"],
+        applies_to: &["event_envelope", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CALENDAR_EVENT_CANCELLED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["view_projection"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CALENDAR_SCHEDULE_UNAVAILABLE,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["view_projection"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CALENDAR_TZDB_MISMATCH,
-        applies_to: &["event_envelope", "service_call", "projection"],
+        applies_to: &["event_envelope", "service_call", "projection", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CALL_ALREADY_ANSWERED,
-        applies_to: &["service_call"],
+        applies_to: &["service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CALL_EXPIRED,
-        applies_to: &["service_call"],
+        applies_to: &["service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CALL_MODERATION_UNAUTHORISED,
-        applies_to: &["service_call", "event_envelope"],
+        applies_to: &["service_call", "event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CALL_NOT_FOUND,
-        applies_to: &["service_call"],
+        applies_to: &["service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CALL_PARTICIPANT_REMOVED,
-        applies_to: &["service_call"],
+        applies_to: &["service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CALL_STATE_TERMINAL,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CALL_STATE_TRANSITION_INVALID,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CBOR_BOUNDS_INVALID,
-        applies_to: &["encoding", "schema_validation"],
+        applies_to: &["encoding", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CBOR_NOT_DETERMINISTIC,
-        applies_to: &["encoding", "schema_validation"],
+        applies_to: &["encoding", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CENSUS_PAGE_MISSING,
@@ -3734,15 +3727,15 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CHALLENGE_EXPIRED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CHALLENGE_FAILED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CHALLENGE_PROOF_INVALID,
-        applies_to: &["auth_decision", "service_call"],
+        applies_to: &["auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CLAIM_FAILED,
@@ -3750,10 +3743,10 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CLAIM_INVALID,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::CONFLICT,
+        code: ReasonCode::COMMIT_REVISION_MISMATCH,
         applies_to: &["http"],
     },
     ReasonCodeDescriptor {
@@ -3770,11 +3763,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CROSS_DOMAIN_REPLAY_REJECTED,
-        applies_to: &["identity_creation", "proof_verification"],
+        applies_to: &["identity_creation", "proof_verification", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CROSS_REALM_STRUCTURAL_RELATION,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CURRENT_DID_AUTHORITY_UNAVAILABLE,
@@ -3806,11 +3799,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DEVICE_MESSAGE_ID_CONFLICT,
-        applies_to: &["event_envelope", "client_sync"],
+        applies_to: &["event_envelope", "client_sync", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DEVICE_REANCHOR_AUTHORITY_MISMATCH,
-        applies_to: &["service_call", "delivery"],
+        applies_to: &["service_call", "delivery", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DEVICE_REANCHOR_AUTHORIZE_MISMATCH,
@@ -3850,47 +3843,72 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_BINDING_INVALID,
-        applies_to: &["event_envelope", "auth_decision", "state_resolution"],
+        applies_to: &[
+            "event_envelope",
+            "auth_decision",
+            "state_resolution",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_FOUNDING_UNIT_INVALID,
-        applies_to: &["event_envelope", "service_call", "federation_transaction"],
+        applies_to: &[
+            "event_envelope",
+            "service_call",
+            "federation_transaction",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_INVITE_FORBIDDEN,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_MEMBER_COUNT_INVALID,
-        applies_to: &["event_envelope", "auth_decision", "state_resolution"],
+        applies_to: &[
+            "event_envelope",
+            "auth_decision",
+            "state_resolution",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_PAIR_MATERIALIZATION_CONFLICT,
-        applies_to: &["event_envelope", "auth_decision", "state_resolution"],
+        applies_to: &[
+            "event_envelope",
+            "auth_decision",
+            "state_resolution",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_PARTICIPANT_AUTHORITY_DENIED,
-        applies_to: &["event_envelope", "auth_decision", "service_call"],
+        applies_to: &["event_envelope", "auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_ROOT_MASK_VIOLATION,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_SLOT_ALREADY_COMMITTED,
-        applies_to: &["service_call", "federation_transaction"],
+        applies_to: &["service_call", "federation_transaction", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_SPACE_FORBIDDEN,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_TERMINAL_FORBIDDEN,
-        applies_to: &["event_envelope", "auth_decision", "state_resolution"],
+        applies_to: &[
+            "event_envelope",
+            "auth_decision",
+            "state_resolution",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_THIRD_PARTY_MEMBER_FORBIDDEN,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_UNAVAILABLE,
@@ -3898,27 +3916,27 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_DOWNLOAD_DISALLOWED_PRESIGN_FORBIDDEN,
-        applies_to: &["authz", "service_call"],
+        applies_to: &["authz", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DISCUSSION_TRACK_DISABLED,
-        applies_to: &["service_call", "delivery"],
+        applies_to: &["service_call", "delivery", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED,
-        applies_to: &["service_call"],
+        applies_to: &["client_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::EFFECTIVE_SCOPE_REDUCER_MANAGED,
-        applies_to: &["schema_validation"],
+        applies_to: &["schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::EGRESS_POLICY_DENIED,
-        applies_to: &["authz", "federation_transaction", "service_call"],
+        applies_to: &["authz", "federation_transaction", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ENCRYPTED_SCOPE_SERVER_SEARCH_FORBIDDEN,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["service_call", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ENDPOINT_AUTHORIZATION_INVALID,
@@ -3934,51 +3952,56 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::EPOCH_UPDATE_REQUIRED,
-        applies_to: &["crypto", "service_call", "state_resolution"],
+        applies_to: &["crypto", "service_call", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ERASURE_PENDING_IS_TERMINAL,
-        applies_to: &["account_status", "event_envelope", "state_resolution"],
+        applies_to: &[
+            "account_status",
+            "event_envelope",
+            "state_resolution",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ERASURE_RECEIPT_AUTHORITY_INVALID,
-        applies_to: &["account_status", "identity_resolution", "service_call"],
+        applies_to: &["response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ERASURE_RECEIPT_PROOF_INVALID,
-        applies_to: &["account_status", "identity_resolution", "service_call"],
+        applies_to: &["response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ERASURE_REQUEST_ALREADY_PENDING,
-        applies_to: &["account_status"],
+        applies_to: &["account_status", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ERASURE_STATUS_TOKEN_EXPIRED,
-        applies_to: &["account_status"],
+        applies_to: &["account_status", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::EVENT_ID_DIGEST_MISMATCH,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::EXTERNAL_RATE_LIMITED,
-        applies_to: &["service_call"],
+        applies_to: &["response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::FOCUS_MISMATCH,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["service_call", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::FOCUS_UNAVAILABLE_FOR_CLIENT,
-        applies_to: &["service_call"],
+        applies_to: &["client_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::FOUNDING_DEVICE_COMMITMENT_MISMATCH,
-        applies_to: &["pcr_genesis"],
+        applies_to: &["pcr_genesis", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::GATE_CHECK_FAILED,
-        applies_to: &["auth_decision", "state_resolution"],
+        applies_to: &["auth_decision", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::GOVERNANCE_BINDING_MISMATCH,
@@ -3986,6 +4009,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
             "event_envelope",
             "state_resolution",
             "federation_transaction",
+            "http",
         ],
     },
     ReasonCodeDescriptor {
@@ -3994,27 +4018,27 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::GRANT_EXCEEDS_ISSUER_AUTHORITY,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::GRANT_RELINQUISH_NOT_SUBJECT,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::GRANT_VALIDITY_WINDOW_EMPTY,
-        applies_to: &["auth_decision", "event_envelope"],
+        applies_to: &["auth_decision", "event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::HANDLE_HOLDER_ACCEPTANCE_MISSING,
-        applies_to: &["auth_decision", "service_call"],
+        applies_to: &["client_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::HANDLE_HOMOGRAPH_FORBIDDEN,
-        applies_to: &["schema_validation", "service_call"],
+        applies_to: &["namespace_registration"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::HISTORICAL_DID_EVIDENCE_INVALID,
-        applies_to: &["identity_resolution", "event_envelope"],
+        applies_to: &["identity_resolution", "event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::HISTORY_NOT_VISIBLE,
@@ -4026,15 +4050,15 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::HTTP_SIGNATURE_INVALID,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["service_call", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::HTTP_SIGNATURE_REQUIRED,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["service_call", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::HUMAN_APPROVAL_REQUIRED,
-        applies_to: &["auth_decision", "service_call"],
+        applies_to: &["auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ICE_CONFIG_DENIED,
@@ -4042,23 +4066,23 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::IDENTITY_CREATION_ALREADY_ACCEPTED,
-        applies_to: &["identity_creation", "service_call"],
+        applies_to: &["identity_creation", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::IDENTITY_CREATION_LEASE_FENCED,
-        applies_to: &["identity_creation"],
+        applies_to: &["identity_creation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::IDENTITY_METHOD_EVIDENCE_INVALID,
-        applies_to: &["identity_resolution", "auth_decision"],
+        applies_to: &["identity_resolution", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::INITIAL_SESSION_REQUEST_MISMATCH,
-        applies_to: &["identity_creation"],
+        applies_to: &["identity_creation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::INVALID_ACK_TOKEN,
-        applies_to: &["service_call"],
+        applies_to: &["service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::INVALID_CANONICAL_JSON,
@@ -4070,27 +4094,27 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::INVALID_MEMBERSHIP_TRANSITION,
-        applies_to: &["authz", "state_resolution"],
+        applies_to: &["authz", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::INVITE_ALREADY_TERMINAL,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::INVITE_DIRECTED_INVITEE_MISMATCH,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::INVITE_LIVE_TARGET_OCCUPIED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::JOIN_POLICY_DUPLICATE_GATE_ID,
-        applies_to: &["schema_validation", "state_resolution"],
+        applies_to: &["schema_validation", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::JOIN_RULE_POLICY_MISMATCH,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::JSON_INVALID,
@@ -4098,7 +4122,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::KEY_BACKUP_WIRE_SCHEMA_REQUIRED,
-        applies_to: &["schema_validation"],
+        applies_to: &["schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::KEYPACKAGE_ALREADY_CONSUMED,
@@ -4106,7 +4130,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::KEYPACKAGE_CLAIM_RATE_LIMITED,
-        applies_to: &["service_call"],
+        applies_to: &["audit_log"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::KEYPACKAGE_EXPIRED,
@@ -4122,19 +4146,19 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::LAST_RESORT_NOT_SUPPORTED,
-        applies_to: &["service_call", "feature_discovery"],
+        applies_to: &["service_call", "feature_discovery", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::LAST_RESORT_REALM_AFFINITY_VIOLATION,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["keypackage_lifecycle"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::LAST_RESORT_ROTATION_REQUIRED,
-        applies_to: &["service_call", "crypto"],
+        applies_to: &["keypackage_lifecycle"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::LEGAL_HOLD_ACTIVE,
-        applies_to: &["auth_decision"],
+        applies_to: &["auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::LIMIT_EXCEEDED,
@@ -4142,39 +4166,39 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MEDIA_NEGOTIATION_TIMEOUT,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MEDIA_PERMISSION_DENIED,
-        applies_to: &["service_call"],
+        applies_to: &["service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MEDIA_PLAINTEXT_SERVICE_NOT_AUTHORISED,
-        applies_to: &["auth_decision"],
+        applies_to: &["auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MEDIA_PLAINTEXT_WARNING_REQUIRED,
-        applies_to: &["auth_decision"],
+        applies_to: &["client_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MEDIA_SERVICE_BINDING_UNCOVERED,
-        applies_to: &["service_call", "state_resolution"],
+        applies_to: &["service_call", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MEDIA_SERVICE_FOCI_REQUIRED,
-        applies_to: &["service_call", "schema_validation"],
+        applies_to: &["service_call", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MEMBER_IDENTITY_PROOF_INVALID,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MEMBER_IDENTITY_STATE_MISMATCH,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MEMBER_IDENTITY_UNKNOWN_SEGMENT,
-        applies_to: &["event_envelope", "schema_validation"],
+        applies_to: &["event_envelope", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::METHOD_NOT_ALLOWED,
@@ -4182,7 +4206,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MIMI_DRAFT_UNSUPPORTED,
-        applies_to: &["service_call", "schema_validation"],
+        applies_to: &["service_call", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MIMI_E2EE_BOUNDARY_UNMARKED,
@@ -4190,19 +4214,19 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MIMI_GOVERNANCE_BINDING_MISMATCH,
-        applies_to: &["service_call", "state_resolution"],
+        applies_to: &["service_call", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MIMI_GOVERNANCE_BINDING_MISSING,
-        applies_to: &["service_call", "state_resolution"],
+        applies_to: &["service_call", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MIMI_OBSERVER_WRITE_FORBIDDEN,
-        applies_to: &["service_call", "authz"],
+        applies_to: &["service_call", "authz", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MIMI_POLICY_REVISION_MISMATCH,
-        applies_to: &["service_call", "state_resolution"],
+        applies_to: &["service_call", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MIMI_ROOM_BINDING_EVENT_INVALID,
@@ -4210,27 +4234,27 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MIMI_ROOM_BINDING_MIGRATION_PROOF_INVALID,
-        applies_to: &["state_resolution"],
+        applies_to: &["state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MIMI_ROOM_BINDING_STATUS_TRANSITION_INVALID,
-        applies_to: &["state_resolution"],
+        applies_to: &["state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MIMI_ROOM_STATE_INCOMPATIBLE,
-        applies_to: &["service_call", "schema_validation"],
+        applies_to: &["service_call", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_ACTIVATION_IRREVERSIBLE,
-        applies_to: &["state_resolution"],
+        applies_to: &["state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_ACTIVATION_REQUIRED,
-        applies_to: &["state_resolution"],
+        applies_to: &["state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_GOVERNANCE_BINDING_STALE,
-        applies_to: &["state_resolution", "auth_decision"],
+        applies_to: &["state_resolution", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_JOIN_GRANT_NOT_APPLICABLE,
@@ -4242,11 +4266,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MODERATION_CONTROL_SPLIT,
-        applies_to: &["policy_decision", "state_resolution"],
+        applies_to: &["policy_decision", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MODERATION_STATE_CONFLICT,
-        applies_to: &["auth_decision", "state_resolution"],
+        applies_to: &["auth_decision", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::NOT_IMPLEMENTED,
@@ -4254,11 +4278,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::NOT_MEMBER,
-        applies_to: &["auth_decision"],
+        applies_to: &["auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::OBJECT_ID_NOT_EVENT_DERIVED,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::OK,
@@ -4306,27 +4330,27 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PARTICIPANT_BINDING_INVALID,
-        applies_to: &["event_envelope", "service_call"],
+        applies_to: &["event_envelope", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PARTICIPANT_ID_UNRECOGNISED,
-        applies_to: &["service_call"],
+        applies_to: &["client_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PATCH_ATOMIC_CONFLICT,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PATCH_PATH_INVALID,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PATCH_PATH_REDUCER_MANAGED,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PATCH_UNSET_REDACTABLE_FIELD,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PAYLOAD_DIGEST_MISMATCH,
@@ -4334,15 +4358,15 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PCR_GENESIS_CONFLICT,
-        applies_to: &["pcr_genesis"],
+        applies_to: &["pcr_genesis", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PCR_GENESIS_UNIT_INVALID,
-        applies_to: &["pcr_genesis"],
+        applies_to: &["pcr_genesis", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PIN_TARGET_NOT_PINNED,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::POLICY_DENIED,
@@ -4350,7 +4374,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::POLICY_REVISION_GAP,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::POLICY_REVISION_ROLLBACK,
@@ -4358,7 +4382,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::POLICY_REVOKED,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::POLICY_VIOLATION,
@@ -4366,39 +4390,39 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::POLL_ALREADY_CLOSED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::POLL_CLOSE_NOT_CREATOR,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::POLL_CLOSE_REDACTION_FORBIDDEN,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::POLL_IMMUTABLE_FIELD_MODIFIED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PRESIGN_EXPIRED,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["audit_log"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PRESIGN_INVALID,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["audit_log"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PRESIGN_SCOPE_MISMATCH,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["audit_log"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PRIMARY_TRACK_REQUIRED,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PRINCIPAL_CONTROL_EVENT_KIND_FORBIDDEN,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PRINCIPAL_DEACTIVATED,
@@ -4407,6 +4431,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
             "event_envelope",
             "service_call",
             "state_resolution",
+            "http",
         ],
     },
     ReasonCodeDescriptor {
@@ -4415,11 +4440,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PRIVATE_ATTACHMENT,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["service_call", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PROFILE_UNAVAILABLE,
-        applies_to: &["service_call"],
+        applies_to: &["response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PROJECTION_INCOMPLETE,
@@ -4431,7 +4456,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PROOF_INVALID,
-        applies_to: &["auth_decision", "service_call"],
+        applies_to: &["auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_GATEWAY_UNREACHABLE,
@@ -4439,23 +4464,23 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_PAYLOAD_TOO_LARGE,
-        applies_to: &["push_notify_response_body"],
+        applies_to: &["response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_ROUTE_INLINE_REGISTRATION_REQUIRED,
-        applies_to: &["push"],
+        applies_to: &["push", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_ROUTE_LIMIT_EXCEEDED,
-        applies_to: &["event_envelope", "service_call"],
+        applies_to: &["event_envelope", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_ROUTE_REGISTRATION_RATE_LIMITED,
-        applies_to: &["service_call"],
+        applies_to: &["audit_log"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_TARGET_UNKNOWN,
-        applies_to: &["push_notify_response_body"],
+        applies_to: &["response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_TOKEN_INVALID,
@@ -4463,7 +4488,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_TOKEN_UNKNOWN,
-        applies_to: &["push_notify_response_body"],
+        applies_to: &["response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::QUARANTINE,
@@ -4471,7 +4496,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::QUARANTINED,
-        applies_to: &["state_resolution", "federation_transaction"],
+        applies_to: &["wire_status"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::QUERY_INVALID,
@@ -4479,43 +4504,53 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::QUEUE_FULL,
-        applies_to: &["batch_item"],
+        applies_to: &["response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RANK_REBALANCE_NOT_NEEDED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RANK_REBALANCE_STALE_SNAPSHOT,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_ALIAS_AUTHORITY_MISMATCH,
-        applies_to: &["state_resolution", "service_call"],
+        applies_to: &["state_resolution", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_ALIAS_HOMOGRAPH_FORBIDDEN,
-        applies_to: &["schema_validation", "service_call"],
+        applies_to: &["namespace_registration"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_ALIAS_TAKEN,
-        applies_to: &["state_resolution", "service_call"],
+        applies_to: &["namespace_registration"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_ALREADY_EXISTS,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_AUTHORITY_CONTROLLER_MISMATCH,
-        applies_to: &["event_envelope", "state_resolution", "auth_decision"],
+        applies_to: &[
+            "event_envelope",
+            "state_resolution",
+            "auth_decision",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_AUTHORITY_ROOT_CONFLICT,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_AUTHORITY_ROOT_MISSING,
-        applies_to: &["event_envelope", "state_resolution", "auth_decision"],
+        applies_to: &[
+            "event_envelope",
+            "state_resolution",
+            "auth_decision",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_FROZEN,
@@ -4523,23 +4558,23 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_ID_NOT_EVENT_DERIVED,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_LINK_INVALID_TRANSITION,
-        applies_to: &["state_resolution"],
+        applies_to: &["state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_LINK_SELF_REFERENCE,
-        applies_to: &["schema_validation", "state_resolution"],
+        applies_to: &["schema_validation", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_ORGANIZATION_AUTHORIZATION_INVALID,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_ORGANIZATION_EXPIRED,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_STATE_SNAPSHOT_AUTHORITY_UNVERIFIED,
@@ -4555,27 +4590,27 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECORDING_ARTIFACT_PIPELINE_BYPASSED,
-        applies_to: &["service_call"],
+        applies_to: &["client_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECORDING_CONSENT_REQUIRED,
-        applies_to: &["service_call"],
+        applies_to: &["service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECORDING_DENIED,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["service_call", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECORDING_STATE_TRANSITION_INVALID,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_EVIDENCE_UNBOUND,
-        applies_to: &["recovery_transaction"],
+        applies_to: &["recovery_transaction", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_POLICY_DEVICE_UNAUTHORIZED,
-        applies_to: &["endpoint"],
+        applies_to: &["endpoint", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_POLICY_EQUIVOCATION,
@@ -4583,7 +4618,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_POLICY_GENESIS_NOT_V1,
-        applies_to: &["schema_validation", "state_resolution"],
+        applies_to: &["schema_validation", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_POLICY_MISMATCH,
@@ -4591,31 +4626,31 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_POLICY_REVISION_NOT_MONOTONIC,
-        applies_to: &["schema_validation", "state_resolution"],
+        applies_to: &["schema_validation", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_POLICY_REVOKED,
-        applies_to: &["endpoint"],
+        applies_to: &["endpoint", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_POLICY_SUPERSEDES_INVALID,
-        applies_to: &["schema_validation", "state_resolution"],
+        applies_to: &["schema_validation", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_PRINCIPAL_ISOLATION,
-        applies_to: &["authz", "device_recovery"],
+        applies_to: &["authz", "device_recovery", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_PROOF_KIND_NOT_ALLOWED,
-        applies_to: &["endpoint"],
+        applies_to: &["endpoint", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_PROOF_KIND_UNIMPLEMENTED,
-        applies_to: &["endpoint"],
+        applies_to: &["endpoint", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_PROOF_KIND_UNKNOWN,
-        applies_to: &["schema_validation", "device_recovery"],
+        applies_to: &["schema_validation", "device_recovery", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_PUBLICATION_AUTHORITY_INVALID,
@@ -4627,11 +4662,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_REQUIRED,
-        applies_to: &["device_recovery", "state_resolution"],
+        applies_to: &["device_recovery", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_SESSION_CHALLENGE_MISMATCH,
-        applies_to: &["device_recovery", "schema_validation"],
+        applies_to: &["device_recovery", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_SESSION_NOT_PENDING,
@@ -4639,35 +4674,35 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REDACTION_PRESERVE_INVALID_PATH,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REDACTION_PRESERVE_NOT_STRICT_SUBSET,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REDUCER_PROJECTION_FAILED,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RELATION_KIND_CONTAINS_DERIVED,
-        applies_to: &["event_envelope", "schema_validation"],
+        applies_to: &["event_envelope", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RELATION_KIND_WATCHES_DERIVED,
-        applies_to: &["event_envelope", "schema_validation"],
+        applies_to: &["event_envelope", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RELATION_REPLACE_CROSS_REALM_FORBIDDEN,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RELATION_REPLACE_SAME_TARGET,
-        applies_to: &["event_envelope", "schema_validation"],
+        applies_to: &["event_envelope", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RESOLUTION_HISTORY_ANCESTOR_UNKNOWN,
-        applies_to: &["service_call"],
+        applies_to: &["service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REVISION_STALE,
@@ -4683,23 +4718,28 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ROUTING_UNLINKABILITY_PRESIGN_FORBIDDEN,
-        applies_to: &["authz", "service_call"],
+        applies_to: &["authz", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RSVP_BASIS_MALFORMED,
-        applies_to: &["event_envelope", "schema_validation"],
+        applies_to: &["event_envelope", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RSVP_OCCURRENCE_NOT_CANONICAL,
-        applies_to: &["event_envelope", "schema_validation"],
+        applies_to: &["event_envelope", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SCOPE_REF_MISMATCH,
-        applies_to: &["event_envelope", "auth_decision", "state_resolution"],
+        applies_to: &[
+            "event_envelope",
+            "auth_decision",
+            "state_resolution",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SECRET_ID_REUSED_FOR_DIFFERENT_KEY,
-        applies_to: &["auth_decision"],
+        applies_to: &["auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SEGMENT_AEAD_FAILED,
@@ -4707,39 +4747,44 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SEGMENT_BOUNDS_INVALID,
-        applies_to: &["schema_validation", "service_call"],
+        applies_to: &["schema_validation", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SEGMENT_REPLAY,
-        applies_to: &["crypto", "service_call"],
+        applies_to: &["crypto", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SEGMENT_SEQUENCE_INVALID,
-        applies_to: &["crypto", "service_call"],
+        applies_to: &["crypto", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SEGMENT_STREAM_TRUNCATED,
-        applies_to: &["crypto", "service_call"],
+        applies_to: &["crypto", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SELECTOR_ACTOR_WILDCARD_FORBIDDEN,
-        applies_to: &["auth_decision", "schema_validation"],
+        applies_to: &["auth_decision", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SELECTOR_TOO_COMPLEX,
-        applies_to: &["auth_decision", "service_call"],
+        applies_to: &["auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERIES_CHAIN_BROKEN,
-        applies_to: &["schema_validation", "state_resolution", "device_recovery"],
+        applies_to: &[
+            "schema_validation",
+            "state_resolution",
+            "device_recovery",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERIES_PREDECESSOR_NOT_FOUND,
-        applies_to: &["schema_validation", "state_resolution"],
+        applies_to: &["schema_validation", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERIES_SEQ_NOT_MONOTONIC,
-        applies_to: &["schema_validation", "state_resolution"],
+        applies_to: &["schema_validation", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERVICE_IDENTITY_CONFLICT,
@@ -4751,11 +4796,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERVICE_NOT_PLAINTEXT_VISIBLE,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["service_call", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERVICE_PREROTATION_INVALID,
-        applies_to: &["identity_resolution", "service_call"],
+        applies_to: &["identity_resolution", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERVICE_REGISTRATION_DENIED,
@@ -4763,7 +4808,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERVICE_ROUTE_FORK,
-        applies_to: &["identity_resolution", "federation_transaction"],
+        applies_to: &["identity_resolution", "federation_transaction", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERVICE_UNAVAILABLE,
@@ -4771,15 +4816,15 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SESSION_FOCUS_ALREADY_COMMITTED,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SESSION_FOCUS_NO_SPLIT_BRAIN,
-        applies_to: &["service_call"],
+        applies_to: &["client_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SESSION_GRANT_NOT_FOUND,
-        applies_to: &["auth_decision", "service_call"],
+        applies_to: &["auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SESSION_GRANT_REPLAY_EXPIRED,
@@ -4799,15 +4844,15 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SESSION_REVOKE_SELECTOR_CONFLICT,
-        applies_to: &["schema_validation", "service_call"],
+        applies_to: &["schema_validation", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SFU_NOT_ALLOWED,
-        applies_to: &["service_call"],
+        applies_to: &["service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SIDECAR_CREATE_DENIED,
-        applies_to: &["auth_decision", "state_resolution", "service_call"],
+        applies_to: &["auth_decision", "state_resolution", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SIGNAL_CLASS_DENIED,
@@ -4815,7 +4860,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SIGNAL_PLAINTEXT_FORBIDDEN,
-        applies_to: &["service_call", "client_sync"],
+        applies_to: &["service_call", "client_sync", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SIGNAL_RAIL_UNAVAILABLE,
@@ -4827,11 +4872,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SIGNATURE_WINDOW_INVALID,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["service_call", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SNAPSHOT_CAPACITY_EXCEEDED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SOFT_LOGGED_OUT,
@@ -4843,39 +4888,39 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SPACE_ALREADY_TERMINAL,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SPACE_HAS_LIVE_DEPENDENTS,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SPACE_NOT_ACTIVE,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SPACE_NOT_ARCHIVED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SPACE_PARENT_CYCLE,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SPACE_PARENT_MISMATCH,
-        applies_to: &["event_envelope", "state_resolution"],
+        applies_to: &["event_envelope", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SPACE_PARENT_UNREADABLE,
-        applies_to: &["event_envelope", "auth_decision", "projection"],
+        applies_to: &["event_envelope", "auth_decision", "projection", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SPACE_REALM_MISMATCH,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::STATE_ENTRY_LIMIT_EXCEEDED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::STATE_MISMATCH,
@@ -4883,15 +4928,15 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::STRAND_ALREADY_TERMINAL,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::STRAND_NOT_ACTIVE,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::STRAND_NOT_ARCHIVED,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::STREAM_DROPPED,
@@ -4903,15 +4948,20 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::STRUCTURE_DEPTH_EXCEEDED,
-        applies_to: &["encoding", "schema_validation"],
+        applies_to: &["encoding", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SUPERSEDED,
-        applies_to: &["device_recovery"],
+        applies_to: &["wire_status"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SUPERSEDED_SERIES_LIMIT_EXCEEDED,
-        applies_to: &["event_envelope", "state_resolution", "device_recovery"],
+        applies_to: &[
+            "event_envelope",
+            "state_resolution",
+            "device_recovery",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::TEST_SIGNING_MATERIAL_DENIED,
@@ -4920,11 +4970,12 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
             "identity_resolution",
             "proof_verification",
             "crypto",
+            "http",
         ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::TOKEN_ISSUER_UNAUTHORISED,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["client_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::TRACK_DISABLED,
@@ -4932,11 +4983,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::TRANSCRIPTION_ARTIFACT_PIPELINE_BYPASSED,
-        applies_to: &["service_call"],
+        applies_to: &["client_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::TRANSCRIPTION_DENIED,
-        applies_to: &["service_call", "auth_decision"],
+        applies_to: &["service_call", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::TURN_CREDENTIAL_EXPIRED,
@@ -4944,15 +4995,15 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNKNOWN_EVENT_KIND,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNKNOWN_FIELD,
-        applies_to: &["event_envelope", "schema_validation"],
+        applies_to: &["event_envelope", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNKNOWN_FOCUS_TYPE,
-        applies_to: &["service_call", "schema_validation"],
+        applies_to: &["service_call", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNRECOGNIZED_ENDPOINT,
@@ -4960,19 +5011,24 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNRESOLVED_BASIS,
-        applies_to: &["state_resolution", "projection"],
+        applies_to: &["view_projection"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_AEAD_PROFILE,
-        applies_to: &["crypto", "schema_validation"],
+        applies_to: &["crypto", "schema_validation", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_ATTACHMENT_SCHEME,
-        applies_to: &["schema_validation", "service_call"],
+        applies_to: &["schema_validation", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_CIPHERSUITE,
-        applies_to: &["service_call", "auth_decision", "keypackage_lifecycle"],
+        applies_to: &[
+            "service_call",
+            "auth_decision",
+            "keypackage_lifecycle",
+            "http",
+        ],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_CONTENT_ENCODING,
@@ -4984,7 +5040,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_DIGEST_ALGORITHM,
-        applies_to: &["schema_validation", "batch_item", "event_envelope"],
+        applies_to: &["schema_validation", "batch_item", "event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_EVENT_KIND,
@@ -5012,11 +5068,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_PROFILE,
-        applies_to: &["http"],
+        applies_to: &["response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_PROFILE_PATCH_PATH,
-        applies_to: &["schema_validation", "service_call"],
+        applies_to: &["schema_validation", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_PROTOCOL_VERSION,
@@ -5024,55 +5080,55 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_SIGNATURE_ALGORITHM,
-        applies_to: &["event_envelope", "auth_decision"],
+        applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNTRUSTED_BACKUP_SIGNATURE,
-        applies_to: &["crypto", "device_recovery", "state_resolution"],
+        applies_to: &["crypto", "device_recovery", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::VERIFICATION_METHOD_PRINCIPAL_MISMATCH,
-        applies_to: &["auth_decision", "service_call"],
+        applies_to: &["auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WATCH_MUST_BE_SELF,
-        applies_to: &["auth_decision"],
+        applies_to: &["auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WEBVH_CACHE_TOO_STALE,
-        applies_to: &["auth_decision", "service_call"],
+        applies_to: &["auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED,
-        applies_to: &["identity_resolution", "auth_decision"],
+        applies_to: &["identity_resolution", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WEBVH_WITNESS_EVIDENCE_STALE,
-        applies_to: &["identity_resolution", "auth_decision"],
+        applies_to: &["identity_resolution", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WEBVH_WITNESS_PARAMETER_MALFORMED,
-        applies_to: &["identity_resolution", "auth_decision"],
+        applies_to: &["identity_resolution", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WEBVH_WITNESS_PROOF_INVALID,
-        applies_to: &["identity_resolution", "auth_decision"],
+        applies_to: &["identity_resolution", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WEBVH_WITNESS_PROOFS_UNAVAILABLE,
-        applies_to: &["identity_resolution", "auth_decision"],
+        applies_to: &["identity_resolution", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WEBVH_WITNESS_THRESHOLD_NOT_MET,
-        applies_to: &["identity_resolution", "auth_decision"],
+        applies_to: &["identity_resolution", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WELCOME_CAPABILITY_MISMATCH,
-        applies_to: &["event_envelope", "crypto"],
+        applies_to: &["client_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WITNESS_DISAGREEMENT,
-        applies_to: &["state_resolution", "federation_transaction"],
+        applies_to: &["state_resolution", "federation_transaction", "http"],
     },
 ];
 

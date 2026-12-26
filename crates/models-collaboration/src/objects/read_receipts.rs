@@ -5,7 +5,7 @@ use std::fmt;
 
 use arkret_canonical::Timestamp;
 use arkret_wire::{
-    AccountId, ActorId, BlobRef, DeviceId, EventId, Hlc, MessageId, NotificationKind,
+    AccountId, ActorId, BlobRef, DeviceId, EndpointId, EventId, Hlc, MessageId, NotificationKind,
     NotificationPriority, NotificationProjectionId, NotificationState, OrdinaryNotificationKind,
     ReadCursorScope, RealmId, RelationId, Result, SchemaId, StrandId, WireError, canonical,
 };
@@ -137,12 +137,12 @@ impl ReadCursor {
     }
 }
 
-/// Verified envelope and authenticated device context retained for local merging.
+/// Verified envelope and authenticated endpoint context retained for local merging.
 /// Only the inner cursor belongs to the signed Event payload.
 #[derive(Clone, Debug)]
 pub struct BoundReadCursor {
     pub actor_id: ActorId,
-    pub device_id: DeviceId,
+    pub endpoint: EndpointId,
     pub realm_id: RealmId,
     pub cursor: ReadCursor,
 }
@@ -154,13 +154,13 @@ impl std::ops::Deref for BoundReadCursor {
     }
 }
 
-impl From<(ActorId, DeviceId, RealmId, ReadCursor)> for BoundReadCursor {
+impl From<(ActorId, EndpointId, RealmId, ReadCursor)> for BoundReadCursor {
     fn from(
-        (actor_id, device_id, realm_id, cursor): (ActorId, DeviceId, RealmId, ReadCursor),
+        (actor_id, endpoint, realm_id, cursor): (ActorId, EndpointId, RealmId, ReadCursor),
     ) -> Self {
         Self {
             actor_id,
-            device_id,
+            endpoint,
             realm_id,
             cursor,
         }
@@ -168,7 +168,7 @@ impl From<(ActorId, DeviceId, RealmId, ReadCursor)> for BoundReadCursor {
 }
 
 impl BoundReadCursor {
-    pub fn from_event(event: &arkret_wire::Event, device_id: DeviceId) -> Result<Self> {
+    pub fn from_event(event: &arkret_wire::Event, endpoint: EndpointId) -> Result<Self> {
         if event.kind != arkret_wire::EventKind::ReadCursorAdvance
             || !matches!(&event.scope_ref, arkret_wire::ScopeRef::Realm { .. })
             || event.actor_id.as_account_id().is_none()
@@ -182,7 +182,7 @@ impl BoundReadCursor {
         )?)?;
         Ok((
             event.actor_id.clone(),
-            device_id,
+            endpoint,
             event.require_realm_id()?,
             cursor,
         )
@@ -212,9 +212,11 @@ pub fn merge_read_cursors(
     if new_position != old_position {
         return Ok(new_position > old_position);
     }
+    let old_endpoint = canonical::canonical_json_bytes(&old.endpoint)?;
+    let new_endpoint = canonical::canonical_json_bytes(&new.endpoint)?;
     Ok(
         arkret_wire::hlc::compare_hlc(new.position.hlc.as_str(), old.position.hlc.as_str())?
-            .then_with(|| new.device_id.as_str().cmp(old.device_id.as_str()))
+            .then_with(|| new_endpoint.cmp(&old_endpoint))
             .then_with(|| new_id.as_str().cmp(old_id.as_str()))
             .is_gt(),
     )
@@ -293,7 +295,7 @@ mod read_cursor_tests {
             actor_id: serde_json::from_value(json!({
                 "kind":"account","account_id":{"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:station.example"}
             })).unwrap(),
-            device_id: DeviceId::new(format!("ak:device:01964137-0000-7000-8000-{device_suffix:012x}")).unwrap(),
+            endpoint: EndpointId::Device { device_id: DeviceId::new(format!("ak:device:01964137-0000-7000-8000-{device_suffix:012x}")).unwrap() },
             realm_id: RealmId::new("ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19").unwrap(),
             cursor: serde_json::from_value(json!({
                 "read_scope":{"kind":"realm"},
@@ -306,7 +308,8 @@ mod read_cursor_tests {
     fn cursor_payload_rejects_copies_of_authenticated_context() {
         let bound = cursor(1, EVENT_A, "01970e589d21-0001-a13f9c2e");
         for (field, value) in [
-            ("device_id", json!(bound.device_id)),
+            ("endpoint", json!(bound.endpoint)),
+            ("device_id", json!(bound.endpoint)["device_id"].clone()),
             ("actor_id", json!(bound.actor_id)),
             ("realm_id", json!(bound.realm_id)),
             ("schema", json!(ReadCursor::SCHEMA)),
@@ -360,6 +363,13 @@ mod read_cursor_tests {
         assert!(merge_read_cursors((&device, 2, &a), (&device, 2, &b)).unwrap());
         assert!(!merge_read_cursors((&device, 2, &b), (&device, 2, &a)).unwrap());
         assert!(merge_read_cursors((&early, 2, &a), (&later, 2, &b)).is_err());
+        let mut runtime = device.clone();
+        runtime.endpoint = EndpointId::AgentRuntime {
+            verification_method: arkret_wire::DidUrl::new("did:web:agent.example#key-1").unwrap(),
+        };
+        // JCS starts with "kind" for runtimes and "device_id" for devices.
+        assert!(merge_read_cursors((&device, 2, &b), (&runtime, 2, &a)).unwrap());
+        assert!(!merge_read_cursors((&runtime, 2, &a), (&device, 2, &b)).unwrap());
         let mut other = later.clone();
         other.realm_id =
             RealmId::new("ak:realm:AS8XThowW7JnZc80U10gJh-_lqkA-iSQ-LAvBXj6_9O5").unwrap();
@@ -372,7 +382,7 @@ mod read_cursor_tests {
         let first = ReadCursorMarker {
             realm_id: RealmId::new("ak:realm:AS8XThowW7JnZc80U10gJh-_lqkA-iSQ-LAvBXj6_9O5")
                 .unwrap(),
-            device_id: bound.device_id.clone(),
+            endpoint: bound.endpoint.clone(),
             read_scope: ReadCursorScope::realm(),
             position: bound.position.clone(),
             updated_at: "2026-08-15T00:00:00.000Z".parse().unwrap(),
@@ -427,12 +437,20 @@ mod read_cursor_tests {
     fn read_marker_outcome_round_trips_and_rejects_unknown_members() {
         let value = json!({
             "realm_id": "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19",
-            "device_id": "ak:device:01964137-0000-7000-8000-000000000001",
+            "endpoint": {"kind":"device", "device_id": "ak:device:01964137-0000-7000-8000-000000000001"},
             "read_scope": {"kind": "realm"},
             "position": position_value(EVENT_A, "01970e589d21-0001-a13f9c2e"),
             "updated_at": "2026-08-15T00:00:00.000Z",
             "winner_sequence": "18446744073709551615"
         });
+        let mut legacy = value.clone();
+        legacy["device_id"] = value["endpoint"]["device_id"].clone();
+        legacy.as_object_mut().unwrap().remove("endpoint");
+        assert!(serde_json::from_value::<ReadCursorMarker>(legacy).is_err());
+        let mut agent = value.clone();
+        agent["endpoint"] = json!({"kind":"agent_runtime", "verification_method":"did:web:agent.example#runtime-1"});
+        let marker: ReadCursorMarker = serde_json::from_value(agent.clone()).unwrap();
+        assert_eq!(serde_json::to_value(marker).unwrap(), agent);
         for invalid in [
             json!("0"),
             json!("01"),

@@ -205,11 +205,8 @@ pub struct ContactScopeUpdatePayload {
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum ContactOperationRejectReason {
-    ContactIdempotencyConflict,
     ContactRoundConflict,
-    ContactLineageConflict,
     ContactTerminal,
-    ContactScopeStale,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -540,7 +537,12 @@ fn contact_route_decodes_only_its_own_closed_status_branches() {
     let failed = json!({"status":"failed","reason_code":"contact_round_conflict"});
     macro_rules! check {
         ($route:ty, $accepted:expr, $mixed:expr) => {{
-            for row in [&$accepted, &failed] {
+            for reason in ["contact_idempotency_conflict", "contact_lineage_conflict", "contact_scope_stale"] {
+                let invalid = json!({"status":"failed","reason_code":reason});
+                assert!(serde_json::from_value::<$route>(invalid).is_err());
+            }
+            let terminal = json!({"status":"failed","reason_code":"contact_terminal"});
+            for row in [&$accepted, &failed, &terminal] {
                 let response = serde_json::from_value::<$route>(row.clone()).unwrap();
                 let local: ContactCommandResult = response.clone().into();
                 assert_eq!(&serde_json::to_value(&local).unwrap(), row);

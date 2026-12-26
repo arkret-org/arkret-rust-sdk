@@ -257,3 +257,58 @@ fn event_proof_verifier_requires_the_explicit_realm_digest_suite() {
     assert!(verify_ed25519_event_binding(&invalid, &digest, &actor, &public_key).is_err());
     assert!(verify_ed25519_event_proof(&proof, &canonical_bytes, &actor, &public_key).is_err());
 }
+
+#[test]
+fn realm_signal_proof_binds_the_current_device_public_did() {
+    use arkret_wire::{
+        ActorId, BotId, DeviceId, RealmActorId, RealmId, ScopeRef, SignalClass, StreamCommitId,
+    };
+    use ed25519_dalek::{Signer as _, SigningKey};
+    let realm = RealmId::new("ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI").unwrap();
+    let device = DeviceId::new("ak:device:01904100-0000-7000-8000-bbbbbbbbbbbb").unwrap();
+    let actor = ActorId::Realm {
+        realm_actor_id: RealmActorId::new(
+            realm.clone(),
+            BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
+        )
+        .unwrap(),
+    };
+    let signer = SigningKey::from_bytes(&[27; 32]);
+    let public = signer.verifying_key().to_bytes();
+    let method = |bytes: &[u8; 32]| {
+        DidUrl::new(format!(
+            "did:key:{}#{device}",
+            arkret_canonical::ed25519_pubkey_to_did_key_multibase(bytes)
+        ))
+        .unwrap()
+    };
+    let key = PublicKeyMaterial::Ed25519Raw {
+        bytes: public.to_vec(),
+    };
+    let mut envelope = arkret_wire::test_support::structural_signal_envelope_at(
+        ScopeRef::Realm { realm_id: realm },
+        actor,
+        device.clone(),
+        method(&public),
+        StreamCommitId::from_digest([18; 32]),
+        SignalClass::Session,
+        "2026-11-11T00:00:00Z".parse().unwrap(),
+        "2026-11-11T00:00:20Z".parse().unwrap(),
+    );
+    let sign = |signal: &SignalEnvelope| {
+        base64url_encode(
+            signer
+                .sign(&signal.proof_binding_bytes().unwrap())
+                .to_bytes(),
+        )
+    };
+    envelope.proof.signature = Some(sign(&envelope));
+    verify_ed25519_signal_proof(&envelope, &key).unwrap();
+    envelope.proof.verification_method =
+        method(&SigningKey::from_bytes(&[28; 32]).verifying_key().to_bytes());
+    envelope.proof.signature = Some(sign(&envelope));
+    assert!(matches!(
+        verify_ed25519_signal_proof(&envelope, &key),
+        Err(VerifierError::Binding(_))
+    ));
+}

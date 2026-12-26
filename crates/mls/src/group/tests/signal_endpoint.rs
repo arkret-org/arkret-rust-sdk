@@ -10,7 +10,7 @@ use super::*;
 fn signal(group: &mut ArkretMlsGroup, plaintext: &[u8]) -> (SignalEnvelope, StationSigningKey) {
     let endpoint = group.local_content_endpoint().unwrap();
     let actor = endpoint.actor_id.clone();
-    let (device, method) = match endpoint.endpoint {
+    let method = match &endpoint.endpoint {
         EndpointId::Device { device_id } => {
             let principal = actor
                 .signing_principal_id()
@@ -21,18 +21,18 @@ fn signal(group: &mut ArkretMlsGroup, plaintext: &[u8]) -> (SignalEnvelope, Stat
             let method =
                 arkret_wire::DidUrl::new(format!("did:web:{principal}#{}", device_id.as_str()))
                     .unwrap();
-            (Some(device_id), method)
+            method
         }
         EndpointId::AgentRuntime {
             verification_method,
-        } => (None, verification_method),
+        } => verification_method.clone(),
     };
     // Native producer and accepted MLS leaf keys are deliberately independent.
     let key = SigningKey::from_bytes(&[91; 32]);
     let mut envelope = SignalEnvelope {
         scope_ref: group.scope().clone(),
         sender_actor_id: actor.clone(),
-        sender_device_id: device,
+        sender_endpoint: endpoint.endpoint,
         authority_commit_id: StreamCommitId::from_digest([31; 32]),
         signal_class: arkret_wire::SignalClass::Session,
         sent_at: "2026-11-11T00:00:00Z".parse().unwrap(),
@@ -187,7 +187,10 @@ fn signal_agent_method_and_authorization_bind_the_accepted_endpoint() {
     .unwrap();
     let (receiver, mut sender) = application_message_pair_with_member(member);
     let (envelope, authority) = signal(&mut sender, b"authorized Agent runtime");
-    assert!(envelope.sender_device_id.is_none());
+    assert!(matches!(
+        &envelope.sender_endpoint,
+        EndpointId::AgentRuntime { .. }
+    ));
     let mut replay = AeadNonceReplayTracker::default();
     let mut replaced = authority.clone();
     replaced.authorization_ref = event(88);

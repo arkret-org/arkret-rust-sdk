@@ -1077,6 +1077,13 @@
       "rationale": "Private validating deserializer of the registered CallMediaTokenExchangeResponseBody."
     },
     {
+      "rust_type": "crates/models-crypto/src/http_bodies/delivery.rs::RevokeBodyWire",
+      "schema_owners": [
+        "keypackage-operations.schema.json#/$defs/keypackages_revoke_request_body"
+      ],
+      "rationale": "Private validating deserializer of the registered KeyPackage revoke body checks endpoint-specific authorization and unique package references."
+    },
+    {
       "rust_type": "crates/models-crypto/src/http_bodies.rs::UploadBodyWire",
       "schema_owners": [
         "keypackage-operations.schema.json#/$defs/keypackages_upload_request_body"

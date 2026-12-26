@@ -1,202 +1,14 @@
 use super::*;
 
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct RecipientMlsDurableReceiptWire {
-    pub(super) domain: NonEmptyString,
-    pub(super) claim_id: KeypackageClaimId,
-    #[serde(with = "arkret_wire::claim_request_token")]
-    pub(super) claim_request_token: Base64UrlString,
-
-    pub(super) keypackage_ref: NonEmptyString,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub(super) recipient_account_id: Option<AccountId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub(super) recipient_device_id: Option<DeviceId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub(super) device_verification_method: Option<DidUrl>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub(super) recipient_agent_id: Option<DidCoreId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub(super) recipient_agent_verification_method: Option<DidUrl>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub(super) agent_key_authorize_event_id: Option<EventId>,
-    pub(super) recipient_id: DidCoreId,
-    pub(super) effective_scope: ScopeRef,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub(super) mls_epoch: u64,
-    #[serde(rename = "welcome_delivery_id")]
-    pub(super) welcome_ref: MlsWelcomeDeliveryId,
-    pub(super) welcome_digest: Hash,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub(super) durable_at: Timestamp,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub(super) recipient_actor_id: Option<ActorId>,
-    pub(super) signature: KeyOperationSignature,
-}
-
 impl Serialize for RecipientMlsDurableReceipt {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        let (
-            recipient_actor_id,
-            recipient_account_id,
-            recipient_device_id,
-            device_verification_method,
-            recipient_agent_id,
-            recipient_agent_verification_method,
-            agent_key_authorize_event_id,
-        ) = match &self.recipient {
-            RecipientMlsDurableSigner::RealmDevice {
-                recipient_actor_id,
-                recipient_device_id,
-                device_verification_method,
-            } => (
-                Some(recipient_actor_id.clone()),
-                None,
-                Some(recipient_device_id.clone()),
-                Some(device_verification_method.clone()),
-                None,
-                None,
-                None,
-            ),
-            RecipientMlsDurableSigner::Device {
-                recipient_account_id,
-                recipient_device_id,
-                device_verification_method,
-            } => (
-                None,
-                Some(recipient_account_id.clone()),
-                Some(recipient_device_id.clone()),
-                Some(device_verification_method.clone()),
-                None,
-                None,
-                None,
-            ),
-            RecipientMlsDurableSigner::Agent {
-                recipient_agent_id,
-                recipient_agent_verification_method,
-                agent_key_authorize_event_id,
-            } => (
-                None,
-                None,
-                None,
-                None,
-                Some(recipient_agent_id.clone()),
-                Some(recipient_agent_verification_method.clone()),
-                Some(agent_key_authorize_event_id.clone()),
-            ),
-        };
-        RecipientMlsDurableReceiptWire {
-            claim_id: self.claim_id.clone(),
-            domain: self.domain.clone(),
-            claim_request_token: self.claim_request_token.clone(),
-            keypackage_ref: self.keypackage_ref.clone(),
-            recipient_account_id,
-            recipient_actor_id,
-            recipient_device_id,
-            device_verification_method,
-            recipient_agent_id,
-            recipient_agent_verification_method,
-            agent_key_authorize_event_id,
-            recipient_id: self.recipient_id.clone(),
-            effective_scope: self.effective_scope.clone(),
-            mls_epoch: self.mls_epoch,
-            welcome_ref: self.welcome_ref.clone(),
-            welcome_digest: self.welcome_digest.clone(),
-            durable_at: self.durable_at,
-            signature: self.signature.clone(),
-        }
-        .serialize(serializer)
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        Self::serialize(self, serializer)
     }
 }
 
 impl<'de> Deserialize<'de> for RecipientMlsDurableReceipt {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let wire = RecipientMlsDurableReceiptWire::deserialize(deserializer)?;
-        let recipient = match (
-            wire.recipient_actor_id,
-            wire.recipient_account_id,
-            wire.recipient_device_id,
-            wire.device_verification_method,
-            wire.recipient_agent_id,
-            wire.recipient_agent_verification_method,
-            wire.agent_key_authorize_event_id,
-        ) {
-            (None, Some(account_id), Some(device_id), Some(method), None, None, None) => {
-                RecipientMlsDurableSigner::Device {
-                    recipient_account_id: account_id,
-                    recipient_device_id: device_id,
-                    device_verification_method: method,
-                }
-            }
-            (None, None, None, None, Some(agent_id), Some(method), Some(event_id)) => {
-                RecipientMlsDurableSigner::Agent {
-                    recipient_agent_id: agent_id,
-                    recipient_agent_verification_method: method,
-                    agent_key_authorize_event_id: event_id,
-                }
-            }
-            (Some(actor_id), None, Some(device_id), Some(method), None, None, None) => {
-                RecipientMlsDurableSigner::RealmDevice {
-                    recipient_actor_id: actor_id,
-                    recipient_device_id: device_id,
-                    device_verification_method: method,
-                }
-            }
-            _ => {
-                return Err(serde::de::Error::custom(
-                    "recipient durable receipt must select exactly one device or Agent signer",
-                ));
-            }
-        };
-        let receipt = Self {
-            domain: wire.domain,
-            claim_id: wire.claim_id,
-            claim_request_token: wire.claim_request_token,
-            keypackage_ref: wire.keypackage_ref,
-            recipient,
-            recipient_id: wire.recipient_id,
-            effective_scope: wire.effective_scope,
-            mls_epoch: wire.mls_epoch,
-            welcome_ref: wire.welcome_ref,
-            welcome_digest: wire.welcome_digest,
-            durable_at: wire.durable_at,
-            signature: wire.signature,
-        };
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let receipt = Self::deserialize(deserializer)?;
         receipt.validate_shape().map_err(serde::de::Error::custom)?;
         Ok(receipt)
     }
@@ -204,18 +16,7 @@ impl<'de> Deserialize<'de> for RecipientMlsDurableReceipt {
 
 impl RecipientMlsDurableReceipt {
     pub fn recipient_principal_id(&self) -> Option<DidCoreId> {
-        match &self.recipient {
-            RecipientMlsDurableSigner::RealmDevice {
-                recipient_actor_id, ..
-            } => recipient_actor_id.signing_principal_id().cloned(),
-            RecipientMlsDurableSigner::Device {
-                recipient_account_id,
-                ..
-            } => Some(recipient_account_id.principal_id.clone()),
-            RecipientMlsDurableSigner::Agent {
-                recipient_agent_id, ..
-            } => Some(recipient_agent_id.clone()),
-        }
+        self.recipient_actor_id.signing_principal_id().cloned()
     }
 
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
@@ -230,40 +31,44 @@ impl RecipientMlsDurableReceipt {
         if self.effective_scope.canonical_mls_group_id().is_err() {
             return Err("recipient durable receipt is not for this MLS group");
         }
-        match &self.recipient {
-            RecipientMlsDurableSigner::RealmDevice {
-                recipient_actor_id,
-                device_verification_method,
-                ..
-            } => {
-                if recipient_actor_id.as_realm_actor_id().is_none_or(|actor| {
-                    Some(&actor.realm_id) != self.effective_scope.as_realm_scope()
-                }) || recipient_actor_id.validate().is_err()
-                    || self.signature.kid.as_str() != device_verification_method.as_str()
-                {
-                    return Err("Realm recipient durable receipt identity or key binding differs");
-                }
+        self.recipient_actor_id
+            .validate()
+            .map_err(|_| "invalid recipient actor")?;
+        let method = DidUrl::new(self.signature.kid.as_str().to_owned())
+            .map_err(|_| "invalid receipt signing method")?;
+        if let Some(account) = self.recipient_actor_id.as_account_id() {
+            if account.station_id != self.recipient_id {
+                return Err("recipient Station differs from Account");
             }
-            RecipientMlsDurableSigner::Device {
-                recipient_account_id,
-                device_verification_method,
-                ..
-            } => {
-                if recipient_account_id.station_id != self.recipient_id {
-                    return Err("recipient device receipt Station differs from Account");
-                }
-                if self.signature.kid.as_str() != device_verification_method.as_str() {
-                    return Err("recipient device receipt signature kid mismatch");
-                }
-            }
-            RecipientMlsDurableSigner::Agent {
-                recipient_agent_verification_method,
-                ..
-            } => {
-                if self.signature.kid.as_str() != recipient_agent_verification_method.as_str() {
+            if let arkret_wire::EndpointId::AgentRuntime {
+                verification_method,
+            } = &self.recipient_endpoint
+            {
+                if verification_method != &method {
                     return Err("recipient Agent durable receipt binding mismatch");
                 }
+                let bare = method
+                    .as_str()
+                    .split(['/', '?', '#'])
+                    .next()
+                    .unwrap_or_default();
+                let did =
+                    arkret_wire::Did::new(bare.to_owned()).map_err(|_| "invalid Agent method")?;
+                if arkret_wire::project_did_to_core_id(&did).ok().as_ref()
+                    != Some(&account.principal_id)
+                {
+                    return Err("recipient Agent method differs from Account");
+                }
             }
+        } else if !matches!(
+            self.recipient_endpoint,
+            arkret_wire::EndpointId::Device { .. }
+        ) || self
+            .recipient_actor_id
+            .as_realm_actor_id()
+            .is_none_or(|actor| Some(&actor.realm_id) != self.effective_scope.as_realm_scope())
+        {
+            return Err("Realm recipient durable receipt identity or endpoint differs");
         }
         Ok(())
     }
@@ -382,17 +187,72 @@ pub struct KeyPackagesConsumeResponseBody {
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, try_from = "RevokeBodyWire")]
 pub struct KeyPackagesRevokeRequestBody {
     #[serde(deserialize_with = "deserialize_keypackage_string_list")]
     pub keypackage_refs: Vec<String>,
-    pub device_id: DeviceId,
+    pub endpoint: arkret_wire::EndpointId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub agent_key_authorize_event_id: Option<EventId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub reason: Option<AuditReasonText>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RevokeBodyWire {
+    #[serde(deserialize_with = "deserialize_keypackage_string_list")]
+    keypackage_refs: Vec<String>,
+    endpoint: arkret_wire::EndpointId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    agent_key_authorize_event_id: Option<EventId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    reason: Option<AuditReasonText>,
+}
+impl TryFrom<RevokeBodyWire> for KeyPackagesRevokeRequestBody {
+    type Error = &'static str;
+    fn try_from(wire: RevokeBodyWire) -> Result<Self, Self::Error> {
+        let body = Self {
+            endpoint: wire.endpoint,
+            agent_key_authorize_event_id: wire.agent_key_authorize_event_id,
+            keypackage_refs: wire.keypackage_refs,
+            reason: wire.reason,
+        };
+        body.validate_shape()?;
+        Ok(body)
+    }
+}
+
+impl KeyPackagesRevokeRequestBody {
+    pub fn validate_shape(&self) -> Result<(), &'static str> {
+        if self.keypackage_refs.is_empty()
+            || self.keypackage_refs.iter().any(String::is_empty)
+            || self.keypackage_refs.iter().collect::<BTreeSet<_>>().len()
+                != self.keypackage_refs.len()
+        {
+            return Err("KeyPackage revoke refs must be nonempty and unique");
+        }
+        for reference in &self.keypackage_refs {
+            KeyPackageRef::new(reference.as_str())?;
+        }
+        validate_keypackage_endpoint(&self.endpoint, self.agent_key_authorize_event_id.as_ref())
+    }
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

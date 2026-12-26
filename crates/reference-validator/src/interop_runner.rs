@@ -369,7 +369,7 @@ async fn execute_core_event_store_suite(
             claimed_tier_0.dedup();
             let has_core_profile = claimed_tier_0
                 .iter()
-                .any(|p| p == "ak.profile.station_core.v1");
+                .any(|p| p == arkret_wire::ProfileId::STATION_V1);
             if schema_ok && proto_ok && has_core_profile {
                 records.push(CaseTranscriptRecord {
                     case_id: "service_describe_station_tier_0_contract".to_owned(),

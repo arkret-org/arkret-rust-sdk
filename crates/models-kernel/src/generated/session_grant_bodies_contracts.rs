@@ -35,7 +35,7 @@ pub struct RecoverySessionGrantRequestBody {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentSessionGrantRefreshRequestBody {
-    pub principal_id: DidCoreId,
+    pub agent_account_id: arkret_wire::AccountId,
     #[serde(rename = "agent_key_authorization_event_id")]
     pub agent_key_authorization_ref: EventId,
     pub agent_session_refresh_proof: AgentSessionRefreshProof,

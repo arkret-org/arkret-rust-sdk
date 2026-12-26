@@ -6,21 +6,8 @@ pub fn validate_record(
     receipt: &crate::PeerKeyPackageClaimReceipt,
 ) -> Result<()> {
     attestation.validate_shape()?;
-    let endpoint_matches = match &attestation.endpoint {
-        EndpointId::Device { device_id } => {
-            record.device_id.as_ref() == Some(device_id)
-                && record.device_authorize_event_id.as_ref()
-                    == Some(&attestation.authorization_event_ref)
-        }
-        EndpointId::AgentRuntime {
-            verification_method,
-        } => {
-            record.agent_verification_method.as_ref() == Some(verification_method)
-                && record.agent_key_authorize_event_id.as_ref()
-                    == Some(&attestation.authorization_event_ref)
-        }
-    };
-    if !endpoint_matches
+    if record.endpoint != attestation.endpoint
+        || record.authorization_event_id != attestation.authorization_event_ref
         || attestation.claim_id.as_str() != record.claim_id
         || attestation.keypackage_ref.as_str() != record.keypackage_ref
         || attestation.actor_id != record.actor_id

@@ -86,7 +86,7 @@ impl RealmSettingsUpdatePayload {
             return Err(WireError::Protocol("realm_frozen".into()));
         }
         if self.expected_commit_id.as_ref() != current.map(|(id, _)| id) {
-            return Err(WireError::Protocol("cas_conflict".into()));
+            return Err(WireError::Protocol("commit_revision_mismatch".into()));
         }
         let previous = current
             .map(|(_, row)| serde_json::to_value(row))

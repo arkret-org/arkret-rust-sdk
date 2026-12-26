@@ -107,11 +107,18 @@ fn agent_key_actual_event_state_serde_share_the_terminal() {
     let state =
         json!({"key_id":"runtime-key","verification_method":method,"authorized_event_id":event_id});
     let selector = json!({"kind":"agent_key","agent_id":"ak:did_core:web:agent.example","agent_key_id":"runtime-key"});
-    for literal in [
-        "runtime-key".to_owned(),
-        "a".repeat(256),
-        format!("did:web:{}#k", "a".repeat(246)),
+    for invalid in [
+        Value::Null,
+        json!("ak:device:01904100-0000-7000-8000-000000000001"),
     ] {
+        let mut body = authorize.clone();
+        body["runtime_installation_id"] = invalid.clone();
+        assert!(serde_json::from_value::<AgentKeyAuthorizePayload>(body).is_err());
+        let mut body = state.clone();
+        body["runtime_installation_id"] = invalid;
+        assert!(serde_json::from_value::<AgentKeyAuthorizationState>(body).is_err());
+    }
+    for literal in ["runtime-key".to_owned(), "a".repeat(128), "a:Z._-9".into()] {
         let mut body = authorize.clone();
         body["key_id"] = json!(literal);
         let parsed: AgentKeyAuthorizePayload = serde_json::from_value(body).unwrap();
@@ -130,7 +137,8 @@ fn agent_key_actual_event_state_serde_share_the_terminal() {
     for literal in [
         json!(""),
         json!("ak:key:example"),
-        json!("a".repeat(257)),
+        json!("a".repeat(129)),
+        json!("did:web:a#key"),
         json!(format!("did:web:{}#k", "a".repeat(247))),
         json!(" "),
         json!("runtime\n"),

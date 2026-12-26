@@ -264,6 +264,35 @@ fn a_registered_reason_projects_the_same_class_as_its_typed_constructor() {
         .with_extension("reason_code", serde_json::json!("mls_activation_required"));
     assert_eq!(from_reason.recovery_class, from_base.recovery_class);
     from_base.validate().unwrap();
-    let mismatched = from_base.with_extension("reason_code", serde_json::json!("epoch_mismatch"));
-    assert!(mismatched.validate().is_err());
+    assert_eq!(
+        from_base.recovery_class,
+        crate::RecoveryClass::AwaitExternalGate
+    );
+    for reason in ["epoch_mismatch", "commit_revision_mismatch"] {
+        let mut problem = from_base
+            .clone()
+            .with_extension("reason_code", json!(reason));
+        problem.validate().unwrap();
+        assert_eq!(
+            problem.recovery_class,
+            crate::RecoveryClass::ResyncStateAndRebase
+        );
+        problem.recovery_class = from_base.recovery_class;
+        assert!(problem.validate().is_err());
+    }
+}
+
+#[test]
+fn approval_shortfall_binds_counts_without_disclosing_the_roster() {
+    let action = crate::CapabilityActionId::StrandMove;
+    let mut p = crate::Problem::approval_shortfall(action, 2, 1).unwrap();
+    assert_eq!(p.diagnostic_code(), "approval_required");
+    assert_eq!(p.error_code(), Some(crate::ErrorCode::ClaimRequired));
+    assert_eq!(p.recovery_class, crate::RecoveryClass::AwaitExternalGate);
+    for (required, counted) in [(0, 0), (2, 2), (9, 1)] {
+        assert!(crate::Problem::approval_shortfall(action, required, counted).is_err());
+    }
+    p.extensions
+        .insert("grant_id".into(), serde_json::json!("hidden"));
+    assert!(p.validate().is_err());
 }

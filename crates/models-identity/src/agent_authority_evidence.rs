@@ -30,8 +30,7 @@ pub struct AgentRuntimePublicKey {
 #[serde(deny_unknown_fields)]
 pub struct AgentKeyAuthorization {
     pub agent_id: DidCoreId,
-    #[serde(deserialize_with = "arkret_wire::deserialize_agent_key_identifier")]
-    pub agent_key_id: NonEmptyString,
+    pub agent_key_id: arkret_wire::AgentKeyId,
     pub public_key: AgentRuntimePublicKey,
     pub controller_principal_id: DidCoreId,
     pub accepted_commit_id: StreamCommitId,

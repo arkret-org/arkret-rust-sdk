@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=36, special_forms=14, actions=143, approval_carriers=4, schemas=234,
+// Entries: id_kinds=37, special_forms=14, actions=143, approval_carriers=4, schemas=234,
 // account_data_patterns=21
 
 use serde::{Deserialize, Serialize};
@@ -310,6 +310,13 @@ pub const REGISTERED_ID_KINDS: &[IdKindDescriptor] = &[
         identity_authority: "producer_signature",
         category: "media",
         wire_form: "ak:rtc_participant:<uuidv7>",
+    },
+    IdKindDescriptor {
+        kind: "runtime_installation",
+        id_form: "producer_allocated",
+        identity_authority: "producer_signature",
+        category: "identity",
+        wire_form: "ak:runtime_installation:<uuidv7>",
     },
     IdKindDescriptor {
         kind: "scheduled_send",

@@ -3,7 +3,7 @@
 // Input: registry/agent-runtime-scope-registry.json
 // Input: registry/contract-registry.json
 // Input: deployment-probes.json
-// Entries: capability_sets=3, layers=3, feature_additions=1, bootstrap_profiles=2,
+// Entries: capability_sets=3, layers=3, feature_additions=2, bootstrap_profiles=2,
 // operation_surface_groups=31
 
 use crate::{ServiceOperationId, event_kind_str};
@@ -34,12 +34,14 @@ pub const AGENT_RUNTIME_CAPABILITIES: &[AgentRuntimeCapabilityDescriptor] = &[
         selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions,
         activation_operations: &[
             ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
+            ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
             ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
             ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
             ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
         ],
         mandatory_operations: &[
             ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
+            ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
             ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
             ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
             ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
@@ -131,16 +133,23 @@ pub const fn agent_runtime_scope_layer_descriptor(
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum AgentRuntimeFeature {
     OnlinePresence,
+    ReadCursorSync,
 }
 
-pub const AGENT_RUNTIME_FEATURE_OPERATIONS: &[&[ServiceOperationId]] =
-    &[&[ServiceOperationId::SelfSignalCommandSendV1]];
+pub const AGENT_RUNTIME_FEATURE_OPERATIONS: &[&[ServiceOperationId]] = &[
+    &[ServiceOperationId::SelfSignalCommandSendV1],
+    &[
+        ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+        ServiceOperationId::SelfReadCursorReadListV1,
+    ],
+];
 
 pub const fn agent_runtime_feature_operations(
     feature: AgentRuntimeFeature,
 ) -> &'static [ServiceOperationId] {
     match feature {
         AgentRuntimeFeature::OnlinePresence => AGENT_RUNTIME_FEATURE_OPERATIONS[0],
+        AgentRuntimeFeature::ReadCursorSync => AGENT_RUNTIME_FEATURE_OPERATIONS[1],
     }
 }
 

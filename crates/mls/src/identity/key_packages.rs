@@ -60,7 +60,7 @@ impl ArkretMlsIdentity {
             .iter()
             .map(|record| self.key_package_upload_entry(record))
             .collect::<Result<Vec<_>>>()?;
-        let (principal_id, device_id, agent_verification_method, agent_key_authorize_event_id) =
+        let (principal_id, endpoint, agent_key_authorize_event_id) =
             match (&self.profile, &self.endpoint) {
                 (
                     ArkretMlsIdentityProfile::HumanDevice,
@@ -70,14 +70,21 @@ impl ArkretMlsIdentity {
                     },
                 ) => (
                     Some(principal_id.clone()),
-                    Some(device_id.clone()),
-                    None,
+                    arkret_wire::EndpointId::Device {
+                        device_id: device_id.clone(),
+                    },
                     None,
                 ),
                 (
                     ArkretMlsIdentityProfile::RealmDevice,
                     MlsEndpointIdentity::RealmDevice { device_id, .. },
-                ) => (None, Some(device_id.clone()), None, None),
+                ) => (
+                    None,
+                    arkret_wire::EndpointId::Device {
+                        device_id: device_id.clone(),
+                    },
+                    None,
+                ),
                 (
                     ArkretMlsIdentityProfile::Agent {
                         verification_method: method,
@@ -86,8 +93,9 @@ impl ArkretMlsIdentity {
                     MlsEndpointIdentity::AgentRuntime { agent_id, .. },
                 ) if method.as_str() == verification_method => (
                     Some(agent_id.clone()),
-                    None,
-                    Some(method.clone()),
+                    arkret_wire::EndpointId::AgentRuntime {
+                        verification_method: method.clone(),
+                    },
                     Some(agent_key_authorize_event_id.clone()),
                 ),
                 _ => {
@@ -104,8 +112,7 @@ impl ArkretMlsIdentity {
         let body = KeyPackagesUploadRequestBody {
             endpoint_auth_bundles: self.endpoint_auth_bundle.clone().into_iter().collect(),
             actor_id: self.actor_id.clone(),
-            device_id,
-            agent_verification_method,
+            endpoint,
             agent_key_authorize_event_id,
             keypackages,
         };
@@ -136,69 +143,37 @@ impl ArkretMlsIdentity {
         &self,
         receipt: &RecipientMlsDurableReceipt,
     ) -> Result<DidUrl> {
-        let verification_method = match (&self.endpoint, &receipt.recipient) {
+        receipt
+            .validate_shape()
+            .map_err(|error| Error::Protocol(error.to_owned()))?;
+        let matches = match (&self.endpoint, &receipt.recipient_endpoint) {
             (
-                MlsEndpointIdentity::RealmDevice {
-                    realm_actor_id,
-                    device_id,
-                },
-                RecipientMlsDurableSigner::RealmDevice {
-                    recipient_actor_id,
-                    recipient_device_id,
-                    device_verification_method,
-                },
-            ) if &self.actor_id == recipient_actor_id
-                && recipient_actor_id.as_realm_actor_id() == Some(realm_actor_id)
-                && recipient_device_id == device_id =>
-            {
-                device_verification_method
-            }
-            (
-                MlsEndpointIdentity::HumanDevice {
-                    principal_id,
-                    device_id,
-                },
-                RecipientMlsDurableSigner::Device {
-                    recipient_account_id,
-                    recipient_device_id,
-                    device_verification_method,
-                },
-            ) if self.actor_id.as_account_id() == Some(recipient_account_id)
-                && &recipient_account_id.principal_id == principal_id
-                && recipient_device_id == device_id =>
-            {
-                device_verification_method
-            }
+                MlsEndpointIdentity::RealmDevice { device_id, .. }
+                | MlsEndpointIdentity::HumanDevice { device_id, .. },
+                arkret_wire::EndpointId::Device { device_id: named },
+            ) => device_id == named,
             (
                 MlsEndpointIdentity::AgentRuntime {
-                    agent_id,
                     verification_method,
                     agent_key_authorize_event_id,
+                    ..
                 },
-                RecipientMlsDurableSigner::Agent {
-                    recipient_agent_id,
-                    recipient_agent_verification_method,
-                    agent_key_authorize_event_id: recipient_agent_key_authorize_event_id,
+                arkret_wire::EndpointId::AgentRuntime {
+                    verification_method: named,
                 },
-            ) if self
-                .actor_id
-                .as_account_id()
-                .is_some_and(|account| account.station_id == receipt.recipient_id)
-                && receipt.recipient_principal_id().as_ref() == Some(agent_id)
-                && recipient_agent_id == agent_id
-                && recipient_agent_verification_method == verification_method
-                && recipient_agent_key_authorize_event_id == agent_key_authorize_event_id =>
-            {
-                recipient_agent_verification_method
+            ) => {
+                verification_method == named
+                    && agent_key_authorize_event_id == &receipt.authorization_event_id
             }
-            _ => {
-                return Err(Error::Protocol(
-                    "recipient durable receipt does not match this MLS endpoint".to_owned(),
-                ));
-            }
+            _ => false,
+        };
+        if !matches || self.actor_id != receipt.recipient_actor_id {
+            return Err(Error::Protocol(
+                "recipient durable receipt does not match this MLS endpoint".to_owned(),
+            ));
         }
-        .clone();
-        Ok(verification_method)
+        DidUrl::new(receipt.signature.kid.as_str().to_owned())
+            .map_err(|e| Error::Protocol(e.to_string()))
     }
 
     /// Reuse the original endpoint signature without signing a second envelope.

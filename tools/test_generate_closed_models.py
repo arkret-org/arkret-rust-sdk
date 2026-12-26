@@ -136,8 +136,8 @@ class ClosedModelsTests(unittest.TestCase):
         self.assertIn("::canonical_timestamp", output)
 
     def test_agent_key_profile_reference_selects_the_full_vocabulary_adapter(self):
-        profile = {"$defs": {"agent_key_id": {"type": "string", "minLength": 1, "maxLength": 256,
-            "pattern": r"^(?!ak:)(?:did:[a-z0-9]+:[^\s#]+#[^\s#]+|[a-zA-Z0-9._:-]{1,256})(?![\s\S])"}}}
+        profile = {"$defs": {"agent_key_id": {"type": "string", "minLength": 1, "maxLength": 128,
+            "pattern": r"^(?!ak:|did:)[A-Za-z0-9._:-]{1,128}$", "not": {"pattern": r"[\r\n]"}}}}
         (self.root / "event-payload.schema.json").write_text(json.dumps(profile), encoding="utf-8")
         ref = "event-payload.schema.json#/$defs/agent_key_id"
         self.bindings["references"][ref] = "String"

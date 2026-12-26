@@ -291,7 +291,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     let reference = device.signer_evidence_ref().unwrap();
     let binding = AgentKeyAuthorization {
         agent_id: agent.principal_id.clone(),
-        agent_key_id: NonEmptyString::new("runtime-key").unwrap(),
+        agent_key_id: arkret_wire::AgentKeyId::new("runtime-key").unwrap(),
         public_key: serde_json::from_value(key.payload["public_key"].clone()).unwrap(),
         controller_principal_id: controller.principal_id.clone(),
         accepted_commit_id: last.commit_id.clone(),
@@ -493,7 +493,8 @@ fn public_agent_key_extraction_and_authority_binding_enforce_the_shared_selector
         body["agent_key_id"] = json!(invalid);
         assert!(serde_json::from_value::<AgentKeyAuthorization>(body).is_err());
         let mut constructed = state.clone();
-        constructed.authorization.agent_key_id = NonEmptyString::new(invalid).unwrap();
+        assert!(arkret_wire::AgentKeyId::new(invalid).is_err());
+        constructed.authorization.agent_key_id = arkret_wire::AgentKeyId::new("another").unwrap();
         assert!(constructed.validate_binding(account).is_err());
     }
 }

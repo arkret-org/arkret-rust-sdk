@@ -20,12 +20,12 @@ impl KeyPackagesClaimRequestBody {
                 PeerKeyPackageRequesterAuthorization::RealmDevice { .. } => {
                     self.requester_actor_id.as_ref() == Some(&sender.actor_id)
                 }
-                PeerKeyPackageRequesterAuthorization::Agent {
-                    requester_agent_id, ..
-                } => sender.actor_id.as_account_id().is_some_and(|account| {
-                    &account.principal_id == requester_agent_id
-                        && account.station_id == self.service_binding.source_id
-                }),
+                PeerKeyPackageRequesterAuthorization::Agent { .. } => {
+                    sender.actor_id.as_account_id().is_some_and(|account| {
+                        Some(account) == self.requester_account_id.as_ref()
+                            && account.station_id == self.service_binding.source_id
+                    })
+                }
             };
             let matches_endpoint = match &self.requester_authorization {
                 PeerKeyPackageRequesterAuthorization::Device {

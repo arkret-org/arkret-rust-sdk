@@ -252,7 +252,7 @@ pub fn verify_ed25519_raw_transcript_signature(
 /// This checks the signature and the envelope's self-consistency only. The
 /// caller still owes the admission checks that need accepted state: that
 /// `verification_method` resolves, at `authority_commit_id`, to the active device signing
-/// method authorized for `sender_device_id` under `sender_actor_id`; that the
+/// method authorized for `sender_endpoint` under `sender_actor_id`; that the
 /// device may send into this scope; and, for `moderation`, the corresponding
 /// moderation action. `signal.md` §3 requires all four. In particular, no
 /// fragment-to-device-id string equality may stand in for that lookup.
@@ -263,6 +263,21 @@ pub fn verify_ed25519_signal_proof(
     envelope
         .validate_structural()
         .map_err(|error| VerifierError::Binding(error.to_string()))?;
+    if envelope.sender_actor_id.as_realm_actor_id().is_some() {
+        let device = envelope
+            .sender_endpoint
+            .device_id()
+            .ok_or_else(|| VerifierError::Binding("Realm Signal requires a Device".into()))?;
+        let raw = public_key
+            .ed25519_bytes()
+            .map_err(|error| VerifierError::UnsupportedKey(error.to_string()))?;
+        let key = arkret_canonical::ed25519_pubkey_to_did_key_multibase(&raw);
+        if envelope.proof.verification_method.as_str() != format!("did:key:{key}#{device}") {
+            return Err(VerifierError::Binding(
+                "Realm Signal device key mismatch".into(),
+            ));
+        }
+    }
     let binding_bytes = envelope
         .proof_binding_bytes()
         .map_err(|err| VerifierError::Encoding(format!("signal proof binding object: {err}")))?;

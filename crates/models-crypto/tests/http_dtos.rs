@@ -174,7 +174,10 @@ fn keypackages_claim_outcome_uses_typed_records_and_failures() {
             .as_str(),
         principal
     );
-    assert!(parsed.claims[0].device_authorize_event_id.is_some());
+    assert_eq!(
+        parsed.claims[0].authorization_event_id,
+        parsed.claims[0].claim_attestation.authorization_event_ref
+    );
 
     let malformed_claim = json!({
         "claims": [{
@@ -323,7 +326,7 @@ fn claim_selectors_reject_explicit_null() {
         for field in [
             "target_account_id",
             "requester_account_id",
-            "target_agent_id",
+            "target_agent_account_id",
             "target_agent_verification_method",
             "target_agent_key_authorize_event_id",
             "timeout_ms",
@@ -362,6 +365,24 @@ fn claim_arrays_preserve_presence_and_timeout_obeys_schema_minimum() {
         let self_body: KeyPackagesClaimRequestBody =
             serde_json::from_value(signed.clone()).unwrap();
         self_body.validate_shape().unwrap();
+        for source in [true, false] {
+            let mut other = self_body.clone();
+            let station = "ak:did_core:web:unrelated-station.example".parse().unwrap();
+            if source {
+                other.service_binding.source_id = station;
+            } else {
+                other.service_binding.destination_id = station;
+            }
+            assert!(other.validate_shape().is_err());
+            assert!(
+                arkret_models_crypto::keypackage_claim_authorization_signing_bytes(
+                    &unsigned,
+                    &other.service_binding,
+                    &other.requester_authorization
+                )
+                .is_err()
+            );
+        }
         let peer_body: KeyPackagesClaimRequestBody =
             serde_json::from_value(signed.clone()).unwrap();
         peer_body.validate_shape().unwrap();
@@ -466,16 +487,42 @@ fn durable_recipient_receipt_rejects_retired_members_and_null() {
     let receipt = &request;
     let parsed: RecipientMlsDurableReceipt = serde_json::from_value(receipt.clone()).unwrap();
     assert_eq!(serde_json::to_value(&parsed).unwrap(), *receipt);
+    for field in [
+        "recipient_actor_id",
+        "recipient_endpoint",
+        "authorization_event_id",
+    ] {
+        let mut incomplete = receipt.clone();
+        incomplete.as_object_mut().unwrap().remove(field);
+        assert!(
+            serde_json::from_value::<RecipientMlsDurableReceipt>(incomplete).is_err(),
+            "{field}"
+        );
+    }
+    let mut different_method = receipt.clone();
+    different_method["recipient_endpoint"]["verification_method"] =
+        json!("did:web:other.example#runtime");
+    assert!(
+        serde_json::from_value::<RecipientMlsDurableReceipt>(different_method.clone()).is_err()
+    );
+    different_method["signature"]["verification_method"] =
+        different_method["recipient_endpoint"]["verification_method"].clone();
+    assert!(serde_json::from_value::<RecipientMlsDurableReceipt>(different_method).is_err());
+    let mut another_authorization = parsed.clone();
+    another_authorization.authorization_event_id =
+        arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [12; 32]);
+    assert_ne!(
+        parsed.canonical_signing_bytes().unwrap(),
+        another_authorization.canonical_signing_bytes().unwrap()
+    );
     let mut device = parsed;
-    device.recipient = arkret_models_crypto::RecipientMlsDurableSigner::Device {
-        recipient_account_id: arkret_wire::AccountId::new(
-            "ak:did_core:web:alice.example".parse().unwrap(),
-            device.recipient_id.clone(),
-        ),
-        recipient_device_id: "ak:device:01964137-0000-7000-8000-000000000001"
+    device.recipient_actor_id = arkret_wire::ActorId::account(arkret_wire::AccountId::new(
+        "ak:did_core:web:alice.example".parse().unwrap(),
+        device.recipient_id.clone(),
+    ));
+    device.recipient_endpoint = arkret_wire::EndpointId::Device {
+        device_id: "ak:device:01964137-0000-7000-8000-000000000001"
             .parse()
-            .unwrap(),
-        device_verification_method: arkret_wire::DidUrl::new("did:web:alice.example#device")
             .unwrap(),
     };
     device.signature.kid = serde_json::from_value(json!("did:web:alice.example#device")).unwrap();

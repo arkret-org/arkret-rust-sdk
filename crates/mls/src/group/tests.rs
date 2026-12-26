@@ -2030,10 +2030,10 @@ fn signal_same_actor_devices_separate_key_nonce_and_replay_domains() {
     let key_ref = SignalKeyRef {
         group_state_ref: event(1).to_string(),
     };
-    let binding = |device_id| SignalAeadBinding {
+    let binding = |sender_endpoint| SignalAeadBinding {
         scope_ref: &scope,
         sender_actor_id: &actor,
-        sender_device_id: Some(device_id),
+        sender_endpoint,
         authority_commit_id: &authority_head,
         signal_class: SignalClass::Session,
         sent_at: "2026-11-08T00:00:00Z".parse().unwrap(),
@@ -2044,8 +2044,14 @@ fn signal_same_actor_devices_separate_key_nonce_and_replay_domains() {
         aead_profile: ARKRET_MLS_CIPHERSUITE_CANONICAL_ID,
         epoch: first.epoch(),
     };
-    let first_binding = binding(&first_device);
-    let second_binding = binding(&second_device);
+    let first_endpoint = EndpointId::Device {
+        device_id: first_device.clone(),
+    };
+    let second_endpoint = EndpointId::Device {
+        device_id: second_device.clone(),
+    };
+    let first_binding = binding(&first_endpoint);
+    let second_binding = binding(&second_endpoint);
     let first_plaintext = b"first device confidential Signal";
     let second_plaintext = b"other device different Signal!!";
     let first_payload = first

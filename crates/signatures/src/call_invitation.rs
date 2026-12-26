@@ -179,7 +179,7 @@ mod tests {
         let mut envelope: SignalEnvelope = serde_json::from_value(json!({
             "scope_ref":{"kind":"realm","realm_id":"ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI"},
             "sender_actor_id":ActorId::account(account("alice")),
-            "sender_device_id":"ak:device:01904100-0000-7000-8000-bbbbbbbbbbbb",
+            "sender_endpoint":{"kind":"device","device_id":"ak:device:01904100-0000-7000-8000-bbbbbbbbbbbb"},
             "authority_commit_id":arkret_wire::StreamCommitId::from_digest([42;32]),
             "signal_class":"setup", "sent_at":"2026-10-14T08:00:00.000Z", "expires_at":"2026-10-14T08:01:00.000Z",
             "encrypted_payload":{"encryption_profile":arkret_wire::SIGNAL_AEAD_SCHEME,"key_ref":{"group_state_ref":"ak:event:AdIAmf-J5rIPxEomGXwJblJdhNg-TllVN8uRTI85EUIM"},"purpose":arkret_wire::SIGNAL_AEAD_PURPOSE,"aead_profile":"MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519","epoch":"7","nonce":"AAAAAAAAAAAAAAAA","ciphertext":"Q2lwaGVydGV4dFBsYWNlaG9sZGVy"},

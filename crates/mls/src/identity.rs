@@ -4,10 +4,9 @@ use arkret_canonical::{Timestamp, base64url_decode, base64url_encode};
 use arkret_models_crypto::{
     KeyOperationSignature, KeyPackageUploadEntry, KeyPackagesUploadRequestBody,
     MLS_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE, MlsEndpointIdentity, MlsGovernanceBindingPayload,
-    MlsKeyPackageRecord, RecipientMlsDurableReceipt, RecipientMlsDurableSigner,
-    decode_keypackage_capability_extension, decode_mls_basic_credential_identity,
-    mls_basic_credential_identity, mls_key_package_record_upload_entry,
-    validate_advertised_keypackage_capabilities,
+    MlsKeyPackageRecord, RecipientMlsDurableReceipt, decode_keypackage_capability_extension,
+    decode_mls_basic_credential_identity, mls_basic_credential_identity,
+    mls_key_package_record_upload_entry, validate_advertised_keypackage_capabilities,
 };
 use arkret_wire::{
     ActorId, CommittedEventFullView, DeviceId, DidCoreId, DidUrl, EventKind, Hash,
@@ -110,28 +109,26 @@ fn project_claim_key_package(
     claim
         .validate_shape()
         .map_err(|error| Error::Protocol(error.to_owned()))?;
-    let endpoint = match (
-        &claim.actor_id,
-        &claim.device_id,
-        &claim.agent_verification_method,
-        &claim.agent_key_authorize_event_id,
-    ) {
-        (ActorId::Realm { realm_actor_id }, Some(device), None, None) => {
+    let endpoint = match (&claim.actor_id, &claim.endpoint) {
+        (ActorId::Realm { realm_actor_id }, arkret_wire::EndpointId::Device { device_id }) => {
             MlsEndpointIdentity::RealmDevice {
                 realm_actor_id: realm_actor_id.clone(),
-                device_id: device.clone(),
+                device_id: device_id.clone(),
             }
         }
-        (ActorId::Account { account_id }, Some(device), None, None) => {
-            MlsEndpointIdentity::human_device(account_id.principal_id.clone(), device.clone())
+        (ActorId::Account { account_id }, arkret_wire::EndpointId::Device { device_id }) => {
+            MlsEndpointIdentity::human_device(account_id.principal_id.clone(), device_id.clone())
         }
-        (ActorId::Account { account_id }, None, Some(method), Some(event)) => {
-            MlsEndpointIdentity::agent_runtime(
-                account_id.principal_id.clone(),
-                method.clone(),
-                event.clone(),
-            )?
-        }
+        (
+            ActorId::Account { account_id },
+            arkret_wire::EndpointId::AgentRuntime {
+                verification_method,
+            },
+        ) => MlsEndpointIdentity::agent_runtime(
+            account_id.principal_id.clone(),
+            verification_method.clone(),
+            claim.authorization_event_id.clone(),
+        )?,
         _ => {
             return Err(Error::Protocol(
                 "claim must select a Device or Agent endpoint".to_owned(),
@@ -636,7 +633,15 @@ impl ArkretMlsIdentity {
             issuer_device_id: owner_device,
             endpoint_subject: EndpointSubject::OwnedAgentRuntime {
                 agent_id: actor.principal_id.clone(),
-                key_id: arkret_wire::AgentKeyId::new("codec-runtime")?,
+                key_id: arkret_wire::AgentKeyId::new(
+                    verification_method
+                        .as_str()
+                        .split_once('#')
+                        .ok_or_else(|| {
+                            Error::Protocol("test Agent requires a runtime fragment".into())
+                        })?
+                        .1,
+                )?,
                 verification_method: verification_method.clone(),
                 signing_key: bytes(signer.0.public())?,
                 agent_key_scope_digest: Hash::new(arkret_canonical::sha256_digest(b"codec-only"))

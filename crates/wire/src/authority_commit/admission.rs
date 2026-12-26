@@ -14,6 +14,23 @@ pub enum EndpointId {
     AgentRuntime { verification_method: DidUrl },
 }
 
+impl EndpointId {
+    pub fn device_id(&self) -> Option<&DeviceId> {
+        match self {
+            Self::Device { device_id } => Some(device_id),
+            Self::AgentRuntime { .. } => None,
+        }
+    }
+    pub fn agent_verification_method(&self) -> Option<&DidUrl> {
+        match self {
+            Self::AgentRuntime {
+                verification_method,
+            } => Some(verification_method),
+            Self::Device { .. } => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MlsWelcomeDelivery {
@@ -581,6 +598,18 @@ impl EventAdmissionSubmission {
                 });
             }
             claim.validate()?;
+            let supplied = self.event.payload.get("runtime_installation_id");
+            if !matches!(
+                (supplied, claim.runtime_installation_id.as_ref()),
+                (None, None)
+            ) && !matches!((supplied, claim.runtime_installation_id.as_ref()),
+                    (Some(Value::String(id)), Some(signed)) if id == signed.as_str())
+            {
+                return Err(WireError::ProtocolCode {
+                    code: crate::ErrorCode::SchemaViolation,
+                    message: "Agent authorization and claim runtime_installation_id differ".into(),
+                });
+            }
         }
         if self
             .approval_signatures
@@ -678,8 +707,7 @@ pub struct ReadCursorPosition {
 )]
 pub struct ReadCursorMarker {
     pub realm_id: RealmId,
-
-    pub device_id: DeviceId,
+    pub endpoint: EndpointId,
     pub read_scope: ReadCursorScope,
     pub position: ReadCursorPosition,
     #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]

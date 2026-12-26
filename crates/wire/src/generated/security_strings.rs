@@ -1159,6 +1159,7 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "agent_account_id",
             "controller_account_id",
             "principal_control_realm_id",
+            "runtime_installation_id?",
             "public_key_digest",
             "signature_algorithm",
             "created_at",
@@ -1568,7 +1569,7 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         binding_fields: &[
             "envelope_digest",
             "sender_actor_id",
-            "sender_device_id?",
+            "sender_endpoint",
             "verification_method",
             "created_at",
             "domain?",

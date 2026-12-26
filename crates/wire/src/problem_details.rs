@@ -477,6 +477,24 @@ impl RetryHint {
 }
 
 impl Problem {
+    /// An authenticated caller has insufficient votes at a known approval gate.
+    pub fn approval_shortfall(
+        action: crate::CapabilityActionId,
+        required: u64,
+        counted: u64,
+    ) -> crate::Result<Self> {
+        let problem = Self::from_members(
+            "approval_required".into(),
+            403,
+            "Additional approvals are required".into(),
+        )
+        .with_extension("action", Value::from(action.as_str()))
+        .with_extension("effective_min_approver_count", Value::from(required))
+        .with_extension("counted_approver_count", Value::from(counted));
+        problem.validate()?;
+        Ok(problem)
+    }
+
     /// Validate the core RFC 9457 fields against the Arkret Problem schema.
     pub fn validate(&self) -> crate::Result<()> {
         let invalid = || crate::WireError::Protocol("invalid Arkret HTTP Problem Details".into());
@@ -535,6 +553,31 @@ impl Problem {
             .unwrap_or(code);
         let (base, _, class) =
             crate::error_codes::problem_projection(selector).ok_or_else(invalid)?;
+        if selector == "approval_required" {
+            let required = self
+                .extensions
+                .get("effective_min_approver_count")
+                .and_then(Value::as_u64)
+                .ok_or_else(invalid)?;
+            let counted = self
+                .extensions
+                .get("counted_approver_count")
+                .and_then(Value::as_u64)
+                .ok_or_else(invalid)?;
+            if self.status != 403
+                || !(1..=8).contains(&required)
+                || counted >= required
+                || self.extensions.len() != 4
+                || self
+                    .extensions
+                    .get("action")
+                    .and_then(Value::as_str)
+                    .and_then(crate::CapabilityActionId::from_wire)
+                    .is_none()
+            {
+                return Err(invalid());
+            }
+        }
         if base.as_str() != code || class != self.recovery_class {
             return Err(invalid());
         }

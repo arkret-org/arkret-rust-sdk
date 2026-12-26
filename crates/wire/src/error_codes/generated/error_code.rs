@@ -39,9 +39,9 @@ pub enum ErrorCode {
     AuthExpired,
     /// Capability, policy, or visibility rules deny the request.
     CapabilityDenied,
-    /// Private CAS conflict for registered account data, push installation or Agent settlement
-    /// operations. Only the corresponding account data contract may disclose current_entry to
-    /// its authorized owner. Shared stream submissions use failed_precondition.
+    /// Private conflicts only for registered Account Data, ak.agent.participation.set, push
+    /// installation and Agent settlement slots. Only Account Data may disclose current_entry to
+    /// its authorized owner. Settlement discloses no slot data.
     CasConflict,
     /// A required claim, attestation, or presentation is missing.
     ClaimRequired,
@@ -71,8 +71,7 @@ pub enum ErrorCode {
     PayloadTooLarge,
     /// Storage, bandwidth, or compute quota was exceeded.
     QuotaExceeded,
-    /// The caller exceeded the current rate limit policy.edge.push.command.notify.v1 (see
-    /// reason_codes[]).
+    /// The caller exceeded the current rate limit policy.
     RateLimited,
     /// Parsed input does not satisfy the declared schema contract.
     SchemaViolation,
@@ -536,6 +535,161 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             501,
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
+        "account_data_key_not_backed_up" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "account_status_binding_rollback" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "account_status_record_fork" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "account_status_record_stale" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "account_status_transition_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "accountability_grant_missing" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "aead_nonce_counter_replay" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "agent_deactivated" => Some((
+            ErrorCode::AccountStateBlocked,
+            403,
+            crate::RecoveryClass::ReauthenticateOrRecover,
+        )),
+        "agent_grant_exceeds_key_scope" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "agent_key_authorization_expired" => Some((
+            ErrorCode::AuthExpired,
+            401,
+            crate::RecoveryClass::RefreshAuthAndRetry,
+        )),
+        "agent_key_scope_reauthorization_required" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "agent_participation_ceiling_unresolved" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "agent_participation_ceiling_widen" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "agent_paused" => Some((
+            ErrorCode::AccountStateBlocked,
+            403,
+            crate::RecoveryClass::ReauthenticateOrRecover,
+        )),
+        "agent_pcr_genesis_declaration_conflict" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "agent_pcr_genesis_declaration_missing" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "agent_provisioning_already_declared" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "agent_reply_not_permitted" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "agent_request_already_approved" => Some((
+            ErrorCode::DuplicateConflict,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "agent_request_terminal_closed" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "agent_requested_scope_commitment_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "agent_session_scope_refresh_required" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "applet_namespace_mismatch" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "approval_already_consumed" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "approval_carrier_unregistered" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "approval_nonce_reused" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "approval_required" => Some((
+            ErrorCode::ClaimRequired,
+            403,
+            crate::RecoveryClass::AwaitExternalGate,
+        )),
+        "authority_expiry_widening" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "authority_regrant_denied" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "backup_delete_breaks_live_key_coverage" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "backup_omits_in_use_secret" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
         "backup_revision_stale" => Some((
             ErrorCode::FailedPrecondition,
             409,
@@ -546,9 +700,384 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             409,
             crate::RecoveryClass::ResyncStateAndRebase,
         )),
+        "backup_superseded_by_replacement" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "blob_redacted" => Some((
+            ErrorCode::NotFound,
+            404,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "calendar_activation_mismatch" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "calendar_tzdb_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "call_moderation_unauthorised" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "call_participant_removed" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "call_state_terminal" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "call_state_transition_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "cbor_bounds_invalid" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "cbor_not_deterministic" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "challenge_expired" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "challenge_failed" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "challenge_proof_invalid" => Some((
+            ErrorCode::SignatureInvalid,
+            401,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "claim_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "cross_domain_replay_rejected" => Some((
+            ErrorCode::DuplicateConflict,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "cross_realm_structural_relation" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "device_message_id_conflict" => Some((
+            ErrorCode::DuplicateConflict,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "direct_conversation_binding_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "direct_conversation_founding_unit_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "direct_conversation_invite_forbidden" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "direct_conversation_member_count_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "direct_conversation_pair_materialization_conflict" => Some((
+            ErrorCode::DuplicateConflict,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "direct_conversation_participant_authority_denied" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "direct_conversation_root_mask_violation" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "direct_conversation_slot_already_committed" => Some((
+            ErrorCode::DuplicateConflict,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "direct_conversation_space_forbidden" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "direct_conversation_terminal_forbidden" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "direct_conversation_third_party_member_forbidden" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "direct_download_disallowed_presign_forbidden" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "effective_scope_reducer_managed" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "egress_policy_denied" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
         "encrypted_scope_server_search_forbidden" => Some((
             ErrorCode::CapabilityDenied,
             403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "epoch_update_required" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::AwaitExternalGate,
+        )),
+        "erasure_pending_is_terminal" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "erasure_request_already_pending" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "erasure_status_token_expired" => Some((
+            ErrorCode::AuthExpired,
+            401,
+            crate::RecoveryClass::RefreshAuthAndRetry,
+        )),
+        "event_id_digest_mismatch" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "focus_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "founding_device_commitment_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "gate_check_failed" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "governance_binding_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "grant_exceeds_issuer_authority" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "grant_relinquish_not_subject" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "grant_validity_window_empty" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "historical_did_evidence_invalid" => Some((
+            ErrorCode::SignatureInvalid,
+            401,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "human_approval_required" => Some((
+            ErrorCode::ClaimRequired,
+            403,
+            crate::RecoveryClass::AwaitExternalGate,
+        )),
+        "identity_creation_already_accepted" => Some((
+            ErrorCode::DuplicateConflict,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "identity_creation_lease_fenced" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "identity_method_evidence_invalid" => Some((
+            ErrorCode::SignatureInvalid,
+            401,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "initial_session_request_mismatch" => Some((
+            ErrorCode::DuplicateConflict,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "invalid_ack_token" => Some((
+            ErrorCode::InvalidRequest,
+            400,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "invalid_membership_transition" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "invite_already_terminal" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "invite_directed_invitee_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "invite_live_target_occupied" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "join_policy_duplicate_gate_id" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "join_rule_policy_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "key_backup_wire_schema_required" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "last_resort_not_supported" => Some((
+            ErrorCode::Unsupported,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "legal_hold_active" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "media_negotiation_timeout" => Some((
+            ErrorCode::TemporarilyUnavailable,
+            503,
+            crate::RecoveryClass::RetryExactBackoff,
+        )),
+        "media_plaintext_service_not_authorised" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "media_service_binding_uncovered" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "media_service_foci_required" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "member_identity_proof_invalid" => Some((
+            ErrorCode::SignatureInvalid,
+            401,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "member_identity_state_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "member_identity_unknown_segment" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "mimi_draft_unsupported" => Some((
+            ErrorCode::Unsupported,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "mimi_governance_binding_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "mimi_governance_binding_missing" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "mimi_observer_write_forbidden" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "mimi_policy_revision_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "mimi_room_binding_migration_proof_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "mimi_room_binding_status_transition_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "mimi_room_state_incompatible" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "mls_activation_irreversible" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
         "mls_activation_required" => Some((
@@ -566,17 +1095,557 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             409,
             crate::RecoveryClass::AwaitExternalGate,
         )),
+        "mls_governance_binding_stale" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "moderation_control_split" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "moderation_state_conflict" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "not_member" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "object_id_not_event_derived" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "participant_binding_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "patch_atomic_conflict" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "patch_path_invalid" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "patch_path_reducer_managed" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "patch_unset_redactable_field" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "redaction_preserve_invalid_path" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
         "redaction_preserve_not_strict_subset" => Some((
             ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::ResyncStateAndRebase,
+        )),
+        "pcr_genesis_conflict" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "pcr_genesis_unit_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "pin_target_not_pinned" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "policy_revision_gap" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "policy_revoked" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "poll_already_closed" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "poll_close_not_creator" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "poll_close_redaction_forbidden" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "poll_immutable_field_modified" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "primary_track_required" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "principal_control_event_kind_forbidden" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "principal_deactivated" => Some((
+            ErrorCode::AccountStateBlocked,
+            403,
+            crate::RecoveryClass::ReauthenticateOrRecover,
+        )),
+        "private_attachment" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "proof_invalid" => Some((
+            ErrorCode::SignatureInvalid,
+            401,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "push_route_inline_registration_required" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "push_route_limit_exceeded" => Some((
+            ErrorCode::QuotaExceeded,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "rank_rebalance_not_needed" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "rank_rebalance_stale_snapshot" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "realm_alias_authority_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "realm_already_exists" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "realm_authority_controller_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "realm_authority_root_conflict" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "realm_authority_root_missing" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "realm_id_not_event_derived" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "realm_link_invalid_transition" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "realm_link_self_reference" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "realm_organization_authorization_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "realm_organization_expired" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "recording_consent_required" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "recording_denied" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
         )),
         "recording_state_transition_invalid" => Some((
             ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::ResyncStateAndRebase,
         )),
+        "recovery_evidence_unbound" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "recovery_policy_genesis_not_v1" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "recovery_policy_revision_not_monotonic" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "recovery_policy_supersedes_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "recovery_principal_isolation" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "recovery_proof_kind_unknown" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "recovery_required" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::ReauthenticateOrRecover,
+        )),
+        "recovery_session_challenge_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "reducer_projection_failed" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "relation_kind_contains_derived" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "relation_kind_watches_derived" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "relation_replace_cross_realm_forbidden" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "relation_replace_same_target" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "resolution_history_ancestor_unknown" => Some((
+            ErrorCode::InvalidRequest,
+            400,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "routing_unlinkability_presign_forbidden" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "rsvp_basis_malformed" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "rsvp_occurrence_not_canonical" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
         "scope_ref_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "secret_id_reused_for_different_key" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "segment_bounds_invalid" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "segment_replay" => Some((
+            ErrorCode::DuplicateConflict,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "segment_sequence_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "segment_stream_truncated" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "selector_actor_wildcard_forbidden" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "selector_too_complex" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "series_chain_broken" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "series_predecessor_not_found" => Some((
+            ErrorCode::NotFound,
+            404,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "series_seq_not_monotonic" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "service_not_plaintext_visible" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "service_prerotation_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "service_route_fork" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "session_focus_already_committed" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "sidecar_create_denied" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "signal_plaintext_forbidden" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "snapshot_capacity_exceeded" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "state_entry_limit_exceeded" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "space_already_terminal" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "space_has_live_dependents" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "space_not_active" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "space_not_archived" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "space_parent_cycle" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "space_parent_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "space_parent_unreadable" => Some((
+            ErrorCode::NotFound,
+            404,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "space_realm_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "strand_already_terminal" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "strand_not_active" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "strand_not_archived" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "structure_depth_exceeded" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "test_signing_material_denied" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "transcription_denied" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "unknown_event_kind" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "unknown_field" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "unknown_focus_type" => Some((
+            ErrorCode::Unsupported,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "unsupported_aead_profile" => Some((
+            ErrorCode::Unsupported,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "unsupported_attachment_scheme" => Some((
+            ErrorCode::Unsupported,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "unsupported_ciphersuite" => Some((
+            ErrorCode::Unsupported,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "unsupported_digest_algorithm" => Some((
+            ErrorCode::Unsupported,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "unsupported_signature_algorithm" => Some((
+            ErrorCode::Unsupported,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "untrusted_backup_signature" => Some((
+            ErrorCode::SignatureInvalid,
+            401,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "verification_method_principal_mismatch" => Some((
+            ErrorCode::SignatureInvalid,
+            401,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "watch_must_be_self" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "webvh_cache_too_stale" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "webvh_witness_controlling_organization_unverified" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "webvh_witness_evidence_stale" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "webvh_witness_parameter_malformed" => Some((
+            ErrorCode::SchemaViolation,
+            422,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "webvh_witness_proof_invalid" => Some((
+            ErrorCode::SignatureInvalid,
+            401,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "webvh_witness_proofs_unavailable" => Some((
+            ErrorCode::TemporarilyUnavailable,
+            503,
+            crate::RecoveryClass::RetryExactBackoff,
+        )),
+        "webvh_witness_threshold_not_met" => Some((
             ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::FailTerminalNoRetry,
@@ -687,7 +1756,7 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
         "policy_revision_rollback" => Some((
-            ErrorCode::CasConflict,
+            ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::ResyncStateAndRebase,
         )),
@@ -731,10 +1800,10 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             405,
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
-        "conflict" => Some((
+        "commit_revision_mismatch" => Some((
             ErrorCode::FailedPrecondition,
             409,
-            crate::RecoveryClass::FailTerminalNoRetry,
+            crate::RecoveryClass::ResyncStateAndRebase,
         )),
         "discussion_track_disabled" => Some((
             ErrorCode::FailedPrecondition,
@@ -772,7 +1841,7 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
         "epoch_mismatch" => Some((
-            ErrorCode::CasConflict,
+            ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::ResyncStateAndRebase,
         )),
@@ -797,9 +1866,9 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
         "state_mismatch" => Some((
-            ErrorCode::CasConflict,
+            ErrorCode::FailedPrecondition,
             409,
-            crate::RecoveryClass::ResyncStateAndRebase,
+            crate::RecoveryClass::IsolateScopeDegrade,
         )),
         "limit_exceeded" => Some((
             ErrorCode::PayloadTooLarge,
@@ -986,11 +2055,6 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             409,
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
-        "unsupported_profile" => Some((
-            ErrorCode::Unsupported,
-            422,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
         "direct_conversation_unavailable" => Some((
             ErrorCode::FailedPrecondition,
             409,
@@ -1027,7 +2091,7 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
         "applet_install_plan_mismatch" => Some((
-            ErrorCode::CasConflict,
+            ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::ResyncStateAndRebase,
         )),
@@ -1162,14 +2226,14 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
         "contact_scope_stale" => Some((
-            ErrorCode::CasConflict,
+            ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::ResyncStateAndRebase,
         )),
         "contact_lineage_conflict" => Some((
-            ErrorCode::CasConflict,
+            ErrorCode::FailedPrecondition,
             409,
-            crate::RecoveryClass::ResyncStateAndRebase,
+            crate::RecoveryClass::IsolateScopeDegrade,
         )),
         "dependency_missing" => Some((
             ErrorCode::StreamResyncRequired,
@@ -1212,7 +2276,7 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             crate::RecoveryClass::ReauthenticateOrRecover,
         )),
         "outgoing_higher_priority_request_active" => Some((
-            ErrorCode::CasConflict,
+            ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::ResyncStateAndRebase,
         )),

@@ -204,10 +204,12 @@ pub fn verified_keypackage_consume_signing_key(
     receipt
         .validate_shape()
         .map_err(|error| WireError::Protocol(error.into()))?;
-    if !matches!(
-        &receipt.recipient_durable_receipt.recipient,
-        arkret_models_crypto::RecipientMlsDurableSigner::RealmDevice { .. }
-    ) && expected_issuer != &receipt.recipient_durable_receipt.recipient_id
+    if receipt
+        .recipient_durable_receipt
+        .recipient_actor_id
+        .as_realm_actor_id()
+        .is_none()
+        && expected_issuer != &receipt.recipient_durable_receipt.recipient_id
     {
         return Err(WireError::Protocol(
             "ordinary recipient consume signer differs from its fixed Station".into(),

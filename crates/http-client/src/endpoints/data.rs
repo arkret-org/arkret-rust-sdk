@@ -761,6 +761,9 @@ impl Client {
         &self,
         request: &KeyPackagesRevokeRequestBody,
     ) -> Result<KeyPackagesRevokeResponseBody> {
+        request
+            .validate_shape()
+            .map_err(|reason| Error::Protocol(reason.into()))?;
         self.send_operation(Operation::SelfKeysKeypackagesCommandRevokeV1, request)
             .await
     }
@@ -932,10 +935,8 @@ fn verify_consume_response(
     let method = key.verification_method.as_str();
     let issuer = arkret_identity::verification_method_did(method)
         .map_err(|error| Error::Protocol(error.to_string()))?;
-    if !matches!(
-        request.recipient,
-        arkret_models_crypto::RecipientMlsDurableSigner::RealmDevice { .. }
-    ) && arkret_wire::project_did_to_core_id(&issuer)? != request.recipient_id
+    if request.recipient_actor_id.as_realm_actor_id().is_none()
+        && arkret_wire::project_did_to_core_id(&issuer)? != request.recipient_id
     {
         return Err(Error::Protocol(
             "consume signer differs from recipient Station".into(),

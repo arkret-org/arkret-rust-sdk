@@ -38,7 +38,7 @@ use crate::signal_message_stream::MessageStreamFrame;
 /// This is deliberately only a numeric value, not a Signal identity.  Gaps
 /// are valid (for example after a durable block reservation or failed send),
 /// while a receiver must reject any value that does not advance its
-/// `(sender_device_id, scope_ref)` high-water mark.
+/// `(sender_actor_id, sender_endpoint.device_id, scope_ref)` high-water mark.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(
     Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
@@ -86,7 +86,10 @@ impl SignalSequenceDomain {
         envelope: &SignalEnvelope,
         agent_public_key_digest: Option<Hash>,
     ) -> Result<Self> {
-        let endpoint = match (envelope.sender_device_id.as_ref(), agent_public_key_digest) {
+        let endpoint = match (
+            envelope.sender_endpoint.device_id(),
+            agent_public_key_digest,
+        ) {
             (Some(device_id), None) => SignalSequenceEndpoint::AccountDevice {
                 device_id: device_id.clone(),
             },

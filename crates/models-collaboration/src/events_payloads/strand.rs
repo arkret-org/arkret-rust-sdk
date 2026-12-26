@@ -158,7 +158,7 @@ impl StrandPatchPayload {
             .as_ref()
             .is_some_and(|id| id != current_commit_id)
         {
-            return Err(WireError::Protocol("cas_conflict".into()));
+            return Err(WireError::Protocol("commit_revision_mismatch".into()));
         }
         self.validate_chat_rank_target(current_value)
     }

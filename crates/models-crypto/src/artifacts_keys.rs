@@ -346,16 +346,10 @@ pub struct KeyPackageClaimRecord {
     pub claim_id: String,
     pub keypackage_ref: String,
     pub actor_id: ActorId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub device_id: Option<DeviceId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agent_verification_method: Option<DidUrl>,
+    pub endpoint: arkret_wire::EndpointId,
+    pub authorization_event_id: EventId,
     pub keypackage: String,
     pub capabilities: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub device_authorize_event_id: Option<EventId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agent_key_authorize_event_id: Option<EventId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -372,32 +366,10 @@ struct KeyPackageClaimRecordWire {
     claim_id: String,
     keypackage_ref: String,
     actor_id: ActorId,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    device_id: Option<DeviceId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    agent_verification_method: Option<DidUrl>,
+    endpoint: arkret_wire::EndpointId,
+    authorization_event_id: EventId,
     keypackage: String,
     capabilities: Vec<String>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    device_authorize_event_id: Option<EventId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    agent_key_authorize_event_id: Option<EventId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     expires_at: Timestamp,
     #[serde(
@@ -422,12 +394,10 @@ impl From<KeyPackageClaimRecord> for KeyPackageClaimRecordWire {
             claim_id: record.claim_id,
             keypackage_ref: record.keypackage_ref,
             actor_id: record.actor_id,
-            device_id: record.device_id,
-            agent_verification_method: record.agent_verification_method,
+            endpoint: record.endpoint,
             keypackage: record.keypackage,
             capabilities: record.capabilities,
-            device_authorize_event_id: record.device_authorize_event_id,
-            agent_key_authorize_event_id: record.agent_key_authorize_event_id,
+            authorization_event_id: record.authorization_event_id,
             expires_at: record.expires_at,
             revocation_status: record.revocation_status,
             last_resort: record.last_resort,
@@ -447,12 +417,10 @@ impl<'de> Deserialize<'de> for KeyPackageClaimRecord {
             claim_id: wire.claim_id,
             keypackage_ref: wire.keypackage_ref,
             actor_id: wire.actor_id,
-            device_id: wire.device_id,
-            agent_verification_method: wire.agent_verification_method,
+            endpoint: wire.endpoint,
             keypackage: wire.keypackage,
             capabilities: wire.capabilities,
-            device_authorize_event_id: wire.device_authorize_event_id,
-            agent_key_authorize_event_id: wire.agent_key_authorize_event_id,
+            authorization_event_id: wire.authorization_event_id,
             expires_at: wire.expires_at,
             revocation_status: wire.revocation_status,
             last_resort: wire.last_resort,
@@ -492,16 +460,15 @@ impl KeyPackageClaimRecord {
         }) {
             return Err("claim revocation_status is not registered");
         }
-        match (
-            &self.device_id,
-            &self.device_authorize_event_id,
-            &self.agent_verification_method,
-            &self.agent_key_authorize_event_id,
-        ) {
-            (Some(_), Some(_), None, None) => Ok(()),
-            (None, None, Some(_), Some(_)) if self.actor_id.as_account_id().is_some() => Ok(()),
-            _ => Err("claim must select exactly one endpoint authority branch"),
+        if self.claim_attestation.actor_id != self.actor_id
+            || self.claim_attestation.endpoint != self.endpoint
+            || self.claim_attestation.authorization_event_ref != self.authorization_event_id
+            || (self.actor_id.as_account_id().is_none()
+                && !matches!(self.endpoint, arkret_wire::EndpointId::Device { .. }))
+        {
+            return Err("claim actor, endpoint and authorization must match attestation");
         }
+        Ok(())
     }
 }
 
@@ -667,12 +634,10 @@ mod realm_claim_record_tests {
             keypackage_ref:
                 "sha256:1111111111111111111111111111111111111111111111111111111111111111".into(),
             actor_id: actor.clone(),
-            device_id: Some(device),
-            agent_verification_method: None,
+            endpoint: arkret_wire::EndpointId::Device { device_id: device },
             keypackage: "AQID".into(),
             capabilities: vec!["ak.content.v1".into()],
-            device_authorize_event_id: Some(authorization),
-            agent_key_authorize_event_id: None,
+            authorization_event_id: authorization,
             expires_at: "2026-10-20T00:00:00Z".parse().unwrap(),
             revocation_status: None,
             last_resort: None,
@@ -685,10 +650,11 @@ mod realm_claim_record_tests {
             ActorId::service(arkret_wire::DidCoreId::new("ak:did_core:webvh:zService").unwrap());
         assert!(invalid.validate_shape().is_err());
         invalid = record;
-        invalid.agent_verification_method =
-            Some(DidUrl::new("did:webvh:zRealmClaimRecipient:host.example#agent").unwrap());
-        invalid.agent_key_authorize_event_id = invalid.device_authorize_event_id.take();
-        invalid.device_id = None;
+        invalid.endpoint = arkret_wire::EndpointId::AgentRuntime {
+            verification_method: DidUrl::new("did:webvh:zRealmClaimRecipient:host.example#agent")
+                .unwrap(),
+        };
+        invalid.claim_attestation.endpoint = invalid.endpoint.clone();
         assert!(invalid.validate_shape().is_err());
     }
 }
