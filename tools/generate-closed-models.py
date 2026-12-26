@@ -237,6 +237,7 @@ class Generator:
             # only originate from an omitted member.
             codecs = {
                 "endpoint_auth_bundles": ("arkret_wire::deserialize_endpoint_auth_bundles", "deserialize_mimi_bundles"),
+                "known_endpoint_bundle_refs": ("deserialize_bootstrap_bundle_refs",),
                 "service_resolutions": ("deserialize_service_histories", "deserialize_mimi_resolutions"),
             }
             valid = ('"Vec::is_empty"' in attrs and "default" in attrs

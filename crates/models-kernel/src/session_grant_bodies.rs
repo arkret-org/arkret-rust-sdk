@@ -18,9 +18,6 @@ use arkret_wire::{
 };
 use serde::{Deserialize, Serialize};
 
-/// Canonical intent label shared by every SessionGrant rotation digest.
-pub const AGENT_SESSION_REFRESH_OPERATION: &str = "refresh_session_grant";
-
 /// Longest validity window an Agent runtime-key refresh proof may claim.
 pub const AGENT_SESSION_REFRESH_PROOF_MAX_LIFETIME_SECONDS: i64 =
     crate::session_grants::AGENT_SESSION_PROOF_MAX_LIFETIME_SECONDS;
@@ -122,7 +119,10 @@ impl AgentSessionRefreshProof {
     pub fn canonical_signing_bytes(&self) -> Result<Vec<u8>> {
         self.validate()?;
         let value = canonical::unsigned_value(self, &["signature"])?;
-        canonical::canonical_json_bytes(&value).map_err(Into::into)
+        arkret_wire::native_signing_bytes(
+            arkret_wire::ProofContextId::AGENT_SESSION_REFRESH_PROOF_V1,
+            &value,
+        )
     }
 }
 
@@ -142,7 +142,10 @@ pub struct UnsignedAgentSessionRefreshProof {
 impl UnsignedAgentSessionRefreshProof {
     pub fn canonical_signing_bytes(&self) -> Result<Vec<u8>> {
         validate_agent_session_refresh_window(self.issued_at, self.expires_at)?;
-        canonical::canonical_json_bytes(self).map_err(Into::into)
+        arkret_wire::native_signing_bytes(
+            arkret_wire::ProofContextId::AGENT_SESSION_REFRESH_PROOF_V1,
+            self,
+        )
     }
 
     pub fn attach_signature(self, signature: Base64UrlString) -> Result<AgentSessionRefreshProof> {
@@ -177,13 +180,12 @@ fn validate_agent_session_refresh_window(
 }
 
 #[derive(Serialize)]
-struct AgentSessionRefreshRequestDigestInput<'a> {
-    operation: &'static str,
-    session_grant_digest: String,
+struct AgentSessionRefreshIntent<'a> {
     agent_account_id: &'a arkret_wire::AccountId,
     #[serde(rename = "agent_key_authorization_event_id")]
     agent_key_authorization_ref: &'a EventId,
     audience_id: &'a DidCoreId,
+    session_grant_digest: String,
     verification_method: &'a DidUrl,
 }
 
@@ -198,13 +200,13 @@ pub fn agent_session_refresh_request_digest(
     audience_id: &DidCoreId,
     verification_method: &DidUrl,
 ) -> Result<Hash> {
-    Ok(Hash::new(canonical::canonical_sha256(
-        &AgentSessionRefreshRequestDigestInput {
-            operation: AGENT_SESSION_REFRESH_OPERATION,
-            session_grant_digest: canonical::sha256_digest(session_grant.as_str().as_bytes()),
+    Ok(Hash::new(canonical::domain_prefixed_canonical_sha256(
+        arkret_wire::DomainSeparationId::AGENT_SESSION_REFRESH_INTENT_V1,
+        &AgentSessionRefreshIntent {
             agent_account_id,
             agent_key_authorization_ref,
             audience_id,
+            session_grant_digest: canonical::sha256_digest(session_grant.as_str().as_bytes()),
             verification_method,
         },
     )?)?)
@@ -238,7 +240,7 @@ pub fn session_grant_refresh_request_digest(
     holder_jkt: &str,
 ) -> Result<Hash> {
     let input = SessionGrantRefreshRequestDigestInput {
-        operation: AGENT_SESSION_REFRESH_OPERATION,
+        operation: "refresh_session_grant",
         session_grant_digest: canonical::sha256_digest(session_grant.as_str().as_bytes()),
         predecessor_session_grant_ref,
         principal_id,
@@ -479,11 +481,50 @@ mod tests {
             verification_method: DidUrl::new(VERIFICATION_METHOD).unwrap(),
         };
         let signing_bytes = unsigned.canonical_signing_bytes().unwrap();
+        assert!(signing_bytes.starts_with(b"ak.agent_session_refresh_proof.v1\n{"));
         let proof = unsigned
             .attach_signature(Base64UrlString::new(signature()).unwrap())
             .unwrap();
         assert_eq!(proof.canonical_signing_bytes().unwrap(), signing_bytes);
         assert_eq!(serde_json::to_value(&proof).unwrap(), refresh_proof_value());
+    }
+
+    #[test]
+    fn agent_refresh_matches_registered_intent_and_signed_replay_vectors() {
+        use crate::session_grants::SessionGrantRefreshRequestBody;
+
+        let fixture = arkret_schema_conformance::spec_json_artifact(
+            "fixtures/session-grant-issuance-fixture.json",
+        )
+        .unwrap();
+        let case = &fixture["agent_refresh"];
+        let predecessor = fixture["accepted_vectors"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["case_id"] == case["predecessor"])
+            .unwrap();
+        let secret: SessionGrantSecret =
+            serde_json::from_value(predecessor["session_grant"].clone()).unwrap();
+        let body: SessionGrantRefreshRequestBody =
+            serde_json::from_value(case["body"].clone()).unwrap();
+        body.validate(&secret).unwrap();
+        let original = body.refresh_request_digest().unwrap();
+        assert_eq!(
+            original.as_str(),
+            case["refresh_request_digest"].as_str().unwrap()
+        );
+        let SessionGrantRefreshRequestBody::Agent(mut agent) = body else {
+            panic!("Agent branch expected")
+        };
+        agent.agent_session_refresh_proof.signature = Base64UrlString::new(signature()).unwrap();
+        agent.validate(&secret).unwrap();
+        assert_ne!(
+            SessionGrantRefreshRequestBody::Agent(agent)
+                .refresh_request_digest()
+                .unwrap(),
+            original
+        );
     }
 
     #[test]

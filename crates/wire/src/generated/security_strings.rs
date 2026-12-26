@@ -8,12 +8,13 @@
 // Input: registry/mls-ciphersuite-registry.json
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
-// Entries: proof_contexts=30, exporter_labels=10, digest_suites=3, signature_algorithms=1,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=81, aead_profiles=2
+// Entries: proof_contexts=31, exporter_labels=10, digest_suites=3, signature_algorithms=1,
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=83, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
 pub enum ProofContextId {
+    AccountErasurePeerManifestProofV1,
     AccountErasureRecoverProofV1,
     AccountStatusRecordProofV1,
     AccountStatusReplicationReceiptProofV1,
@@ -48,6 +49,7 @@ pub enum ProofContextId {
 
 impl ProofContextId {
     pub const ALL: &'static [Self] = &[
+        Self::AccountErasurePeerManifestProofV1,
         Self::AccountErasureRecoverProofV1,
         Self::AccountStatusRecordProofV1,
         Self::AccountStatusReplicationReceiptProofV1,
@@ -80,6 +82,8 @@ impl ProofContextId {
         Self::SignalProofV1,
     ];
 
+    pub const ACCOUNT_ERASURE_PEER_MANIFEST_PROOF_V1: &'static str =
+        "ak.account_erasure_peer_manifest_proof.v1";
     pub const ACCOUNT_ERASURE_RECOVER_PROOF_V1: &'static str =
         "ak.account_erasure_recover_proof.v1";
     pub const ACCOUNT_STATUS_RECORD_PROOF_V1: &'static str = "ak.account_status_record_proof.v1";
@@ -130,6 +134,7 @@ impl ProofContextId {
 
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::AccountErasurePeerManifestProofV1 => Self::ACCOUNT_ERASURE_PEER_MANIFEST_PROOF_V1,
             Self::AccountErasureRecoverProofV1 => Self::ACCOUNT_ERASURE_RECOVER_PROOF_V1,
             Self::AccountStatusRecordProofV1 => Self::ACCOUNT_STATUS_RECORD_PROOF_V1,
             Self::AccountStatusReplicationReceiptProofV1 => {
@@ -179,6 +184,9 @@ impl ProofContextId {
 
     pub fn from_wire(value: &str) -> Option<Self> {
         match value {
+            Self::ACCOUNT_ERASURE_PEER_MANIFEST_PROOF_V1 => {
+                Some(Self::AccountErasurePeerManifestProofV1)
+            }
             Self::ACCOUNT_ERASURE_RECOVER_PROOF_V1 => Some(Self::AccountErasureRecoverProofV1),
             Self::ACCOUNT_STATUS_RECORD_PROOF_V1 => Some(Self::AccountStatusRecordProofV1),
             Self::ACCOUNT_STATUS_REPLICATION_RECEIPT_PROOF_V1 => {
@@ -249,6 +257,7 @@ pub enum DomainSeparationId {
     AgentAuthorityStateEvidenceV1,
     AgentRequestedScopeDisclosureProofV1,
     AgentSessionGrantRequestSignatureV1,
+    AgentSessionRefreshIntentV1,
     AppletConfigurationOutcomeV1,
     AppletManagedActorAuthoringRequestProofV1,
     ApprovalSignatureV1,
@@ -321,6 +330,7 @@ pub enum DomainSeparationId {
     RealmOwnerTransferAcceptanceSignatureV1,
     RealmSnapshotSignatureV1,
     RecoveryPolicyApprovalSignatureV1,
+    SessionGrantRefreshRequestV1,
     StreamCommitSignatureV1,
 }
 
@@ -334,6 +344,7 @@ impl DomainSeparationId {
         Self::AgentAuthorityStateEvidenceV1,
         Self::AgentRequestedScopeDisclosureProofV1,
         Self::AgentSessionGrantRequestSignatureV1,
+        Self::AgentSessionRefreshIntentV1,
         Self::AppletConfigurationOutcomeV1,
         Self::AppletManagedActorAuthoringRequestProofV1,
         Self::ApprovalSignatureV1,
@@ -406,6 +417,7 @@ impl DomainSeparationId {
         Self::RealmOwnerTransferAcceptanceSignatureV1,
         Self::RealmSnapshotSignatureV1,
         Self::RecoveryPolicyApprovalSignatureV1,
+        Self::SessionGrantRefreshRequestV1,
         Self::StreamCommitSignatureV1,
     ];
 
@@ -421,6 +433,7 @@ impl DomainSeparationId {
         "ak.agent_requested_scope_disclosure_proof.v1";
     pub const AGENT_SESSION_GRANT_REQUEST_SIGNATURE_V1: &'static str =
         "ak.agent_session_grant_request_signature.v1";
+    pub const AGENT_SESSION_REFRESH_INTENT_V1: &'static str = "ak.agent_session_refresh.intent.v1";
     pub const APPLET_CONFIGURATION_OUTCOME_V1: &'static str = "ak.applet.configuration_outcome.v1";
     pub const APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_PROOF_V1: &'static str =
         "ak.applet_managed_actor_authoring_request_proof.v1";
@@ -534,6 +547,8 @@ impl DomainSeparationId {
     pub const REALM_SNAPSHOT_SIGNATURE_V1: &'static str = "ak.realm_snapshot_signature.v1";
     pub const RECOVERY_POLICY_APPROVAL_SIGNATURE_V1: &'static str =
         "ak.recovery_policy_approval.signature.v1";
+    pub const SESSION_GRANT_REFRESH_REQUEST_V1: &'static str =
+        "ak.session_grant_refresh.request.v1";
     pub const STREAM_COMMIT_SIGNATURE_V1: &'static str = "ak.stream_commit_signature.v1";
 
     pub const fn as_str(self) -> &'static str {
@@ -550,6 +565,7 @@ impl DomainSeparationId {
             Self::AgentSessionGrantRequestSignatureV1 => {
                 Self::AGENT_SESSION_GRANT_REQUEST_SIGNATURE_V1
             }
+            Self::AgentSessionRefreshIntentV1 => Self::AGENT_SESSION_REFRESH_INTENT_V1,
             Self::AppletConfigurationOutcomeV1 => Self::APPLET_CONFIGURATION_OUTCOME_V1,
             Self::AppletManagedActorAuthoringRequestProofV1 => {
                 Self::APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_PROOF_V1
@@ -654,6 +670,7 @@ impl DomainSeparationId {
             }
             Self::RealmSnapshotSignatureV1 => Self::REALM_SNAPSHOT_SIGNATURE_V1,
             Self::RecoveryPolicyApprovalSignatureV1 => Self::RECOVERY_POLICY_APPROVAL_SIGNATURE_V1,
+            Self::SessionGrantRefreshRequestV1 => Self::SESSION_GRANT_REFRESH_REQUEST_V1,
             Self::StreamCommitSignatureV1 => Self::STREAM_COMMIT_SIGNATURE_V1,
         }
     }
@@ -674,6 +691,7 @@ impl DomainSeparationId {
             Self::AGENT_SESSION_GRANT_REQUEST_SIGNATURE_V1 => {
                 Some(Self::AgentSessionGrantRequestSignatureV1)
             }
+            Self::AGENT_SESSION_REFRESH_INTENT_V1 => Some(Self::AgentSessionRefreshIntentV1),
             Self::APPLET_CONFIGURATION_OUTCOME_V1 => Some(Self::AppletConfigurationOutcomeV1),
             Self::APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_PROOF_V1 => {
                 Some(Self::AppletManagedActorAuthoringRequestProofV1)
@@ -804,6 +822,7 @@ impl DomainSeparationId {
             Self::RECOVERY_POLICY_APPROVAL_SIGNATURE_V1 => {
                 Some(Self::RecoveryPolicyApprovalSignatureV1)
             }
+            Self::SESSION_GRANT_REFRESH_REQUEST_V1 => Some(Self::SessionGrantRefreshRequestV1),
             Self::STREAM_COMMIT_SIGNATURE_V1 => Some(Self::StreamCommitSignatureV1),
             _ => None,
         }
@@ -1087,6 +1106,25 @@ pub struct MlsExtensionDescriptor {
 }
 
 pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
+    ProofContextDescriptor {
+        id: ProofContextId::AccountErasurePeerManifestProofV1,
+        context: "ak.account_erasure_peer_manifest_proof.v1",
+        object_family: "account_erasure_affected_peer_manifest",
+        consumer_operation: None,
+        binding_fields: &[
+            "schema",
+            "account_status_record_id",
+            "record_digest",
+            "account_authority_id",
+            "account_id",
+            "status_sequence",
+            "total_peer_count",
+            "page_count",
+            "peers_digest",
+            "issued_at",
+        ],
+        schema_ref: "schemas/account-operations.schema.json#/$defs/account_erasure_affected_peer_manifest",
+    },
     ProofContextDescriptor {
         id: ProofContextId::AccountErasureRecoverProofV1,
         context: "ak.account_erasure_recover_proof.v1",

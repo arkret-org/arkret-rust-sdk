@@ -412,6 +412,14 @@ pub enum SessionGrantRefreshRequestBody {
 }
 
 impl SessionGrantRefreshRequestBody {
+    /// Replay identity of the entire signed request, excluding HTTP credentials and DPoP.
+    pub fn refresh_request_digest(&self) -> Result<Hash> {
+        Ok(Hash::new(canonical::domain_prefixed_canonical_sha256(
+            arkret_wire::DomainSeparationId::SESSION_GRANT_REFRESH_REQUEST_V1,
+            self,
+        )?)?)
+    }
+
     pub fn validate(&self, predecessor_session_grant: &SessionGrantSecret) -> Result<()> {
         match self {
             Self::Human(request) => request.validate(predecessor_session_grant),

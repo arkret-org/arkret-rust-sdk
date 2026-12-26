@@ -2,7 +2,7 @@
 // Generator: tools/generate-http-operation-metadata.py
 // Input: registry/contract-registry.json
 // Input: openapi/arkret-service-api.openapi.yaml
-// Entries: operations=195, response_shapes=35, default_responses=2, idempotency_carriers=35
+// Entries: operations=196, response_shapes=34, default_responses=2, idempotency_carriers=35
 
 // Used by:
 // - ak.edge.applet.authority_material.read.resolve.v1
@@ -28,6 +28,7 @@
 // - ak.self.keys.keypackages.command.upload.v1
 // - ak.self.keys.read.lookup.v1
 // - ak.self.realm_state_snapshot.head.read.resolve.v1
+// - ak.self.signal.command.send.v1
 const RESPONSES_200_03AE15CAA29E: &[HttpResponseDescriptor] = &[
     ok_empty(200),
     problem(400),
@@ -70,6 +71,34 @@ const RESPONSES_200_07D27302864A: &[HttpResponseDescriptor] = &[
     },
     problem(500),
     problem(501),
+    HttpResponseDescriptor {
+        status: 503,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &[],
+    },
+];
+
+// Used by:
+// - ak.server.read.describe.v1
+const RESPONSES_200_0F9F95977C96: &[HttpResponseDescriptor] = &[
+    ok_empty(200),
+    problem(400),
+    problem(401),
+    problem(404),
+    HttpResponseDescriptor {
+        status: 405,
+        problem_body: true,
+        headers: &["Allow"],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 429,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &["Retry-After"],
+    },
+    problem(500),
     HttpResponseDescriptor {
         status: 503,
         problem_body: true,
@@ -230,26 +259,6 @@ const RESPONSES_200_2C353AA80E3F: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
-// - ak.gate.station.endpoint_reconfirmation.command.exchange.v1
-// - ak.open.device_pairing.read.status.v1
-// - ak.open.realm_authority_bundle.read.resolve.v1
-const RESPONSES_200_36A5C0B105B7: &[HttpResponseDescriptor] = &[
-    ok_empty(200),
-    problem(400),
-    problem(404),
-    problem(413),
-    problem(415),
-    problem(422),
-    problem(500),
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-];
-
-// Used by:
 // - ak.root.identity.log.read.list.v1
 const RESPONSES_200_38A6033111B5: &[HttpResponseDescriptor] = &[
     ok_empty(200),
@@ -289,33 +298,6 @@ const RESPONSES_200_39DE146151A8: &[HttpResponseDescriptor] = &[
     problem(403),
     problem(409),
     problem(422),
-    HttpResponseDescriptor {
-        status: 429,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &["Retry-After"],
-    },
-    problem(500),
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-];
-
-// Used by:
-// - ak.open.service.resolution.resource.get.v1
-const RESPONSES_200_3D9495D900ED: &[HttpResponseDescriptor] = &[
-    HttpResponseDescriptor {
-        status: 200,
-        problem_body: false,
-        headers: &["Cache-Control"],
-        required_headers: &[],
-    },
-    problem(400),
-    problem(404),
-    problem(409),
     HttpResponseDescriptor {
         status: 429,
         problem_body: true,
@@ -448,10 +430,51 @@ const RESPONSES_200_5143E82A7C43: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
-// - ak.edge.applet.protocol.resource.get.v1
-const RESPONSES_200_61B6FCA38BD8: &[HttpResponseDescriptor] = &[
-    ok_empty(200),
+// - ak.open.service.resolution.resource.get.v1
+const RESPONSES_200_60C3419EDD64: &[HttpResponseDescriptor] = &[
+    HttpResponseDescriptor {
+        status: 200,
+        problem_body: false,
+        headers: &["Cache-Control"],
+        required_headers: &[],
+    },
     problem(400),
+    problem(401),
+    problem(404),
+    problem(409),
+    HttpResponseDescriptor {
+        status: 429,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &["Retry-After"],
+    },
+    problem(500),
+    HttpResponseDescriptor {
+        status: 503,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &[],
+    },
+];
+
+// Used by:
+// - ak.open.principal.resolution.resource.get.v1
+const RESPONSES_200_6B21A778AC54: &[HttpResponseDescriptor] = &[
+    HttpResponseDescriptor {
+        status: 200,
+        problem_body: false,
+        headers: &["Cache-Control"],
+        required_headers: &[],
+    },
+    problem(400),
+    problem(401),
+    problem(404),
+    HttpResponseDescriptor {
+        status: 429,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &["Retry-After"],
+    },
     problem(500),
     HttpResponseDescriptor {
         status: 503,
@@ -464,6 +487,7 @@ const RESPONSES_200_61B6FCA38BD8: &[HttpResponseDescriptor] = &[
 // Used by:
 // - ak.gate.account.session_grant.command.issue.v1
 // - ak.gate.account.session_grant.command.refresh.v1
+// - ak.peer.account_status.erasure_peers.read.resolve.v1
 // - ak.root.identity.read.resolve.v1
 // - ak.self.blob.command.presign.v1
 // - ak.self.call.media_token.exchange.issue.v1
@@ -566,7 +590,43 @@ const RESPONSES_200_79A3BE82E37E: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
+// - ak.edge.applet.protocol.resource.get.v1
+const RESPONSES_200_84BF7AAC654C: &[HttpResponseDescriptor] = &[
+    ok_empty(200),
+    problem(400),
+    problem(401),
+    problem(500),
+    HttpResponseDescriptor {
+        status: 503,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &[],
+    },
+];
+
+// Used by:
+// - ak.open.invite_locator.read.resolve.v1
+const RESPONSES_200_86BA9552FABA: &[HttpResponseDescriptor] = &[
+    ok_empty(200),
+    problem(400),
+    problem(401),
+    problem(413),
+    problem(415),
+    problem(422),
+    problem(500),
+    HttpResponseDescriptor {
+        status: 503,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &[],
+    },
+];
+
+// Used by:
 // - ak.gate.account.erasure_request.command.recover.v1
+// - ak.gate.station.endpoint_reconfirmation.command.exchange.v1
+// - ak.open.device_pairing.read.status.v1
+// - ak.open.realm_authority_bundle.read.resolve.v1
 const RESPONSES_200_881B2B467E8D: &[HttpResponseDescriptor] = &[
     ok_empty(200),
     problem(400),
@@ -575,6 +635,23 @@ const RESPONSES_200_881B2B467E8D: &[HttpResponseDescriptor] = &[
     problem(413),
     problem(415),
     problem(422),
+    problem(500),
+    HttpResponseDescriptor {
+        status: 503,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &[],
+    },
+];
+
+// Used by:
+// - ak.edge.applet.read.describe.v1
+// - ak.find.directory.read.describe.v1
+// - ak.open.mimi.provider_directory.resource.get.v1
+// - ak.root.identity.read.describe.v1
+const RESPONSES_200_8A9FA875F7F8: &[HttpResponseDescriptor] = &[
+    ok_empty(200),
+    problem(401),
     problem(500),
     HttpResponseDescriptor {
         status: 503,
@@ -727,23 +804,6 @@ const RESPONSES_200_B6FA66FCDFEC: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
-// - ak.open.invite_locator.read.resolve.v1
-const RESPONSES_200_BF1BEEC16460: &[HttpResponseDescriptor] = &[
-    ok_empty(200),
-    problem(400),
-    problem(413),
-    problem(415),
-    problem(422),
-    problem(500),
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-];
-
-// Used by:
 // - ak.edge.applet.configuration.command.execute.v1
 // - ak.gate.account.device_pairing.command.claim_code.v1
 // - ak.gate.account.session_grant.command.revoke.v1
@@ -805,22 +865,6 @@ const RESPONSES_200_C1DE4475F324: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
-// - ak.edge.applet.read.describe.v1
-// - ak.find.directory.read.describe.v1
-// - ak.open.mimi.provider_directory.resource.get.v1
-// - ak.root.identity.read.describe.v1
-const RESPONSES_200_C6EEB346248E: &[HttpResponseDescriptor] = &[
-    ok_empty(200),
-    problem(500),
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-];
-
-// Used by:
 // - ak.root.identity.document.read.resolve.v1
 const RESPONSES_200_CD7F4FF93284: &[HttpResponseDescriptor] = &[
     ok_empty(200),
@@ -831,59 +875,6 @@ const RESPONSES_200_CD7F4FF93284: &[HttpResponseDescriptor] = &[
     problem(409),
     problem(410),
     problem(422),
-    HttpResponseDescriptor {
-        status: 429,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &["Retry-After"],
-    },
-    problem(500),
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-];
-
-// Used by:
-// - ak.server.read.describe.v1
-const RESPONSES_200_ECD827133A88: &[HttpResponseDescriptor] = &[
-    ok_empty(200),
-    problem(400),
-    problem(404),
-    HttpResponseDescriptor {
-        status: 405,
-        problem_body: true,
-        headers: &["Allow"],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 429,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &["Retry-After"],
-    },
-    problem(500),
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-];
-
-// Used by:
-// - ak.open.principal.resolution.resource.get.v1
-const RESPONSES_200_FCE7D0D43F57: &[HttpResponseDescriptor] = &[
-    HttpResponseDescriptor {
-        status: 200,
-        problem_body: false,
-        headers: &["Cache-Control"],
-        required_headers: &[],
-    },
-    problem(400),
-    problem(404),
     HttpResponseDescriptor {
         status: 429,
         problem_body: true,
@@ -941,7 +932,6 @@ const RESPONSES_200_FCE7D0D43F57: &[HttpResponseDescriptor] = &[
 // - ak.self.recovery_session.command.create.v1
 // - ak.self.security_transaction.command.create.v1
 // - ak.self.sidecar.command.ensure.v1
-// - ak.self.signal.command.send.v1
 const RESPONSES_200_FE702134D355: &[HttpResponseDescriptor] = &[
     ok_empty(200),
     problem(400),
@@ -1079,8 +1069,8 @@ impl ServiceOperationId {
             Self::EdgeAppletAuthorityMaterialReadResolveV1 => RESPONSES_200_03AE15CAA29E,
             Self::EdgeAppletConfigurationCommandExecuteV1 => RESPONSES_200_C1DE4475F324,
             Self::EdgeAppletGhostReadResolveV1 => RESPONSES_200_79A3BE82E37E,
-            Self::EdgeAppletProtocolResourceGetV1 => RESPONSES_200_61B6FCA38BD8,
-            Self::EdgeAppletReadDescribeV1 => RESPONSES_200_C6EEB346248E,
+            Self::EdgeAppletProtocolResourceGetV1 => RESPONSES_200_84BF7AAC654C,
+            Self::EdgeAppletReadDescribeV1 => RESPONSES_200_8A9FA875F7F8,
             Self::EdgeAppletReadPingV1 => RESPONSES_200_3FB9D1FFD36B,
             Self::EdgeAppletRealmReadResolveV1 => RESPONSES_200_B6FA66FCDFEC,
             Self::EdgeAppletThirdPartyLocationReadResolveV1 => RESPONSES_200_B6FA66FCDFEC,
@@ -1090,7 +1080,7 @@ impl ServiceOperationId {
             Self::EdgePushDeviceRegistrationCommandRegisterV1 => RESPONSES_200_FE702134D355,
             Self::EdgePushDeviceRegistrationCommandUnregisterV1 => RESPONSES_204_91B356DB1FDE,
             Self::EdgePushRegistrationCommandApplyV1 => RESPONSES_200_FE702134D355,
-            Self::FindDirectoryReadDescribeV1 => RESPONSES_200_C6EEB346248E,
+            Self::FindDirectoryReadDescribeV1 => RESPONSES_200_8A9FA875F7F8,
             Self::FindDirectoryRealmReadResolveV1 => RESPONSES_200_98AF693193CC,
             Self::FindDirectoryRealmReadSearchV1 => RESPONSES_200_FE702134D355,
             Self::GateAccountAuthenticationHandoffExchangeCreateV1 => RESPONSES_200_FE702134D355,
@@ -1110,16 +1100,17 @@ impl ServiceOperationId {
             Self::GateAccountSessionGrantCommandIssueV1 => RESPONSES_200_6E00FF76980C,
             Self::GateAccountSessionGrantCommandRefreshV1 => RESPONSES_200_6E00FF76980C,
             Self::GateAccountSessionGrantCommandRevokeV1 => RESPONSES_200_C1DE4475F324,
-            Self::GateStationEndpointReconfirmationCommandExchangeV1 => RESPONSES_200_36A5C0B105B7,
+            Self::GateStationEndpointReconfirmationCommandExchangeV1 => RESPONSES_200_881B2B467E8D,
             Self::OpenDevicePairingReadResolveV1 => RESPONSES_200_98AF693193CC,
-            Self::OpenDevicePairingReadStatusV1 => RESPONSES_200_36A5C0B105B7,
-            Self::OpenInviteLocatorReadResolveV1 => RESPONSES_200_BF1BEEC16460,
+            Self::OpenDevicePairingReadStatusV1 => RESPONSES_200_881B2B467E8D,
+            Self::OpenInviteLocatorReadResolveV1 => RESPONSES_200_86BA9552FABA,
             Self::OpenMimiIdentifierReadLookupV1 => RESPONSES_200_03AE15CAA29E,
-            Self::OpenMimiProviderDirectoryResourceGetV1 => RESPONSES_200_C6EEB346248E,
-            Self::OpenPrincipalResolutionResourceGetV1 => RESPONSES_200_FCE7D0D43F57,
-            Self::OpenRealmAuthorityBundleReadResolveV1 => RESPONSES_200_36A5C0B105B7,
-            Self::OpenServiceResolutionResourceGetV1 => RESPONSES_200_3D9495D900ED,
+            Self::OpenMimiProviderDirectoryResourceGetV1 => RESPONSES_200_8A9FA875F7F8,
+            Self::OpenPrincipalResolutionResourceGetV1 => RESPONSES_200_6B21A778AC54,
+            Self::OpenRealmAuthorityBundleReadResolveV1 => RESPONSES_200_881B2B467E8D,
+            Self::OpenServiceResolutionResourceGetV1 => RESPONSES_200_60C3419EDD64,
             Self::PeerAccountStatusCommandSubmitV1 => RESPONSES_200_FE702134D355,
+            Self::PeerAccountStatusErasurePeersReadResolveV1 => RESPONSES_200_6E00FF76980C,
             Self::PeerAccountStatusReadResolveV1 => RESPONSES_200_98AF693193CC,
             Self::PeerAgentActionRequestCommandSettleV1 => RESPONSES_200_C1DE4475F324,
             Self::PeerAppletConfigurationCommandSubmitV1 => RESPONSES_200_C1DE4475F324,
@@ -1167,7 +1158,7 @@ impl ServiceOperationId {
             }
             Self::RootIdentityOrganizationRegistrationCommandRevokeV1 => RESPONSES_200_C1DE4475F324,
             Self::RootIdentityOrganizationRegistrationResourceGetV1 => RESPONSES_200_79A3BE82E37E,
-            Self::RootIdentityReadDescribeV1 => RESPONSES_200_C6EEB346248E,
+            Self::RootIdentityReadDescribeV1 => RESPONSES_200_8A9FA875F7F8,
             Self::RootIdentityReadResolveV1 => RESPONSES_200_6E00FF76980C,
             Self::RootIdentityReceiptReadListV1 => RESPONSES_200_6FC51A1B7AA2,
             Self::RootIdentityServiceRegistrationCommandEnsureV1 => RESPONSES_200_FE702134D355,
@@ -1266,12 +1257,12 @@ impl ServiceOperationId {
             Self::SelfSidecarCommandEnsureV1 => RESPONSES_200_FE702134D355,
             Self::SelfSidecarReadListV1 => RESPONSES_200_6FC51A1B7AA2,
             Self::SelfSidecarResourceGetV1 => RESPONSES_200_79A3BE82E37E,
-            Self::SelfSignalCommandSendV1 => RESPONSES_200_FE702134D355,
+            Self::SelfSignalCommandSendV1 => RESPONSES_200_03AE15CAA29E,
             Self::SelfSignalStreamSubscribeV1 => RESPONSES_200_3FB9D1FFD36B,
             Self::SelfSignerKeysReadResolveV1 => RESPONSES_200_98AF693193CC,
             Self::SelfSpaceReadListV1 => RESPONSES_200_6FC51A1B7AA2,
             Self::SelfStrandReadListV1 => RESPONSES_200_6FC51A1B7AA2,
-            Self::ServerReadDescribeV1 => RESPONSES_200_ECD827133A88,
+            Self::ServerReadDescribeV1 => RESPONSES_200_0F9F95977C96,
         }
     }
 

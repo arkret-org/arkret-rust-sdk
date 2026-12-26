@@ -63,6 +63,10 @@ const SERVICE_TO_SERVICE_V1_CONDITIONAL_COMPONENTS:
         component: "mimi-room-uri",
         condition: "MIMI strand update, strand notify, message submit or key material request",
     },
+    HttpSignatureConditionalComponentDescriptor {
+        component: "@query",
+        condition: "ak.self.agent.resource.get.v1 with authorization_event_id",
+    },
 ];
 const CLIENT_SESSION_POP_V1_CONDITIONAL_COMPONENTS:
     &[HttpSignatureConditionalComponentDescriptor] = &[
@@ -134,6 +138,7 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.find.directory.realm.read.search.v1",
             "ak.open.mimi.identifier.read.lookup.v1",
             "ak.peer.account_status.command.submit.v1",
+            "ak.peer.account_status.erasure_peers.read.resolve.v1",
             "ak.peer.account_status.read.resolve.v1",
             "ak.peer.agent.action_request.command.settle.v1",
             "ak.peer.applet.configuration.command.submit.v1",
@@ -162,8 +167,8 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.peer.mimi.strand.command.notify.v1",
             "ak.peer.mimi.strand.command.update.v1",
             "ak.peer.mls.claim_finality.read.resolve.v1",
-            "ak.peer.mls.group_state_material.read.resolve.v1",
             "ak.peer.mls.first_leaf.command.reconcile.v1",
+            "ak.peer.mls.group_state_material.read.resolve.v1",
             "ak.peer.mls.recovery_scope.command.reconcile.v1",
             "ak.peer.mls.removal_target.read.resolve.v1",
             "ak.peer.mls.roster_authority.read.resolve.v1",
@@ -183,6 +188,7 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.root.identity.receipt.read.list.v1",
             "ak.root.identity.service_registration.command.ensure.v1",
             "ak.root.identity.service_registration.read.resolve.v1",
+            "ak.self.agent.resource.get.v1",
             "ak.self.blob.resource.get.v1",
             "ak.self.blob.resource.head.v1",
             "ak.self.committed_event.resource.get.v1",

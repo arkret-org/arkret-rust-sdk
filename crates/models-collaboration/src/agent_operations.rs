@@ -675,10 +675,102 @@ pub struct AgentControllerView {
     pub key_state: Box<KeyState>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum AgentIssuerAuthorizationStatus {
+    Unknown,
+    Revoked,
+    GenerationFenced,
+    Superseded,
+    Expired,
+    Current,
+}
+
+/// Counterpart: `agent-operations.schema.json#/$defs/agent_issuer_evaluated_authorization`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct AgentIssuerEvaluatedAuthorization {
+    pub authorization_event_id: EventId,
+    pub status: AgentIssuerAuthorizationStatus,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub verification_method: Option<DidUrl>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub public_key: Option<crate::agent_scope::AgentRuntimePublicKey>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub accepted_at: Option<Timestamp>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub effective_expires_at: Option<Timestamp>,
+}
+
+impl AgentIssuerEvaluatedAuthorization {
+    pub fn validate(&self) -> Result<()> {
+        let valid = match (
+            &self.verification_method,
+            &self.public_key,
+            self.accepted_at,
+            self.effective_expires_at,
+        ) {
+            (None, None, None, None) => self.status == AgentIssuerAuthorizationStatus::Unknown,
+            (Some(method), Some(key), Some(_), Some(_)) => {
+                self.status != AgentIssuerAuthorizationStatus::Unknown
+                    && method == &key.verification_method
+                    && key.kty.as_str() == "OKP"
+                    && key.algorithm.as_str() == "Ed25519"
+                    && arkret_identifiers::is_canonical_base64url_32(key.key.as_str())
+            }
+            _ => false,
+        };
+        if !valid {
+            return Err(WireError::Protocol(
+                "inconsistent issuer authorization evidence".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl Serialize for AgentIssuerEvaluatedAuthorization {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate().map_err(serde::ser::Error::custom)?;
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for AgentIssuerEvaluatedAuthorization {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = Self::deserialize(deserializer)?;
+        value.validate().map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
+}
+
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_issuer_view`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(remote = "Self", deny_unknown_fields)]
 pub struct AgentIssuerView {
     pub projection_kind: AgentIssuerProjectionKind,
     pub agent_account_id: AccountId,
@@ -686,9 +778,133 @@ pub struct AgentIssuerView {
     pub principal_control_realm_id: RealmId,
     pub control_commit_id: StreamCommitId,
     pub lifecycle: AgentLifecycleState,
-    pub current_key_authorization: Box<arkret_wire::CommittedEventView>,
-    pub current_signer_evidence: KeyStateCurrentSignerEvidence,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_key_authorization: Option<Box<arkret_wire::CommittedEventView>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_signer_evidence: Option<KeyStateCurrentSignerEvidence>,
     pub verified_birth: AgentVerifiedBirth,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub current_effective_expires_at: Option<Timestamp>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub evaluated_authorization: Option<AgentIssuerEvaluatedAuthorization>,
+}
+
+impl AgentIssuerView {
+    /// Check the delivered projection. Current authority and possession still
+    /// require independent verification by the Account Authority.
+    pub fn validate(&self) -> Result<()> {
+        if let Some(row) = &self.evaluated_authorization {
+            row.validate()?;
+        }
+        let status = self.evaluated_authorization.as_ref().map(|row| row.status);
+        let (source, evidence, expiry) = match (
+            self.current_key_authorization.as_deref(),
+            self.current_signer_evidence.as_ref(),
+            self.current_effective_expires_at,
+        ) {
+            (None, None, None) if status != Some(AgentIssuerAuthorizationStatus::Current) => {
+                return Ok(());
+            }
+            (Some(source), Some(evidence), Some(expiry))
+                if status != Some(AgentIssuerAuthorizationStatus::Expired) =>
+            {
+                (source, &evidence.authenticated_signer_evidence, expiry)
+            }
+            _ => {
+                return Err(WireError::Protocol(
+                    "incomplete or unexpected current Agent authorization".into(),
+                ));
+            }
+        };
+        let arkret_wire::CommittedEventView::Full(original) = source else {
+            return Err(WireError::Protocol(
+                "issuer requires a full Agent authorization".into(),
+            ));
+        };
+        if let Some(row) = &self.evaluated_authorization {
+            if row.status == AgentIssuerAuthorizationStatus::Current {
+                let payload = crate::events_payloads::agent::AgentKeyAuthorizePayload::try_from(
+                    &original.event,
+                )
+                .map_err(|error| WireError::Protocol(error.to_string()))?;
+                if row.authorization_event_id != original.event.event_id
+                    || row.authorization_event_id != original.commit.event_ref
+                    || row.accepted_at != Some(original.commit.committed_at)
+                    || row.effective_expires_at != Some(expiry)
+                    || original.commit.committed_at >= expiry
+                    || row.public_key.as_ref() != Some(&payload.public_key)
+                    || evidence.verification_method != payload.public_key.verification_method
+                    || evidence.authority_commit_id != original.commit.commit_id
+                    || evidence
+                        .public_key_jwk
+                        .as_map()
+                        .get("x")
+                        .and_then(Value::as_str)
+                        != Some(payload.public_key.key.as_str())
+                {
+                    return Err(WireError::Protocol(
+                        "issuer evaluation differs from current authorization".into(),
+                    ));
+                }
+            } else if row.authorization_event_id == original.event.event_id {
+                return Err(WireError::Protocol(
+                    "historical issuer evidence cannot name the current instance".into(),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn validate_for_request(&self, requested: Option<&EventId>) -> Result<()> {
+        self.validate()?;
+        if self
+            .evaluated_authorization
+            .as_ref()
+            .map(|row| &row.authorization_event_id)
+            != requested
+        {
+            return Err(WireError::Protocol(
+                "issuer evaluation differs from the requested authorization".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl Serialize for AgentIssuerView {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate().map_err(serde::ser::Error::custom)?;
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for AgentIssuerView {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = Self::deserialize(deserializer)?;
+        value.validate().map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
 }
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_runtime_self_view`.
@@ -818,7 +1034,9 @@ impl AgentRuntimeTargetConfig {
             .strip_prefix("ak:did_core:key:")
             .ok_or_else(|| WireError::Protocol("Agent target is not an owned Agent".into()))?;
         if key == self.key_id.as_str() {
-            return Err(WireError::Protocol("Agent runtime cannot select its birth key".into()));
+            return Err(WireError::Protocol(
+                "Agent runtime cannot select its birth key".into(),
+            ));
         }
         let endpoint_subject = arkret_wire::EndpointSubject::OwnedAgentRuntime {
             agent_id: id.clone(),
@@ -914,4 +1132,83 @@ pub enum AgentGetResponseBody {
     Controller(Box<AgentControllerView>),
     Issuer(Box<AgentIssuerView>),
     RuntimeSelf(Box<AgentRuntimeSelfView>),
+}
+
+#[cfg(test)]
+mod issuer_projection_tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn issuer() -> Value {
+        let id = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [7; 32]);
+        json!({
+            "projection_kind": "issuer",
+            "agent_account_id": {"principal_id":"ak:did_core:web:agent.example","station_id":"ak:did_core:web:station.example"},
+            "controller_account_id": {"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:station.example"},
+            "principal_control_realm_id": RealmId::from_event_id(&id),
+            "control_commit_id": StreamCommitId::from_digest([1;32]),
+            "lifecycle": "paused",
+            "verified_birth": {
+                "provision_event_id": EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [8;32]),
+                "genesis_event_id": id,
+                "requested_scope_digest": format!("sha256:{}", "a".repeat(64))
+            }
+        })
+    }
+
+    #[test]
+    fn issuer_can_report_absent_or_unknown_without_disclosing_current_evidence() {
+        let mut body = issuer();
+        let bare = serde_json::from_value::<AgentIssuerView>(body.clone()).unwrap();
+        bare.validate_for_request(None).unwrap();
+        let id = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [1; 32]);
+        assert!(bare.validate_for_request(Some(&id)).is_err());
+        body["evaluated_authorization"] = json!({"authorization_event_id":id,"status":"unknown"});
+        let projected = serde_json::from_value::<AgentIssuerView>(body.clone()).unwrap();
+        projected.validate_for_request(Some(&id)).unwrap();
+        assert!(projected.validate_for_request(None).is_err());
+        assert_eq!(serde_json::to_value(projected).unwrap(), body);
+        for field in [
+            "current_key_authorization",
+            "current_signer_evidence",
+            "current_effective_expires_at",
+            "evaluated_authorization",
+        ] {
+            let mut bad = body.clone();
+            bad[field] = Value::Null;
+            assert!(serde_json::from_value::<AgentIssuerView>(bad).is_err());
+        }
+        body["current_effective_expires_at"] =
+            json!(Timestamp::from_parts(1_800_000_001, 0).unwrap());
+        assert!(serde_json::from_value::<AgentIssuerView>(body).is_err());
+    }
+
+    #[test]
+    fn historical_possession_requires_the_complete_original_key_and_cannot_claim_current_authority()
+    {
+        let mut body = issuer();
+        let id = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [1; 32]);
+        body["evaluated_authorization"] = json!({
+            "authorization_event_id":id,
+            "status":"expired",
+            "verification_method":"did:web:agent.example#key",
+            "public_key": {"kty":"OKP","algorithm":"Ed25519","verification_method":"did:web:agent.example#key","key":"A".repeat(43)},
+            "accepted_at":Timestamp::from_parts(1_800_000_000,0).unwrap(),
+            "effective_expires_at":Timestamp::from_parts(1_800_000_001,0).unwrap()
+        });
+        for status in ["expired", "superseded", "generation_fenced", "revoked"] {
+            body["evaluated_authorization"]["status"] = json!(status);
+            let view = serde_json::from_value::<AgentIssuerView>(body.clone()).unwrap();
+            view.validate_for_request(Some(&id)).unwrap();
+        }
+        for status in ["unknown", "current", "unavailable"] {
+            let mut invalid = body.clone();
+            invalid["evaluated_authorization"]["status"] = json!(status);
+            assert!(serde_json::from_value::<AgentIssuerView>(invalid).is_err());
+        }
+        body["evaluated_authorization"]["verification_method"] =
+            json!("did:web:agent.example#replacement");
+        assert!(serde_json::from_value::<AgentIssuerView>(body).is_err());
+    }
 }

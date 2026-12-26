@@ -98,6 +98,70 @@ mod tests {
     }
 
     #[test]
+    fn erasure_manifest_binds_home_acceptance_and_the_exact_signed_trigger() {
+        use arkret_models_kernel::governance::erasure::{
+            AccountErasureAffectedPeerManifest, AccountErasureAffectedPeerManifestProof,
+        };
+        use arkret_wire::{AccountStatusRecordId, Hash};
+
+        let mut pending = unsigned();
+        pending.previous_account_status_record_id =
+            Some(AccountStatusRecordId::from_record_digest([5; 32]));
+        pending.status_sequence = 2;
+        pending.status = AccountStatus::ErasurePending;
+        let record = sign_account_status_record(
+            pending,
+            authority_method(),
+            &SigningKey::from_bytes(&[23; 32]),
+        )
+        .unwrap();
+        let accepted_at = "2026-08-16T00:00:01.000Z".parse().unwrap();
+        let home = SigningKey::from_bytes(&[24; 32]);
+        let historical = PublicKeyMaterial::Ed25519Raw {
+            bytes: home.verifying_key().to_bytes().to_vec(),
+        };
+        let mut manifest = AccountErasureAffectedPeerManifest {
+            schema: AccountErasureAffectedPeerManifest::SCHEMA.into(),
+            account_status_record_id: record.account_status_record_id.clone(),
+            record_digest: record.signed_record_digest().unwrap(),
+            account_authority_id: record.account_authority_id.clone(),
+            account_id: record.account_id.clone(),
+            status_sequence: record.status_sequence,
+            total_peer_count: 0,
+            page_count: 1,
+            peers_digest: Hash::new(arkret_canonical::canonical::sha256_digest(b"[]")).unwrap(),
+            issued_at: accepted_at,
+            proof: AccountErasureAffectedPeerManifestProof {
+                payload_digest: record.payload_digest().unwrap(),
+                verification_method: DidUrl::new("did:web:principal.example#assertion").unwrap(),
+                created_at: accepted_at,
+                signature: String::new(),
+            },
+        };
+        manifest.proof.payload_digest = manifest.payload_digest().unwrap();
+        manifest.proof.signature =
+            sign_native_ed25519(&home, &manifest.canonical_proof_input().unwrap());
+        manifest.validate_for_record(&record, accepted_at).unwrap();
+        assert!(
+            manifest
+                .validate_for_record(&record, record.issued_at)
+                .is_err()
+        );
+        let verify = |m: &AccountErasureAffectedPeerManifest| {
+            crate::verify_ed25519_raw_transcript_signature(
+                &m.canonical_proof_input().unwrap(),
+                &m.proof.signature,
+                &historical,
+            )
+        };
+        verify(&manifest).unwrap();
+        manifest.record_digest = record.payload_digest().unwrap();
+        manifest.proof.payload_digest = manifest.payload_digest().unwrap();
+        assert!(manifest.validate_for_record(&record, accepted_at).is_err());
+        assert!(verify(&manifest).is_err());
+    }
+
+    #[test]
     fn canonical_helper_signs_and_verifies_exact_evidence() {
         let key = SigningKey::from_bytes(&[23; 32]);
         let record = sign_account_status_record(unsigned(), authority_method(), &key).unwrap();

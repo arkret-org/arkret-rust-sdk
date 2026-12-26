@@ -97,7 +97,7 @@ pub enum Error {
     #[error("Signal rejected: {error_code}, reason: {reason_code:?}")]
     SignalRejected {
         error_code: String,
-        reason_code: Option<String>,
+        reason_code: arkret_wire::ReasonCode,
     },
 
     /// Transport-stack failure (connect / TLS / timeout / body). The concrete
@@ -213,9 +213,7 @@ impl Error {
                 .get("reason_code")
                 .and_then(serde_json::Value::as_str)
                 .map(arkret_wire::ReasonCode::from_wire),
-            Self::SignalRejected { reason_code, .. } => reason_code
-                .as_deref()
-                .map(arkret_wire::ReasonCode::from_wire),
+            Self::SignalRejected { reason_code, .. } => Some(reason_code.clone()),
             Self::Wire(error) => error.reason_code(),
             Self::Signature(error) => error.reason_code(),
             Self::Identity(error) => error.reason_code(),

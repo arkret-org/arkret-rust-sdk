@@ -1443,6 +1443,11 @@ static AK_PROFILE_STATION_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
     },
     ProfileOperationRequirement {
         direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerAccountStatusErasurePeersReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
         operation_id: ServiceOperationId::PeerCommittedEventReadScanV1,
         binding_kind: BindingKind::HttpJson,
     },

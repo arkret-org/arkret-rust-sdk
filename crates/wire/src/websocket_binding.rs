@@ -221,16 +221,54 @@ impl TryFrom<u16> for WebSocketCloseCode {
     }
 }
 
-/// Closed transport error body carried by an `error` frame (§8).
-///
-/// This is deliberately **not** the HTTP `Problem`: it has three members
-/// and its wire `error_code` must resolve to a registered [`ErrorCode`], so an unknown
-/// code fails closed at parse time.
+/// Only channel opens may use the seven additional binding errors (§5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WebSocketChannelErrorCode {
+    OperationSelectorRequired,
+    UnsupportedOperationVersion,
+    ChannelKeyReused,
+    ParamInvalid,
+    CursorInvalid,
+    CursorExpired,
+    CursorIntegrityInvalid,
+    #[serde(untagged)]
+    Base(ErrorCode),
+}
+
+impl WebSocketChannelErrorCode {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::OperationSelectorRequired => "operation_selector_required",
+            Self::UnsupportedOperationVersion => "unsupported_operation_version",
+            Self::ChannelKeyReused => "channel_key_reused",
+            Self::ParamInvalid => "param_invalid",
+            Self::CursorInvalid => "cursor_invalid",
+            Self::CursorExpired => "cursor_expired",
+            Self::CursorIntegrityInvalid => "cursor_integrity_invalid",
+            Self::Base(code) => code.as_str(),
+        }
+    }
+}
+
+impl From<ErrorCode> for WebSocketChannelErrorCode {
+    fn from(code: ErrorCode) -> Self {
+        Self::Base(code)
+    }
+}
+
+impl std::fmt::Display for WebSocketChannelErrorCode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// The default connection scope accepts only registered base codes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct WebSocketTransportError {
+pub struct WebSocketTransportError<C = ErrorCode> {
     #[serde(rename = "error_code")]
-    pub code: ErrorCode,
+    pub code: C,
     pub message: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retry_after_ms: Option<u32>,
@@ -243,8 +281,8 @@ pub const WEBSOCKET_MAX_ERROR_MESSAGE_CHARS: usize = 1024;
 /// Maximum `retry_after_ms` / `reconnect_after_ms` any binding frame may carry.
 pub const WEBSOCKET_MAX_RETRY_AFTER_MS: u32 = 300_000;
 
-impl WebSocketTransportError {
-    pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
+impl<C> WebSocketTransportError<C> {
+    pub fn new(code: C, message: impl Into<String>) -> Self {
         Self {
             code,
             message: message.into(),

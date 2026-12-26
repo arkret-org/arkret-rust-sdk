@@ -82,4 +82,8 @@ impl DomainPrefix {
         b"ak.contact.introduction_evidence.v1\n";
     pub const AK_DEVICE_PAIRING_CHALLENGE_V1: &'static [u8] = b"ak.device_pairing.challenge.v1\n";
     pub const AK_ACCOUNT_SUBJECT_V1: &'static [u8] = b"ak.account.subject.v1\n";
+    pub const AK_AGENT_SESSION_REFRESH_INTENT_V1: &'static [u8] =
+        b"ak.agent_session_refresh.intent.v1\n";
+    pub const AK_SESSION_GRANT_REFRESH_REQUEST_V1: &'static [u8] =
+        b"ak.session_grant_refresh.request.v1\n";
 }

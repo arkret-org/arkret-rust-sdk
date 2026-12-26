@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=404, reserved_not_emitted=5
+// Entries: reason_codes=411, reserved_not_emitted=5
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -46,7 +46,8 @@ pub enum ReasonCode {
     /// automatic retry or gap recovery for the conflicting record, and quarantine/alert for
     /// operator investigation. It MUST NOT reuse duplicate_conflict, which is reserved by this
     /// operation for Idempotency-Key reuse with different canonical request bytes. See
-    /// zh/identity/account-lifecycle.md §3.
+    /// zh/identity/account-lifecycle.md §3. Also applies when an authorized erasure peer
+    /// snapshot request names a different record from the accepted erasure_pending head.
     AccountStatusRecordFork,
     /// A Station received an otherwise valid AccountStatusRecord whose status_sequence is lower
     /// than its durable replica head. The durable head is the only comparison baseline, so this
@@ -98,11 +99,11 @@ pub enum ReasonCode {
     /// binding only; a new explicit controller-signed key authorization may widen scope on the
     /// same Agent DID/PCR.
     AgentGrantExceedsKeyScope,
-    /// Agent session issuance rejected because the referenced ak.agent.key.authorize declared an
-    /// expires_at that has elapsed. Distinct from proof_invalid (malformed / unverifiable
-    /// proof): the runtime should prompt the controller to re-authorize the same key (same-key
-    /// re-authorization, zh/identity/agent-key-lifecycle.md §1) rather than rebuild the proof.
-    /// Never returned for non-expiring (absent expires_at) authorizations.
+    /// An authenticated Agent still references its current, unrevoked authorization but now
+    /// &gt;= effective_expires_at, the minimum of optional authorize.expires_at, mandatory
+    /// endpoint_capability_certificate.expires_at and the controller ceiling. Stop automatic
+    /// retries. Preserve the key and durable Signal sequence until controller reauthorization. A
+    /// replacement event never revives a former endpoint instance.
     AgentKeyAuthorizationExpired,
     /// The exact accepted key authorization omits operations required by its selected runtime
     /// capability. Reject with failed_precondition; the controller may explicitly authorize a
@@ -224,19 +225,12 @@ pub enum ReasonCode {
     /// NOT consume it early, so normal retries that collect the remaining votes still work. See
     /// zh/authz/constraint-schema.md section 9.2.
     ApprovalNonceReused,
-    /// An eligible execution was rejected because approval evidence is required and what was
-    /// supplied through its registered carrier does not meet the requirement. Two independent
-    /// layers can raise that requirement and both are evaluated: an approval constraint on a
-    /// matched capability grant (zh/authz/capabilities.md §6 / §8,
-    /// zh/authz/constraint-schema.md §9), and the Realm governance approval configuration
-    /// registered as the policy_action current state (zh/models/governance-objects.md §3.5),
-    /// which hangs off an (action token, scope) pair rather than off one grant. Either layer
-    /// alone is enough to produce this reason code, and a layer writing approval_required=false
-    /// only withdraws its own demand -- it never cancels the other's. The top-level error is
-    /// claim_required. This is a require_review-class outcome, not a deny: supplying the missing
-    /// approval signatures through the carrier named by capability-action-registry.json and
-    /// retrying is the defined path. Requirements for actions without a registered carrier are
-    /// instead rejected at configuration write time with approval_carrier_unregistered.
+    /// The first failing approval layer has no eligible approver or cannot meet its threshold at
+    /// the current authority cut. No vote counts or approval retry record are disclosed.
+    ApprovalQuorumUnsatisfiable,
+    /// Only a proven attainable approval layer lacks enough distinct eligible votes. Report the
+    /// first such layer in grant, Realm policy_action, then local or managed constraint order.
+    /// Supplying evidence through the registered carrier permits manual resubmission.
     ApprovalRequired,
     /// Session-grant rotation requested an audience different from the grant's bound audience.
     /// Audience MUST NOT change across rotation.
@@ -384,6 +378,9 @@ pub enum ReasonCode {
     /// max_proof_age_ms is challenge_expired instead, and the two reasons are mutually
     /// exclusive. See zh/governance/join-policy.md §4.
     ChallengeProofInvalid,
+    /// A WebSocket open attempted to reuse a key already reserved on this physical connection.
+    /// Only the new attempt fails.
+    ChannelKeyReused,
     /// An atomic one-time key, pre-key, or KeyPackage claim failed. On privacy-sensitive claim
     /// surfaces this code deliberately collapses target absence, visibility, inventory, consent,
     /// policy, capability, freshness, and abuse-control failures into one non-enumerable outward
@@ -419,8 +416,12 @@ pub enum ReasonCode {
     /// A call site explicitly registered as current-DID-dependent cannot obtain fresh current
     /// authority. Unrelated human PCR operations remain available.
     CurrentDidAuthorityUnavailable,
+    /// An unexpired erasure peer snapshot cursor is unknown or bound to another authenticated
+    /// request context. Discard it without disclosing peer data.
+    CursorContextMismatch,
     /// A valid cursor has now &gt;= expires_at, regardless of handle or session. Rebuild only
-    /// the affected baseline.
+    /// the affected baseline. For account erasure peer snapshots only, return 410 and restart
+    /// from the first page.
     CursorExpired,
     /// Cursor integrity check failed for the v1 stateful opaque handle (client-sync §12.1,
     /// canonical body `{v, cursor_kind, issued_at, expires_at, h}`): the h handle is unknown,
@@ -649,13 +650,13 @@ pub enum ReasonCode {
     /// current-head transaction and every receiver MUST reject the successor and retain the
     /// terminal record. See zh/identity/account-lifecycle.md §3.
     ErasurePendingIsTerminal,
-    /// The erasure receipt issuer, signing verification method, service transport identity or
-    /// accepted-at authority chain does not establish authority for the claimed erasure scope.
-    /// The receiver MUST reject before deletion or durable acknowledgement.
+    /// Transport source, signer authorization or issuer participation for the exact trigger,
+    /// subject and any claimed boundary is invalid. Freeze rejection before accepted receipt
+    /// lookup.
     ErasureReceiptAuthorityInvalid,
-    /// One or more required erasure receipt proofs fail canonical transcript, signature,
-    /// threshold or validity-window verification. The receiver MUST reject before deletion or
-    /// durable acknowledgement.
+    /// Receipt signature, trigger binding, inline evidence, mandatory custody lower bound,
+    /// signed manifest or winner history is invalid, including competing empty proofs. Freeze
+    /// rejection without accepting evidence or advancing propagation.
     ErasureReceiptProofInvalid,
     /// Sub-reason for failed_precondition on ak.gate.account.erasure_request.command.create.v1:
     /// the account already holds a live self-initiated erasure intent whose erasure_pending
@@ -708,8 +709,8 @@ pub enum ReasonCode {
     /// under a forged or stale binding. See zh/crypto-media/encryption-and-audit.md §2.5.
     GovernanceBindingMismatch,
     /// Session-grant rotation targeted a grant that was already single-use consumed (rotated).
-    /// Treated as a credential-compromise signal; the rotation chain SHOULD be terminated. See
-    /// account-lifecycle §4.1.
+    /// Treated as a credential-compromise signal; the rotation chain MUST be atomically revoked.
+    /// See account-lifecycle §4.1.
     GrantAlreadyConsumed,
     /// The requested grant exceeds the issuer authority proven at the admission cut. Static
     /// action or resource schema errors use schema_violation without this reason.
@@ -860,6 +861,13 @@ pub enum ReasonCode {
     /// The referenced MLS KeyPackage is unknown, expired, revoked, or not visible to the caller
     /// under the active claim policy.
     KeypackageUnknown,
+    /// The unconsumed claim has a static coordinate mismatch, a negative terminal or a
+    /// contradictory winning Welcome binding. Quarantine the intent without authorizing key
+    /// disposal.
+    KeypackageWelcomeBindingMismatch,
+    /// The eligible unconsumed claim has matching static coordinates and no negative terminal
+    /// but no winning Welcome binding yet. Preserve the signed intent for deferred retry.
+    KeypackageWelcomeBindingPending,
     /// A KeyPackage claim requested a last-resort fallback from a server that does not advertise
     /// `ak.feature.mls_last_resort_keypackage.v1`. The server MUST continue to fail closed on an
     /// empty single-use pool and MUST NOT return a `last_resort_only=true` package. See
@@ -1489,7 +1497,8 @@ pub enum ReasonCode {
     /// by the request.
     RevisionStale,
     /// The service cannot currently produce the requested checkpoint because required authority
-    /// commit, reducer, or witness state is unavailable.
+    /// commit, reducer, or witness state is unavailable. Includes unavailable matched policy or
+    /// authoritative eligibility evidence during approval admission.
     RevisionUnavailable,
     /// Recovery-session `rejection_reason_code` value: a server-side risk policy rejected the
     /// session. Closed value set defined in artifacts/schemas/recovery-session.schema.json;
@@ -1636,14 +1645,16 @@ pub enum ReasonCode {
     /// failed. The Station cannot inspect encrypted product kind or target; all such outer
     /// admission failures use this non-enumerating code without naming the failed input.
     SignalClassDenied,
-    /// Sub-reason for failed_precondition when any plaintext broadcast envelope is submitted or
-    /// received. Signal is encrypted-only in every scope; implementations MUST fail closed and
-    /// MUST NOT advertise Signal for a scope unless they can verify its MLS basis, AAD, and
-    /// proof. See zh/sync/signal.md §1 and §3.
+    /// The authorized scope projection or individual local fanout is unavailable.
+    SignalDeliveryUnavailable,
+    /// The visible target lacks an accepted MLS genesis. Missing ciphertext is a request schema
+    /// violation.
     SignalPlaintextForbidden,
     /// ak.self.signal.command.send.v1 could not enqueue or fan out the transient signal because
     /// the signal channel is temporarily unavailable; durable Event history is not affected.
     SignalRailUnavailable,
+    /// Outer per-sender, endpoint and scope limit rejected one envelope.
+    SignalScopeRateLimited,
     /// ak.self.signal.command.send.v1 rejected the outer envelope lifetime because it is absent
     /// when required or outside the service's advertised signal_class-specific range.
     SignalTtlOutOfRange,
@@ -1984,6 +1995,7 @@ impl ReasonCode {
     pub const APPROVAL_ALREADY_CONSUMED: &'static str = "approval_already_consumed";
     pub const APPROVAL_CARRIER_UNREGISTERED: &'static str = "approval_carrier_unregistered";
     pub const APPROVAL_NONCE_REUSED: &'static str = "approval_nonce_reused";
+    pub const APPROVAL_QUORUM_UNSATISFIABLE: &'static str = "approval_quorum_unsatisfiable";
     pub const APPROVAL_REQUIRED: &'static str = "approval_required";
     pub const AUDIENCE_MISMATCH: &'static str = "audience_mismatch";
     pub const AUDIENCE_UNKNOWN: &'static str = "audience_unknown";
@@ -2019,6 +2031,7 @@ impl ReasonCode {
     pub const CHALLENGE_EXPIRED: &'static str = "challenge_expired";
     pub const CHALLENGE_FAILED: &'static str = "challenge_failed";
     pub const CHALLENGE_PROOF_INVALID: &'static str = "challenge_proof_invalid";
+    pub const CHANNEL_KEY_REUSED: &'static str = "channel_key_reused";
     pub const CLAIM_FAILED: &'static str = "claim_failed";
     pub const CLAIM_INVALID: &'static str = "claim_invalid";
     pub const COMMIT_REVISION_MISMATCH: &'static str = "commit_revision_mismatch";
@@ -2028,6 +2041,7 @@ impl ReasonCode {
     pub const CROSS_DOMAIN_REPLAY_REJECTED: &'static str = "cross_domain_replay_rejected";
     pub const CROSS_REALM_STRUCTURAL_RELATION: &'static str = "cross_realm_structural_relation";
     pub const CURRENT_DID_AUTHORITY_UNAVAILABLE: &'static str = "current_did_authority_unavailable";
+    pub const CURSOR_CONTEXT_MISMATCH: &'static str = "cursor_context_mismatch";
     pub const CURSOR_EXPIRED: &'static str = "cursor_expired";
     pub const CURSOR_INTEGRITY_INVALID: &'static str = "cursor_integrity_invalid";
     pub const CURSOR_INVALID: &'static str = "cursor_invalid";
@@ -2130,6 +2144,10 @@ impl ReasonCode {
     pub const KEYPACKAGE_EXPIRED: &'static str = "keypackage_expired";
     pub const KEYPACKAGE_ROTATED: &'static str = "keypackage_rotated";
     pub const KEYPACKAGE_UNKNOWN: &'static str = "keypackage_unknown";
+    pub const KEYPACKAGE_WELCOME_BINDING_MISMATCH: &'static str =
+        "keypackage_welcome_binding_mismatch";
+    pub const KEYPACKAGE_WELCOME_BINDING_PENDING: &'static str =
+        "keypackage_welcome_binding_pending";
     pub const LAST_RESORT_NOT_SUPPORTED: &'static str = "last_resort_not_supported";
     pub const LAST_RESORT_REALM_AFFINITY_VIOLATION: &'static str =
         "last_resort_realm_affinity_violation";
@@ -2331,8 +2349,10 @@ impl ReasonCode {
     pub const SFU_NOT_ALLOWED: &'static str = "sfu_not_allowed";
     pub const SIDECAR_CREATE_DENIED: &'static str = "sidecar_create_denied";
     pub const SIGNAL_CLASS_DENIED: &'static str = "signal_class_denied";
+    pub const SIGNAL_DELIVERY_UNAVAILABLE: &'static str = "signal_delivery_unavailable";
     pub const SIGNAL_PLAINTEXT_FORBIDDEN: &'static str = "signal_plaintext_forbidden";
     pub const SIGNAL_RAIL_UNAVAILABLE: &'static str = "signal_rail_unavailable";
+    pub const SIGNAL_SCOPE_RATE_LIMITED: &'static str = "signal_scope_rate_limited";
     pub const SIGNAL_TTL_OUT_OF_RANGE: &'static str = "signal_ttl_out_of_range";
     pub const SIGNATURE_WINDOW_INVALID: &'static str = "signature_window_invalid";
     pub const SNAPSHOT_CAPACITY_EXCEEDED: &'static str = "snapshot_capacity_exceeded";
@@ -2453,6 +2473,7 @@ impl ReasonCode {
             Self::ApprovalAlreadyConsumed => Self::APPROVAL_ALREADY_CONSUMED,
             Self::ApprovalCarrierUnregistered => Self::APPROVAL_CARRIER_UNREGISTERED,
             Self::ApprovalNonceReused => Self::APPROVAL_NONCE_REUSED,
+            Self::ApprovalQuorumUnsatisfiable => Self::APPROVAL_QUORUM_UNSATISFIABLE,
             Self::ApprovalRequired => Self::APPROVAL_REQUIRED,
             Self::AudienceMismatch => Self::AUDIENCE_MISMATCH,
             Self::AudienceUnknown => Self::AUDIENCE_UNKNOWN,
@@ -2487,6 +2508,7 @@ impl ReasonCode {
             Self::ChallengeExpired => Self::CHALLENGE_EXPIRED,
             Self::ChallengeFailed => Self::CHALLENGE_FAILED,
             Self::ChallengeProofInvalid => Self::CHALLENGE_PROOF_INVALID,
+            Self::ChannelKeyReused => Self::CHANNEL_KEY_REUSED,
             Self::ClaimFailed => Self::CLAIM_FAILED,
             Self::ClaimInvalid => Self::CLAIM_INVALID,
             Self::CommitRevisionMismatch => Self::COMMIT_REVISION_MISMATCH,
@@ -2496,6 +2518,7 @@ impl ReasonCode {
             Self::CrossDomainReplayRejected => Self::CROSS_DOMAIN_REPLAY_REJECTED,
             Self::CrossRealmStructuralRelation => Self::CROSS_REALM_STRUCTURAL_RELATION,
             Self::CurrentDidAuthorityUnavailable => Self::CURRENT_DID_AUTHORITY_UNAVAILABLE,
+            Self::CursorContextMismatch => Self::CURSOR_CONTEXT_MISMATCH,
             Self::CursorExpired => Self::CURSOR_EXPIRED,
             Self::CursorIntegrityInvalid => Self::CURSOR_INTEGRITY_INVALID,
             Self::CursorInvalid => Self::CURSOR_INVALID,
@@ -2600,6 +2623,8 @@ impl ReasonCode {
             Self::KeypackageExpired => Self::KEYPACKAGE_EXPIRED,
             Self::KeypackageRotated => Self::KEYPACKAGE_ROTATED,
             Self::KeypackageUnknown => Self::KEYPACKAGE_UNKNOWN,
+            Self::KeypackageWelcomeBindingMismatch => Self::KEYPACKAGE_WELCOME_BINDING_MISMATCH,
+            Self::KeypackageWelcomeBindingPending => Self::KEYPACKAGE_WELCOME_BINDING_PENDING,
             Self::LastResortNotSupported => Self::LAST_RESORT_NOT_SUPPORTED,
             Self::LastResortRealmAffinityViolation => Self::LAST_RESORT_REALM_AFFINITY_VIOLATION,
             Self::LastResortRotationRequired => Self::LAST_RESORT_ROTATION_REQUIRED,
@@ -2804,8 +2829,10 @@ impl ReasonCode {
             Self::SfuNotAllowed => Self::SFU_NOT_ALLOWED,
             Self::SidecarCreateDenied => Self::SIDECAR_CREATE_DENIED,
             Self::SignalClassDenied => Self::SIGNAL_CLASS_DENIED,
+            Self::SignalDeliveryUnavailable => Self::SIGNAL_DELIVERY_UNAVAILABLE,
             Self::SignalPlaintextForbidden => Self::SIGNAL_PLAINTEXT_FORBIDDEN,
             Self::SignalRailUnavailable => Self::SIGNAL_RAIL_UNAVAILABLE,
+            Self::SignalScopeRateLimited => Self::SIGNAL_SCOPE_RATE_LIMITED,
             Self::SignalTtlOutOfRange => Self::SIGNAL_TTL_OUT_OF_RANGE,
             Self::SignatureWindowInvalid => Self::SIGNATURE_WINDOW_INVALID,
             Self::SnapshotCapacityExceeded => Self::SNAPSHOT_CAPACITY_EXCEEDED,
@@ -2933,6 +2960,7 @@ impl ReasonCode {
             Self::APPROVAL_ALREADY_CONSUMED => Self::ApprovalAlreadyConsumed,
             Self::APPROVAL_CARRIER_UNREGISTERED => Self::ApprovalCarrierUnregistered,
             Self::APPROVAL_NONCE_REUSED => Self::ApprovalNonceReused,
+            Self::APPROVAL_QUORUM_UNSATISFIABLE => Self::ApprovalQuorumUnsatisfiable,
             Self::APPROVAL_REQUIRED => Self::ApprovalRequired,
             Self::AUDIENCE_MISMATCH => Self::AudienceMismatch,
             Self::AUDIENCE_UNKNOWN => Self::AudienceUnknown,
@@ -2967,6 +2995,7 @@ impl ReasonCode {
             Self::CHALLENGE_EXPIRED => Self::ChallengeExpired,
             Self::CHALLENGE_FAILED => Self::ChallengeFailed,
             Self::CHALLENGE_PROOF_INVALID => Self::ChallengeProofInvalid,
+            Self::CHANNEL_KEY_REUSED => Self::ChannelKeyReused,
             Self::CLAIM_FAILED => Self::ClaimFailed,
             Self::CLAIM_INVALID => Self::ClaimInvalid,
             Self::COMMIT_REVISION_MISMATCH => Self::CommitRevisionMismatch,
@@ -2976,6 +3005,7 @@ impl ReasonCode {
             Self::CROSS_DOMAIN_REPLAY_REJECTED => Self::CrossDomainReplayRejected,
             Self::CROSS_REALM_STRUCTURAL_RELATION => Self::CrossRealmStructuralRelation,
             Self::CURRENT_DID_AUTHORITY_UNAVAILABLE => Self::CurrentDidAuthorityUnavailable,
+            Self::CURSOR_CONTEXT_MISMATCH => Self::CursorContextMismatch,
             Self::CURSOR_EXPIRED => Self::CursorExpired,
             Self::CURSOR_INTEGRITY_INVALID => Self::CursorIntegrityInvalid,
             Self::CURSOR_INVALID => Self::CursorInvalid,
@@ -3080,6 +3110,8 @@ impl ReasonCode {
             Self::KEYPACKAGE_EXPIRED => Self::KeypackageExpired,
             Self::KEYPACKAGE_ROTATED => Self::KeypackageRotated,
             Self::KEYPACKAGE_UNKNOWN => Self::KeypackageUnknown,
+            Self::KEYPACKAGE_WELCOME_BINDING_MISMATCH => Self::KeypackageWelcomeBindingMismatch,
+            Self::KEYPACKAGE_WELCOME_BINDING_PENDING => Self::KeypackageWelcomeBindingPending,
             Self::LAST_RESORT_NOT_SUPPORTED => Self::LastResortNotSupported,
             Self::LAST_RESORT_REALM_AFFINITY_VIOLATION => Self::LastResortRealmAffinityViolation,
             Self::LAST_RESORT_ROTATION_REQUIRED => Self::LastResortRotationRequired,
@@ -3284,8 +3316,10 @@ impl ReasonCode {
             Self::SFU_NOT_ALLOWED => Self::SfuNotAllowed,
             Self::SIDECAR_CREATE_DENIED => Self::SidecarCreateDenied,
             Self::SIGNAL_CLASS_DENIED => Self::SignalClassDenied,
+            Self::SIGNAL_DELIVERY_UNAVAILABLE => Self::SignalDeliveryUnavailable,
             Self::SIGNAL_PLAINTEXT_FORBIDDEN => Self::SignalPlaintextForbidden,
             Self::SIGNAL_RAIL_UNAVAILABLE => Self::SignalRailUnavailable,
+            Self::SIGNAL_SCOPE_RATE_LIMITED => Self::SignalScopeRateLimited,
             Self::SIGNAL_TTL_OUT_OF_RANGE => Self::SignalTtlOutOfRange,
             Self::SIGNATURE_WINDOW_INVALID => Self::SignatureWindowInvalid,
             Self::SNAPSHOT_CAPACITY_EXCEEDED => Self::SnapshotCapacityExceeded,
@@ -3498,7 +3532,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_KEY_AUTHORIZATION_EXPIRED,
-        applies_to: &["auth_decision", "http"],
+        applies_to: &["auth_decision", "service_call", "event_envelope", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_KEY_SCOPE_REAUTHORIZATION_REQUIRED,
@@ -3594,6 +3628,10 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPROVAL_NONCE_REUSED,
+        applies_to: &["event_envelope", "auth_decision", "http"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::APPROVAL_QUORUM_UNSATISFIABLE,
         applies_to: &["event_envelope", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
@@ -3738,6 +3776,10 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         applies_to: &["auth_decision", "service_call", "http"],
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::CHANNEL_KEY_REUSED,
+        applies_to: &["client_sync"],
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::CLAIM_FAILED,
         applies_to: &["http"],
     },
@@ -3771,6 +3813,10 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CURRENT_DID_AUTHORITY_UNAVAILABLE,
+        applies_to: &["http"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::CURSOR_CONTEXT_MISMATCH,
         applies_to: &["http"],
     },
     ReasonCodeDescriptor {
@@ -4145,6 +4191,14 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         applies_to: &["http"],
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::KEYPACKAGE_WELCOME_BINDING_MISMATCH,
+        applies_to: &["http"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::KEYPACKAGE_WELCOME_BINDING_PENDING,
+        applies_to: &["http"],
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::LAST_RESORT_NOT_SUPPORTED,
         applies_to: &["service_call", "feature_discovery", "http"],
     },
@@ -4254,7 +4308,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_GOVERNANCE_BINDING_STALE,
-        applies_to: &["state_resolution", "auth_decision", "http"],
+        applies_to: &["state_resolution", "auth_decision", "http", "response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_JOIN_GRANT_NOT_APPLICABLE,
@@ -4322,7 +4376,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PARAM_INVALID,
-        applies_to: &["http"],
+        applies_to: &["http", "response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PARAM_MISSING,
@@ -4456,7 +4510,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PROOF_INVALID,
-        applies_to: &["auth_decision", "service_call", "http"],
+        applies_to: &["auth_decision", "service_call", "http", "response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_GATEWAY_UNREACHABLE,
@@ -4856,19 +4910,27 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SIGNAL_CLASS_DENIED,
-        applies_to: &["http"],
+        applies_to: &["response_body"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::SIGNAL_DELIVERY_UNAVAILABLE,
+        applies_to: &["response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SIGNAL_PLAINTEXT_FORBIDDEN,
-        applies_to: &["service_call", "client_sync", "http"],
+        applies_to: &["response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SIGNAL_RAIL_UNAVAILABLE,
         applies_to: &["http"],
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::SIGNAL_SCOPE_RATE_LIMITED,
+        applies_to: &["response_body"],
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::SIGNAL_TTL_OUT_OF_RANGE,
-        applies_to: &["http"],
+        applies_to: &["response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SIGNATURE_WINDOW_INVALID,

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=234, active=234
+// Entries: schema_ids=235, active=235
 
 use serde::{Deserialize, Serialize};
 
@@ -15,6 +15,7 @@ pub enum SchemaId {
     AccountDataEncryptedValueV1,
     AccountDataOperationsV1,
     AccountDeviceSignerEvidenceV1,
+    AccountErasureAffectedPeerManifestV1,
     AccountOperationsV1,
     AccountStateViewV1,
     AccountStatusRecordV1,
@@ -253,6 +254,7 @@ impl SchemaId {
         Self::AccountDataEncryptedValueV1,
         Self::AccountDataOperationsV1,
         Self::AccountDeviceSignerEvidenceV1,
+        Self::AccountErasureAffectedPeerManifestV1,
         Self::AccountOperationsV1,
         Self::AccountStateViewV1,
         Self::AccountStatusRecordV1,
@@ -491,6 +493,7 @@ impl SchemaId {
         Self::AccountDataEncryptedValueV1,
         Self::AccountDataOperationsV1,
         Self::AccountDeviceSignerEvidenceV1,
+        Self::AccountErasureAffectedPeerManifestV1,
         Self::AccountOperationsV1,
         Self::AccountStateViewV1,
         Self::AccountStatusRecordV1,
@@ -737,6 +740,10 @@ impl SchemaId {
     /// authority_forward producer_device_evidence.
     pub const ACCOUNT_DEVICE_SIGNER_EVIDENCE_V1: &'static str =
         "ak.schema.account_device_signer_evidence.v1";
+    /// Home Station commitment to the full affected peer set and mandatory storage boundaries at
+    /// erasure_pending acceptance.
+    pub const ACCOUNT_ERASURE_AFFECTED_PEER_MANIFEST_V1: &'static str =
+        "ak.schema.account_erasure_affected_peer_manifest.v1";
     /// Closed request/response DTO bundle for account self-service operations: viewer, register,
     /// profile update, and session revocation.
     pub const ACCOUNT_OPERATIONS_V1: &'static str = "ak.schema.account_operations.v1";
@@ -970,10 +977,10 @@ impl SchemaId {
     pub const ENCRYPTED_INDEX_MANIFEST_V1: &'static str = "ak.schema.encrypted_index_manifest.v1";
     /// Portable user authorization for human, owned Agent and ephemeral endpoints.
     pub const ENDPOINT_AUTH_BUNDLE_V1: &'static str = "ak.schema.endpoint_auth_bundle.v1";
-    /// Signed hard-erasure receipt payload for ak.audit.erasure_receipt
+    /// Signed erasure execution result or empty manifest proof. Only execution results enter
+    /// ak.audit.erasure_receipt.
     pub const ERASURE_RECEIPT_V1: &'static str = "ak.schema.erasure_receipt.v1";
-    /// Closed service-to-service submission, signed acceptance and retrieval carriers for erasure
-    /// receipts
+    /// Closed transport-authenticated submission acknowledgement for erasure receipts
     pub const ERASURE_RECEIPT_OPERATIONS_V1: &'static str =
         "ak.schema.erasure_receipt_operations.v1";
     pub const EVENT_V1: &'static str = "ak.schema.event.v1";
@@ -1361,7 +1368,8 @@ impl SchemaId {
         "ak.schema.websocket_authenticate_frame.v1";
     /// Server challenge frame with connection-bound one-time nonce.
     pub const WEBSOCKET_CHALLENGE_FRAME_V1: &'static str = "ak.schema.websocket_challenge_frame.v1";
-    /// Closed client-to-server WebSocket frame union.
+    /// Client direction gate. Open validates only the addressable open_envelope before channel
+    /// admission.
     pub const WEBSOCKET_CLIENT_FRAME_V1: &'static str = "ak.schema.websocket_client_frame.v1";
     /// Client channel-close request.
     pub const WEBSOCKET_CLOSE_FRAME_V1: &'static str = "ak.schema.websocket_close_frame.v1";
@@ -1383,7 +1391,7 @@ impl SchemaId {
     pub const WEBSOCKET_ERROR_FRAME_V1: &'static str = "ak.schema.websocket_error_frame.v1";
     /// Closed bidirectional application-frame union for ak.profile.binding.websocket.v1.
     pub const WEBSOCKET_FRAME_V1: &'static str = "ak.schema.websocket_frame.v1";
-    /// Client channel-open union with operation-specific closed parameters.
+    /// Complete statically valid account, events or signal subscription after channel selection.
     pub const WEBSOCKET_OPEN_FRAME_V1: &'static str = "ak.schema.websocket_open_frame.v1";
     /// Server channel-open acknowledgement.
     pub const WEBSOCKET_OPENED_FRAME_V1: &'static str = "ak.schema.websocket_opened_frame.v1";
@@ -1405,6 +1413,9 @@ impl SchemaId {
             Self::AccountDataEncryptedValueV1 => Self::ACCOUNT_DATA_ENCRYPTED_VALUE_V1,
             Self::AccountDataOperationsV1 => Self::ACCOUNT_DATA_OPERATIONS_V1,
             Self::AccountDeviceSignerEvidenceV1 => Self::ACCOUNT_DEVICE_SIGNER_EVIDENCE_V1,
+            Self::AccountErasureAffectedPeerManifestV1 => {
+                Self::ACCOUNT_ERASURE_AFFECTED_PEER_MANIFEST_V1
+            }
             Self::AccountOperationsV1 => Self::ACCOUNT_OPERATIONS_V1,
             Self::AccountStateViewV1 => Self::ACCOUNT_STATE_VIEW_V1,
             Self::AccountStatusRecordV1 => Self::ACCOUNT_STATUS_RECORD_V1,
@@ -1676,6 +1687,7 @@ impl SchemaId {
             Self::AccountDeviceSignerEvidenceV1 => {
                 "schemas/account-device-signer-evidence.schema.json"
             }
+            Self::AccountErasureAffectedPeerManifestV1 => "schemas/account-operations.schema.json",
             Self::AccountOperationsV1 => "schemas/account-operations.schema.json",
             Self::AccountStateViewV1 => "schemas/account-state-view.schema.json",
             Self::AccountStatusRecordV1 => "schemas/account-operations.schema.json",
@@ -1959,6 +1971,9 @@ impl SchemaId {
             Self::ACCOUNT_DATA_ENCRYPTED_VALUE_V1 => Some(Self::AccountDataEncryptedValueV1),
             Self::ACCOUNT_DATA_OPERATIONS_V1 => Some(Self::AccountDataOperationsV1),
             Self::ACCOUNT_DEVICE_SIGNER_EVIDENCE_V1 => Some(Self::AccountDeviceSignerEvidenceV1),
+            Self::ACCOUNT_ERASURE_AFFECTED_PEER_MANIFEST_V1 => {
+                Some(Self::AccountErasureAffectedPeerManifestV1)
+            }
             Self::ACCOUNT_OPERATIONS_V1 => Some(Self::AccountOperationsV1),
             Self::ACCOUNT_STATE_VIEW_V1 => Some(Self::AccountStateViewV1),
             Self::ACCOUNT_STATUS_RECORD_V1 => Some(Self::AccountStatusRecordV1),

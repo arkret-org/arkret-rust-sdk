@@ -152,33 +152,7 @@ impl Client {
         let body = read_body_limited(response, MAX_RESPONSE_BODY_BYTES).await?;
         let start_to_full_response = started.elapsed();
         let outcome: SignalBatchSubmitResponseBody = serde_json::from_slice(&body)?;
-        if outcome.outcomes.len() != batch.signals.len() {
-            return Err(Error::Protocol(
-                "Signal batch outcome count mismatch".into(),
-            ));
-        }
-        for (item, envelope) in outcome.outcomes.iter().zip(&batch.signals) {
-            let digest = envelope.envelope_digest()?;
-            match item {
-                SignalBatchItemOutcome::Accepted {
-                    accepted: true,
-                    scope_ref,
-                    envelope_digest,
-                    ..
-                }
-                | SignalBatchItemOutcome::Rejected {
-                    accepted: false,
-                    scope_ref,
-                    envelope_digest,
-                    ..
-                } if *scope_ref == envelope.scope_ref && *envelope_digest == digest => (),
-                _ => {
-                    return Err(Error::Protocol(
-                        "Signal batch outcome does not match the submitted envelope".into(),
-                    ));
-                }
-            }
-        }
+        outcome.validate_for(batch)?;
         Ok((
             outcome,
             SignalSendTransportObservation {
@@ -238,7 +212,7 @@ impl Client {
             } if *scope_ref == envelope.scope_ref && *envelope_digest == expected_digest => {
                 Err(Error::SignalRejected {
                     error_code: error_code.clone(),
-                    reason_code: reason_code.clone(),
+                    reason_code: reason_code.reason_code(),
                 })
             }
             _ => Err(Error::Protocol(

@@ -36,7 +36,7 @@ pub enum WebSocketServerFrame {
     },
     ChannelError {
         channel_key: String,
-        error: WebSocketTransportError,
+        error: WebSocketTransportError<WebSocketChannelErrorCode>,
     },
     ConnectionError {
         error: WebSocketTransportError,
@@ -134,7 +134,7 @@ pub(super) enum ControlBodyWire {
 pub(super) enum ErrorBodyWire {
     Channel {
         channel_key: String,
-        error: WebSocketTransportError,
+        error: WebSocketTransportError<WebSocketChannelErrorCode>,
     },
     Connection {
         error: WebSocketTransportError,
@@ -373,9 +373,8 @@ impl WebSocketServerFrame {
             Self::Data { payload, .. } => payload.validate()?,
             Self::ChannelControl { payload, .. } => payload.validate()?,
             Self::ConnectionControl { payload, .. } => payload.validate()?,
-            Self::ChannelError { error, .. } | Self::ConnectionError { error, .. } => {
-                error.validate()?;
-            }
+            Self::ChannelError { error, .. } => error.validate()?,
+            Self::ConnectionError { error } => error.validate()?,
             Self::Ping { ping_nonce, .. } => validate_websocket_ping_nonce(ping_nonce)?,
             Self::Opened { .. } | Self::Closed { .. } => {}
         }
@@ -739,8 +738,12 @@ impl WebSocketConnectionState {
                 }
                 self.phase = WebSocketConnectionPhase::Draining;
             }
-            WebSocketServerFrame::ChannelError { channel_key, .. } => {
-                self.require_open_channel_mut(channel_key)?.closed = true;
+            WebSocketServerFrame::ChannelError { channel_key, error } => {
+                if error.code == WebSocketChannelErrorCode::ChannelKeyReused {
+                    self.require_channel_mut(channel_key)?;
+                } else {
+                    self.require_open_channel_mut(channel_key)?.closed = true;
+                }
             }
             WebSocketServerFrame::ConnectionError { .. } => {
                 self.phase = WebSocketConnectionPhase::Closed;

@@ -49,6 +49,7 @@ fn material() -> RealmSignalProductAuthority {
         owner_actions: vec![],
         profile_actions: vec![],
         agent: None,
+        applet: None,
     }
 }
 fn allowed(material: &RealmSignalProductAuthority) -> bool {

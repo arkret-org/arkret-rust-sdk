@@ -20,8 +20,9 @@ use std::collections::BTreeSet;
 use arkret_canonical::Timestamp;
 use arkret_wire::cursor::validate_stream_cursor;
 use arkret_wire::websocket_binding::{
-    WEBSOCKET_HARD_MAX_FRAME_BYTES, WebSocketCloseCode, validate_websocket_channel_key,
-    validate_websocket_opaque_id, validate_websocket_ping_nonce, validate_websocket_session_grant,
+    WEBSOCKET_HARD_MAX_FRAME_BYTES, WebSocketChannelErrorCode, WebSocketCloseCode,
+    validate_websocket_channel_key, validate_websocket_opaque_id, validate_websocket_ping_nonce,
+    validate_websocket_session_grant,
 };
 use arkret_wire::{
     ActorId, Result, StreamRef, WebSocketOperationId, WebSocketTransportError, WireError,
@@ -45,15 +46,85 @@ pub struct WebSocketFrameIngress {
     effective_max_bytes: usize,
 }
 
-/// Server ingress preserves selector refusals before decoding parameters.
-/// It is a local decoding result, never another application-frame schema.
+/// The server reserves the key before resolving the operation, capacity
+/// and parameters. Only envelope violations close the physical connection.
 #[derive(Clone, Debug)]
 pub enum WebSocketClientIngress {
     Frame(WebSocketClientFrame),
-    SelectorRefused {
-        channel_key: String,
-        error: WebSocketTransportError,
-    },
+    Open(WebSocketOpenEnvelope),
+}
+
+#[derive(Clone, Debug)]
+pub struct WebSocketOpenEnvelope {
+    pub channel_key: String,
+    selector: Option<String>,
+    parameters: Option<serde_json::Value>,
+}
+
+impl WebSocketOpenEnvelope {
+    /// Reserve the key for the connection lifetime, including on refusal.
+    /// A pending open counts against capacity before any cursor or authority read.
+    pub fn admit(
+        self,
+        used: &mut BTreeSet<String>,
+        draining: bool,
+        advertised: impl FnOnce(WebSocketOperationId) -> bool,
+        at_capacity: impl FnOnce(WebSocketOperationId) -> bool,
+    ) -> std::result::Result<
+        (WebSocketOperationId, WebSocketOpenParameters),
+        WebSocketChannelErrorCode,
+    > {
+        if !used.insert(self.channel_key.clone()) {
+            return Err(WebSocketChannelErrorCode::ChannelKeyReused);
+        }
+        if draining {
+            return Err(arkret_wire::ErrorCode::TemporarilyUnavailable.into());
+        }
+        let operation = self.operation()?;
+        if !advertised(operation) {
+            return Err(WebSocketChannelErrorCode::UnsupportedOperationVersion);
+        }
+        if at_capacity(operation) {
+            return Err(arkret_wire::ErrorCode::RateLimited.into());
+        }
+        Ok((operation, self.into_parameters()?))
+    }
+
+    pub fn operation(
+        &self,
+    ) -> std::result::Result<WebSocketOperationId, WebSocketChannelErrorCode> {
+        let selector = self
+            .selector
+            .as_deref()
+            .ok_or(WebSocketChannelErrorCode::OperationSelectorRequired)?;
+        WebSocketOperationId::from_wire(selector)
+            .ok_or(WebSocketChannelErrorCode::UnsupportedOperationVersion)
+    }
+
+    pub fn into_parameters(
+        self,
+    ) -> std::result::Result<WebSocketOpenParameters, WebSocketChannelErrorCode> {
+        let operation = self.operation()?;
+        let invalid = WebSocketChannelErrorCode::ParamInvalid;
+        let value = self.parameters.ok_or(invalid)?;
+        if value
+            .as_object()
+            .is_none_or(|object| object.values().any(serde_json::Value::is_null))
+        {
+            return Err(invalid);
+        }
+        let parameters =
+            WebSocketOpenParameters::from_value_for(operation, value).map_err(|_| invalid)?;
+        match &parameters {
+            WebSocketOpenParameters::Account(p) => p.validate_structure().map_err(|_| invalid)?,
+            WebSocketOpenParameters::Events(p) => p.validate_structure().map_err(|_| invalid)?,
+            WebSocketOpenParameters::Signal(_) => {}
+        }
+        parameters
+            .validate_for(operation)
+            .map_err(|_| WebSocketChannelErrorCode::CursorInvalid)?;
+        Ok(parameters)
+    }
 }
 
 /// Transport decision after a socket closes or its upgrade fails.
@@ -250,7 +321,7 @@ impl WebSocketFrameIngress {
         &self,
         bytes: &[u8],
     ) -> std::result::Result<WebSocketClientIngress, WebSocketIngressFailure> {
-        let value: serde_json::Value = self.decode(bytes)?;
+        let mut value: serde_json::Value = self.decode(bytes)?;
         let protocol = |message: &str| WebSocketIngressFailure {
             close_code: Some(WebSocketCloseCode::ProtocolError),
             message: message.to_owned(),
@@ -273,46 +344,25 @@ impl WebSocketFrameIngress {
                 .ok_or_else(|| protocol("open requires channel_key"))?;
             validate_websocket_channel_key(channel_key)
                 .map_err(|_| protocol("invalid channel_key"))?;
-            let refusal = |code| {
-                Ok(WebSocketClientIngress::SelectorRefused {
-                    channel_key: channel_key.to_owned(),
-                    error: WebSocketTransportError::new(
-                        code,
-                        "operation selector is not available for this channel",
-                    ),
+            let selector = object
+                .get("operation")
+                .map(|v| {
+                    v.as_str()
+                        .filter(|s| {
+                            (1..=128).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_graphic())
+                        })
+                        .map(str::to_owned)
+                        .ok_or_else(|| protocol("invalid operation selector"))
                 })
-            };
-            let Some(selector) = object.get("operation") else {
-                return refusal(arkret_wire::ErrorCode::InvalidRequest);
-            };
-            let selector = selector
-                .as_str()
-                .ok_or_else(|| protocol("operation selector must be a string"))?;
-            // Exact registered selectors on another operation family and
-            // canonical unknown versions are channel failures. Aliases and
-            // malformed registry names are connection protocol failures.
-            let parts = selector.split('.').collect::<Vec<_>>();
-            let canonical = parts.len() >= 4
-                && parts[0] == "ak"
-                && parts[..parts.len() - 1].iter().all(|part| {
-                    !part.is_empty()
-                        && part
-                            .bytes()
-                            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
-                })
-                && parts.last().is_some_and(|part| {
-                    part.strip_prefix('v').is_some_and(|version| {
-                        !version.is_empty()
-                            && !version.starts_with('0')
-                            && version.bytes().all(|b| b.is_ascii_digit())
-                    })
-                });
-            if !canonical {
-                return Err(protocol("operation selector is not canonical"));
+                .transpose()?;
+            if object.get("parameters").is_some_and(|v| !v.is_object()) {
+                return Err(protocol("open parameters must be an object"));
             }
-            if WebSocketOperationId::from_wire(selector).is_none() {
-                return refusal(arkret_wire::ErrorCode::Unsupported);
-            }
+            return Ok(WebSocketClientIngress::Open(WebSocketOpenEnvelope {
+                channel_key: channel_key.to_owned(),
+                selector,
+                parameters: value.get_mut("parameters").map(serde_json::Value::take),
+            }));
         }
         let frame: WebSocketClientFrame = serde_json::from_value(value)
             .map_err(|_| protocol("client frame violates its closed schema"))?;
@@ -495,12 +545,17 @@ pub struct WebSocketAccountOpenParameters {
 
 impl WebSocketAccountOpenParameters {
     pub fn validate(&self) -> Result<()> {
+        self.validate_structure()?;
         if let Some(after) = &self.after {
             validate_stream_cursor(after, "account open after")?;
         }
         if let Some(wait_for) = &self.wait_for {
             validate_stream_cursor(wait_for, "account open wait_for")?;
         }
+        Ok(())
+    }
+
+    fn validate_structure(&self) -> Result<()> {
         if let Some(filter) = &self.filter {
             filter.validate()?;
         }
@@ -540,6 +595,14 @@ pub struct WebSocketEventsOpenParameters {
 
 impl WebSocketEventsOpenParameters {
     pub fn validate(&self) -> Result<()> {
+        self.validate_structure()?;
+        if let Some(after) = &self.after {
+            validate_stream_cursor(after, "events open after")?;
+        }
+        Ok(())
+    }
+
+    fn validate_structure(&self) -> Result<()> {
         let streams = self.stream_refs.as_deref().unwrap_or_default();
         let actors = self.actor_ids.as_deref().unwrap_or_default();
         if streams.is_empty() && actors.is_empty() {
@@ -564,9 +627,6 @@ impl WebSocketEventsOpenParameters {
             if !seen.insert(arkret_canonical::canonical_json_bytes(actor_id)?) {
                 return Err(protocol_error("events channel actor_ids repeat an actor"));
             }
-        }
-        if let Some(after) = &self.after {
-            validate_stream_cursor(after, "events open after")?;
         }
         Ok(())
     }

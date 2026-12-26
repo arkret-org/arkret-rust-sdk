@@ -8509,6 +8509,14 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
+              },
+              "known_endpoint_bundle_refs": {
+                "name": "known_endpoint_bundle_refs",
+                "visibility": "pub",
+                "type": "Vec<arkret_wire::EndpointBundleRef>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Vec::is_empty\", deserialize_with = \"deserialize_bootstrap_bundle_refs\")]"
+                ]
               }
             }
           }
@@ -20031,7 +20039,7 @@
     },
     {
       "rust_type": "crates/wire/src/signal.rs::StationSigningKey",
-      "schema": "signer-key-operations.schema.json#/$defs/station_signing_key",
+      "schema": "signal-stream-frame.schema.json#/$defs/signal_delivery_signing_key",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -20572,6 +20580,12 @@
       "reason": "MlsJoinKeypackageGrant belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
     },
     {
+      "rust_type": "crates/models-collaboration/src/signal_delivery.rs::SignalAppletProductAuthority",
+      "schema": "signal-stream-frame.schema.json#/$defs/applet_product_authority",
+      "category": "domain_semantics",
+      "reason": "Applet product authority binds the signed Signal evidence to an exact applet identity and version."
+    },
+    {
       "rust_type": "crates/models-collaboration/src/signal_delivery.rs::RealmSignalProductAuthority",
       "schema": "signal-stream-frame.schema.json#/$defs/product_authority",
       "category": "domain_semantics",
@@ -20750,6 +20764,12 @@
       "schema": "agent-operations.schema.json#/$defs/agent_controller_view",
       "category": "domain_semantics",
       "reason": "AgentControllerView: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentIssuerEvaluatedAuthorization",
+      "schema": "agent-operations.schema.json#/$defs/agent_issuer_evaluated_authorization",
+      "category": "domain_semantics",
+      "reason": "Issuer evaluations separate historical possession evidence from current Agent authorization and bind the exact method to its key."
     },
     {
       "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentIssuerView",
@@ -21194,6 +21214,36 @@
       "schema": "account-operations.schema.json#/$defs/account_erasure_recover_request_body",
       "category": "domain_semantics",
       "reason": "Keep erasure application identity separate from the independently expiring authorization to read its status."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/erasure/snapshot.rs::AccountErasureAffectedPeerEntry",
+      "schema": "account-operations.schema.json#/$defs/account_erasure_affected_peer_entry",
+      "category": "domain_semantics",
+      "reason": "Peer entries share the receipt boundary enum and its byte order for signed custody floors."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/erasure/snapshot.rs::AccountErasureAffectedPeerManifest",
+      "schema": "account-operations.schema.json#/$defs/account_erasure_affected_peer_manifest",
+      "category": "domain_semantics",
+      "reason": "The signed home manifest binds the complete original status record and its peer vector using distinct digests."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/erasure/snapshot.rs::AccountErasureAffectedPeerSnapshot",
+      "schema": "account-operations.schema.json#/$defs/account_erasure_affected_peer_snapshot",
+      "category": "domain_semantics",
+      "reason": "The holder and origin reconstruct the same canonical snapshot from strictly contiguous frozen pages."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/erasure/snapshot.rs::AccountErasurePeersResolveRequestBody",
+      "schema": "account-operations.schema.json#/$defs/account_erasure_peers_resolve_request_body",
+      "category": "domain_semantics",
+      "reason": "The typed cursor is bound to the complete account, authenticated authority and original record identifier."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/erasure/snapshot.rs::AccountErasurePeersResolveResponseBody",
+      "schema": "account-operations.schema.json#/$defs/account_erasure_peers_resolve_response_body",
+      "category": "domain_semantics",
+      "reason": "The frozen page index, size, continuation and manifest must all agree with the requested account."
     },
     {
       "rust_type": "crates/models-kernel/src/governance/erasure.rs::AccountErasureStatusResponseBody",

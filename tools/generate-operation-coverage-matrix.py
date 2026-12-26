@@ -20,7 +20,35 @@ REPO = Path(__file__).resolve().parent.parent
 DEFAULT_ARTIFACTS = REPO.parent / "arkret" / "spec" / "v1" / "artifacts"
 DEFAULT_EVIDENCE = REPO / "tools" / "operation-coverage-evidence.json"
 DEFAULT_OUTPUT = REPO / "docs" / "operation-coverage-matrix.md"
-AUDITED_CLAIMABLE_PROFILES = 54
+CLAIMABLE_GROUPS = ("implementation_profiles", "deployment_profiles", "hardening_profiles")
+
+
+def claimable_profiles(profiles: dict[str, Any]) -> list[str]:
+    """Check the current catalog against the role and requirement partitions."""
+    active: set[str] = set()
+    claimable: set[str] = set()
+    for group in (*CLAIMABLE_GROUPS, *(key for key in profiles if key.endswith("_extension_profiles"))):
+        ids = profiles.get(group)
+        if not isinstance(ids, list) or not all(isinstance(item, str) and item for item in ids):
+            raise ValueError(f"invalid profile list: {group}")
+        if len(set(ids)) != len(ids) or active.intersection(ids):
+            raise ValueError(f"duplicate active profile in {group}")
+        active.update(ids)
+        if group in CLAIMABLE_GROUPS:
+            claimable.update(ids)
+    candidates = profiles.get("candidate_profiles")
+    if not isinstance(candidates, list) or active.intersection(candidates):
+        raise ValueError("candidate profiles must be separate from active profiles")
+    roles = profiles.get("profile_roles")
+    requirements = profiles.get("profile_requirements")
+    if not isinstance(roles, dict) or not isinstance(requirements, dict) or not claimable:
+        raise ValueError("missing profile catalog, roles, or requirements")
+    if active != roles.keys() or active != requirements.keys():
+        raise ValueError("active profile catalog, roles, and requirements disagree")
+    for profile_id, role in roles.items():
+        if role not in ("client", "server", "gateway", "directory", "admin", "interop"):
+            raise ValueError(f"invalid role for {profile_id}")
+    return sorted(claimable)
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -151,24 +179,14 @@ def generate(artifacts: Path, evidence_path_value: Path) -> str:
         if isinstance(entry, dict) and isinstance(entry.get("operation"), str)
     }
     evidence = validate_evidence(load_json(evidence_path_value), set(operations))
-    claimable = sorted(
-        set(profiles.get("implementation_profiles", []))
-        | set(profiles.get("deployment_profiles", []))
-        | set(profiles.get("hardening_profiles", []))
-    )
-    requirements = profiles.get("profile_requirements", {})
-    roles = profiles.get("profile_roles", {})
-    # Review changes to the claimable catalog before regenerating its coverage.
-    if len(claimable) != AUDITED_CLAIMABLE_PROFILES:
-        raise ValueError(
-            f"claimable profile set changed from the audited {AUDITED_CLAIMABLE_PROFILES} "
-            f"to {len(claimable)}; review the catalog boundary before regenerating"
-        )
+    claimable = claimable_profiles(profiles)
+    requirements = profiles["profile_requirements"]
+    roles = profiles["profile_roles"]
 
     cache: dict[str, set[str]] = {}
     rows: list[tuple[str, str, str, str, dict[str, list[str]], str]] = []
     for profile_id in claimable:
-        role = roles.get(profile_id, "conformance")
+        role = roles[profile_id]
         for operation_id in sorted(
             effective_operations(profile_id, requirements, cache)
         ):

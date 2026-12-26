@@ -195,12 +195,10 @@ fn session_grant_id() -> crate::SessionGrantId {
 
 #[test]
 fn session_grant_replay_details_are_code_gated_and_closed() {
-    let expired = Problem::from_code(
-        crate::ReasonCode::SESSION_GRANT_REPLAY_EXPIRED,
+    let expired = Problem::session_grant_replay_expired(
         "recorded grant expired",
-    )
-    .with_extension("session_grant_id", json!(session_grant_id()))
-    .with_extension("state", json!("expired"));
+        SessionGrantReplayExpiredProblemExtensions::new(session_grant_id()),
+    );
     let details = expired
         .session_grant_replay_expired_details()
         .unwrap()
@@ -212,12 +210,34 @@ fn session_grant_replay_details_are_code_gated_and_closed() {
         None
     );
 
-    let terminal = Problem::from_code(
-        crate::ReasonCode::SESSION_GRANT_REPLAY_TERMINAL,
+    let terminal = Problem::session_grant_replay_terminal(
         "recorded grant is terminal",
-    )
-    .with_extension("session_grant_id", json!(session_grant_id()))
-    .with_extension("state", json!("superseded"));
+        SessionGrantReplayTerminalProblemExtensions::new(
+            session_grant_id(),
+            SessionGrantReplayTerminalState::Superseded,
+        ),
+    );
+    for (problem, status, wrong_status, wrong_state) in [
+        (&expired, 410, 409, "revoked"),
+        (&terminal, 409, 410, "expired"),
+    ] {
+        let value = serde_json::to_value(problem).unwrap();
+        assert_eq!(value["status"], status);
+        assert_eq!(
+            serde_json::from_value::<Problem>(value.clone()).unwrap(),
+            *problem
+        );
+        for (key, replacement) in [
+            ("status", json!(wrong_status)),
+            ("state", json!(wrong_state)),
+            ("session_grant_id", json!(null)),
+            ("retry_after_ms", json!(100)),
+        ] {
+            let mut invalid = value.clone();
+            invalid[key] = replacement;
+            assert!(serde_json::from_value::<Problem>(invalid).is_err());
+        }
+    }
     assert_eq!(
         terminal
             .session_grant_replay_terminal_details()
@@ -246,6 +266,7 @@ fn replay_indeterminate_never_fabricates_terminal_details() {
     )
     .with_extension("session_grant_id", json!(session_grant_id()))
     .with_extension("state", json!("revoked"));
+    assert!(envelope.validate().is_err());
 
     assert_eq!(
         envelope.session_grant_replay_expired_details().unwrap(),
@@ -255,6 +276,18 @@ fn replay_indeterminate_never_fabricates_terminal_details() {
         envelope.session_grant_replay_terminal_details().unwrap(),
         None
     );
+}
+
+#[test]
+fn expired_predecessor_and_signature_window_require_distinct_recovery() {
+    let mut expired = Problem::from_code("auth_expired", "predecessor expired");
+    expired.recovery_class = RecoveryClass::ReauthenticateOrRecover;
+    assert!(expired.validate().is_ok());
+    let mut signature = Problem::from_code("signature_window_invalid", "new signature required");
+    assert_eq!(signature.recovery_class, RecoveryClass::RefreshAuthAndRetry);
+    assert!(signature.validate().is_ok());
+    signature.recovery_class = RecoveryClass::ReauthenticateOrRecover;
+    assert!(signature.validate().is_err());
 }
 
 #[test]

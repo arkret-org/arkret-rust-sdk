@@ -61,33 +61,54 @@ fn shared_controls_use_the_opened_channel_schema() {
 #[test]
 fn server_ingress_checks_selectors_before_parameters() {
     let ingress = WebSocketFrameIngress::new(262_144, None);
-    for (frame, code) in [
+    use WebSocketChannelErrorCode::*;
+    for (fields, code) in [
         (
-            serde_json::json!({"kind":"open","channel_key":"events-1","parameters":null}),
-            arkret_wire::ErrorCode::InvalidRequest,
+            json!({"parameters":{"invalid":true}}),
+            OperationSelectorRequired,
+        ),
+        (json!({"operation":"events"}), UnsupportedOperationVersion),
+        (
+            json!({"operation":"ak.self.signal.command.send.v1","parameters":{"invalid":true}}),
+            UnsupportedOperationVersion,
         ),
         (
-            serde_json::json!({"kind":"open","channel_key":"events-1","operation":"ak.self.committed_event.stream.unregistered.v1","parameters":null}),
-            arkret_wire::ErrorCode::Unsupported,
+            json!({"operation":"ak.self.signal.stream.subscribe.v1"}),
+            ParamInvalid,
         ),
         (
-            serde_json::json!({"kind":"open","channel_key":"events-1","operation":"ak.self.signal.command.send.v1","parameters":{"invalid":true}}),
-            arkret_wire::ErrorCode::Unsupported,
+            json!({"operation":"ak.self.signal.stream.subscribe.v1","parameters":{"after":"x"}}),
+            ParamInvalid,
+        ),
+        (
+            json!({"operation":"ak.self.account.stream.subscribe.v1","parameters":{"after":null}}),
+            ParamInvalid,
+        ),
+        (
+            json!({"operation":"ak.self.account.stream.subscribe.v1","parameters":{"after":"x"}}),
+            CursorInvalid,
         ),
     ] {
-        let WebSocketClientIngress::SelectorRefused { channel_key, error } = ingress
+        let mut frame = json!({"kind":"open","channel_key":"events-1"});
+        frame
+            .as_object_mut()
+            .unwrap()
+            .extend(fields.as_object().unwrap().clone());
+        let WebSocketClientIngress::Open(open) = ingress
             .decode_server_ingress(&serde_json::to_vec(&frame).unwrap())
             .unwrap()
         else {
-            panic!("selector refusal must precede parameter decoding");
+            panic!("expected open envelope");
         };
-        assert_eq!(channel_key, "events-1");
-        assert_eq!(error.code, code);
+        assert_eq!(open.channel_key, "events-1");
+        assert_eq!(open.into_parameters().unwrap_err(), code);
     }
     for frame in [
-        serde_json::json!({"kind":"open","channel_key":"events-1","operation":"events","parameters":{}}),
-        serde_json::json!({"kind":"open","channel_key":"events-1","unknown":true}),
-        serde_json::json!({"kind":"open","channel_key":"events-1","operation":"ak.self.signal.stream.subscribe.v1","parameters":{"after":"ak:cursor:b2xk"}}),
+        json!({"kind":"open","channel_key":"events-1","operation":"events bad","parameters":{}}),
+        json!({"kind":"open","channel_key":"events-1","unknown":true}),
+        json!({"kind":"open","channel_key":"events-1","parameters":null}),
+        json!({"kind":"open","channel_key":"events-1","operation":"x".repeat(129)}),
+        json!({"kind":"open","channel_key":"events-1","operation":123}),
     ] {
         assert_eq!(
             ingress
@@ -97,7 +118,11 @@ fn server_ingress_checks_selectors_before_parameters() {
             Some(WebSocketCloseCode::ProtocolError)
         );
     }
-    assert!(matches!(ingress.decode_server_ingress(br#"{"kind":"open","channel_key":"signal-1","operation":"ak.self.signal.stream.subscribe.v1","parameters":{}}"#).unwrap(),WebSocketClientIngress::Frame(WebSocketClientFrame::Open {parameters:WebSocketOpenParameters::Signal(_),..})));
+    let WebSocketClientIngress::Open(open) = ingress.decode_server_ingress(br#"{"kind":"open","channel_key":"signal-1","operation":"ak.self.signal.stream.subscribe.v1","parameters":{}}"#).unwrap() else {panic!("expected open envelope")};
+    assert!(matches!(
+        open.into_parameters(),
+        Ok(WebSocketOpenParameters::Signal(_))
+    ));
     assert_eq!(
         ingress
             .decode_server_ingress(br#"{"kind":"open","channel_key":"a","channel_key":"b"}"#)
@@ -633,4 +658,67 @@ fn same_verified_event_is_filtered_only_after_channel_decode() {
     invalid["payload"]["payload"]["commit"]["signature"]["context"] =
         "ak.stream_commit_signature.v1".into();
     assert!(decode(&invalid).is_err());
+}
+
+#[test]
+fn open_errors_are_closed_and_channel_scoped() {
+    let ingress = WebSocketFrameIngress::new(262_144, None);
+    for code in [
+        "operation_selector_required",
+        "unsupported_operation_version",
+        "channel_key_reused",
+        "param_invalid",
+        "cursor_invalid",
+        "cursor_expired",
+        "cursor_integrity_invalid",
+        "rate_limited",
+        "unknown",
+    ] {
+        let mut frame = json!({"kind":"error","error":{"error_code":code,"message":"refused"}});
+        assert_eq!(
+            ingress
+                .decode_server_frame(&serde_json::to_vec(&frame).unwrap())
+                .is_ok(),
+            code == "rate_limited"
+        );
+        frame["channel_key"] = json!("events-1");
+        let result = ingress.decode_server_frame(&serde_json::to_vec(&frame).unwrap());
+        assert_eq!(result.is_ok(), code != "unknown");
+        if let Ok(decoded) = result {
+            assert_eq!(serde_json::to_value(decoded).unwrap(), frame);
+        }
+    }
+}
+
+#[test]
+fn a_reused_key_does_not_terminate_or_reactivate_the_original_channel() {
+    let mut state = ready();
+    for id in ["first", "sibling"] {
+        state.observe_client(&events_open(id)).unwrap();
+    }
+    let reused = WebSocketServerFrame::ChannelError {
+        channel_key: "first".into(),
+        error: WebSocketTransportError::new(
+            WebSocketChannelErrorCode::ChannelKeyReused,
+            "already used",
+        ),
+    };
+    state.observe_server(&reused).unwrap();
+    state
+        .observe_server(&WebSocketServerFrame::Opened {
+            channel_key: "first".into(),
+        })
+        .unwrap();
+    state.observe_server(&reused).unwrap();
+    assert_eq!(state.open_channels().count(), 2);
+    state
+        .observe_server(&WebSocketServerFrame::Closed {
+            channel_key: "first".into(),
+            reason: WebSocketClosedReason::ClientRequest,
+        })
+        .unwrap();
+    state.observe_server(&reused).unwrap();
+    assert!(state.channel("first").unwrap().closed);
+    assert!(!state.channel("sibling").unwrap().closed);
+    assert!(state.observe_client(&events_open("first")).is_err());
 }

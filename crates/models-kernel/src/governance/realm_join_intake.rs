@@ -10,8 +10,9 @@ pub use arkret_wire::{
     validate_authority_locator_hints,
 };
 use arkret_wire::{
-    AccountId, HistoryAccess, InviteId, JoinRule, RealmAuthorityBundle, RealmId,
-    RealmStateSnapshot, RequestId, Result, StreamCommitId, StreamRef, WireError,
+    AccountId, EndpointAuthBundleEntry, EndpointBundleRef, HistoryAccess, InviteId, JoinRule,
+    RealmAuthorityBundle, RealmId, RealmStateSnapshot, RequestId, Result, StreamCommitId,
+    StreamRef, WireError,
 };
 use serde::{Deserialize, Serialize};
 
@@ -296,8 +297,72 @@ impl SelfRealmJoinPrepareResponseBody {
     }
 }
 
+fn validate_bootstrap_bundle_refs(refs: &[EndpointBundleRef]) -> Result<()> {
+    if refs.len() > 64
+        || refs
+            .windows(2)
+            .any(|pair| pair[0].as_str() >= pair[1].as_str())
+    {
+        return Err(WireError::Protocol(
+            "bootstrap endpoint cache hints must be strictly ordered and bounded".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn deserialize_bootstrap_bundle_refs<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Vec<EndpointBundleRef>, D::Error> {
+    let refs = Vec::<EndpointBundleRef>::deserialize(d)?;
+    if refs.is_empty() {
+        return Err(serde::de::Error::custom(
+            "omit empty bootstrap endpoint hints",
+        ));
+    }
+    validate_bootstrap_bundle_refs(&refs).map_err(serde::de::Error::custom)?;
+    Ok(refs)
+}
+
+fn deserialize_genesis_bundles<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Vec<EndpointAuthBundleEntry>, D::Error> {
+    let entries = arkret_wire::deserialize_endpoint_auth_bundles(d)?;
+    if entries.len() != 1 {
+        return Err(serde::de::Error::custom(
+            "bootstrap requires a single Genesis bundle",
+        ));
+    }
+    Ok(entries)
+}
+
+fn genesis_endpoint_evidence<'a>(
+    reference: Option<&EndpointBundleRef>,
+    known: &[EndpointBundleRef],
+    entries: &'a [EndpointAuthBundleEntry],
+) -> Result<Option<&'a EndpointAuthBundleEntry>> {
+    validate_bootstrap_bundle_refs(known)?;
+    match (reference.filter(|id| !known.contains(id)), entries) {
+        (None, []) => Ok(None),
+        (Some(id), [entry]) if &entry.endpoint_bundle_ref == id => {
+            entry.validate_content_address()?;
+            Ok(Some(entry))
+        }
+        _ => Err(WireError::Protocol(
+            "bootstrap must deliver exactly the uncached Genesis endpoint original".into(),
+        )),
+    }
+}
+
 impl PeerRealmJoinBootstrapRequestBody {
     pub fn validate_selectors(&self) -> Result<()> {
+        validate_bootstrap_bundle_refs(&self.known_endpoint_bundle_refs)?;
+        if !self.known_endpoint_bundle_refs.is_empty()
+            && (self.content_intent.is_some() || self.cursor.is_some())
+        {
+            return Err(WireError::Protocol(
+                "endpoint cache hints are only valid on the initial membership request".into(),
+            ));
+        }
         match (&self.cursor, &self.snapshot_id, self.governance_generation) {
             (None, None, None) => (),
             (Some(cursor), Some(_), Some(_))
@@ -343,11 +408,33 @@ pub struct PeerRealmJoinBootstrapResponseBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub producer_signer_fact: Option<crate::authority_commit::HistoricalProducerSignerFact>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_genesis_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<EndpointAuthBundleEntry>,
     #[serde(with = "arkret_wire::stored_snapshot")]
     pub snapshot: RealmStateSnapshot,
 }
 
 impl PeerRealmJoinBootstrapResponseBody {
+    /// Check delivery against the first request. A cache hit still requires
+    /// the recipient to load and independently verify its retained original.
+    pub fn validate_genesis_endpoint_evidence(
+        &self,
+        known: &[EndpointBundleRef],
+    ) -> Result<Option<&EndpointAuthBundleEntry>> {
+        self.validate_genesis_producer_fact()?;
+        genesis_endpoint_evidence(
+            self.producer_signer_fact
+                .as_ref()
+                .and_then(|fact| fact.user_bundle_ref()),
+            known,
+            &self.endpoint_auth_bundles,
+        )
+    }
+
     /// Check the original fact's byte-local binding. Authority and producer
     /// signatures remain the consuming Station's independent responsibility.
     pub fn validate_genesis_producer_fact(&self) -> Result<()> {
@@ -494,7 +581,40 @@ pub struct PeerBootstrapFirst {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub producer_signer_fact: Option<crate::authority_commit::HistoricalProducerSignerFact>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_genesis_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<EndpointAuthBundleEntry>,
     pub snapshot: arkret_wire::SnapshotFirst,
+}
+
+impl PeerBootstrapFirst {
+    /// Validate exact evidence and the complete first-page byte budget
+    /// before the recipient requests any continuation.
+    pub fn validate_genesis_endpoint_evidence(
+        &self,
+        known: &[EndpointBundleRef],
+    ) -> Result<Option<&EndpointAuthBundleEntry>> {
+        if arkret_canonical::canonical_json_bytes(self)?.len() > 8_388_608 {
+            return Err(WireError::Protocol(
+                "bootstrap first page exceeds 8 MiB".into(),
+            ));
+        }
+        let original = arkret_wire::CommittedEventFullView {
+            event: self.authority_bundle.genesis_event.clone(),
+            commit: self.authority_bundle.genesis_commit.clone(),
+        };
+        validate_bootstrap_genesis_original(&original, self.producer_signer_fact.as_ref())?;
+        genesis_endpoint_evidence(
+            self.producer_signer_fact
+                .as_ref()
+                .and_then(|fact| fact.user_bundle_ref()),
+            known,
+            &self.endpoint_auth_bundles,
+        )
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -514,3 +634,86 @@ pub enum PeerRealmJoinBootstrapOutcome {
 }
 
 include!("generated/realm_join_intake_contracts.rs");
+
+#[cfg(test)]
+mod bootstrap_endpoint_tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn hints_are_ordered_bounded_and_limited_to_first_request() {
+        let realm = RealmId::from_event_id(&arkret_wire::EventId::from_digest(
+            arkret_canonical::DigestSuite::Sha256,
+            [1; 32],
+        ));
+        let mut request = json!({
+            "request_id": "ak:request:01964137-0000-7000-8000-000000000001",
+            "realm_id": realm,
+            "member_account_id": {
+                "principal_id": "ak:did_core:webvh:QmbEooXNZnUGoXf1Y5PGT52Jx9urEv8e1CRZXDzSwyZBEo",
+                "station_id": "ak:did_core:webvh:QmPM6m7U5jmyDZFyhKjBiaaxWYWuoG9Lxs8KkDeBzRSfVR"
+            },
+            "membership_commit_id": StreamCommitId::from_digest([1;32])
+        });
+        let bare: PeerRealmJoinBootstrapRequestBody =
+            serde_json::from_value(request.clone()).unwrap();
+        assert_eq!(serde_json::to_value(bare).unwrap(), request);
+        let mut refs: Vec<_> = (0..65)
+            .map(|i| EndpointBundleRef::from_digest([i; 32]))
+            .collect();
+        refs.sort_by(|a, b| a.as_str().cmp(b.as_str()));
+        for invalid in [
+            json!(null),
+            json!([]),
+            json!([refs[0], refs[0]]),
+            json!([refs[1], refs[0]]),
+            json!(refs),
+        ] {
+            request["known_endpoint_bundle_refs"] = invalid;
+            assert!(
+                serde_json::from_value::<PeerRealmJoinBootstrapRequestBody>(request.clone())
+                    .is_err()
+            );
+        }
+        request["known_endpoint_bundle_refs"] = json!(&refs[..64]);
+        let mut first: PeerRealmJoinBootstrapRequestBody = serde_json::from_value(request).unwrap();
+        first.validate_selectors().unwrap();
+        first.cursor = Some("ak:cursor:next".into());
+        first.snapshot_id = Some(arkret_wire::RealmSnapshotId::from_digest([1; 32]));
+        first.governance_generation = Some(1);
+        assert!(first.validate_selectors().is_err());
+        first.known_endpoint_bundle_refs.clear();
+        first.validate_selectors().unwrap();
+    }
+
+    #[test]
+    fn only_uncached_user_genesis_requires_exact_content_addressed_original() {
+        let fixture = arkret_schema_conformance::spec_json_artifact(
+            "fixtures/agent-authority-evidence-fixture.json",
+        )
+        .unwrap();
+        let entry: EndpointAuthBundleEntry =
+            serde_json::from_value(fixture["controller_original"]["endpoint"].clone()).unwrap();
+        let id = &entry.endpoint_bundle_ref;
+        let entries = std::slice::from_ref(&entry);
+        let cached = std::slice::from_ref(id);
+        assert_eq!(
+            genesis_endpoint_evidence(Some(id), &[], entries).unwrap(),
+            Some(&entry)
+        );
+        assert!(genesis_endpoint_evidence(Some(id), &[], &[]).is_err());
+        assert!(genesis_endpoint_evidence(Some(id), cached, entries).is_err());
+        assert_eq!(
+            genesis_endpoint_evidence(Some(id), cached, &[]).unwrap(),
+            None
+        );
+        assert!(genesis_endpoint_evidence(None, &[], entries).is_err());
+        assert_eq!(genesis_endpoint_evidence(None, &[], &[]).unwrap(), None);
+        let wrong = EndpointBundleRef::from_digest([2; 32]);
+        assert!(genesis_endpoint_evidence(Some(&wrong), &[], entries).is_err());
+        let mut tampered = entry;
+        tampered.endpoint_bundle_ref = wrong.clone();
+        assert!(genesis_endpoint_evidence(Some(&wrong), &[], &[tampered]).is_err());
+    }
+}

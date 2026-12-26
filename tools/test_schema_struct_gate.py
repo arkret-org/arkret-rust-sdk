@@ -37,6 +37,29 @@ class SchemaStructGateTests(unittest.TestCase):
                        wrapper.replace("#[serde(transparent)]", "")):
             self.assertTrue(self.representation_fixture(carrier + broken, mapping, {"id": {}}))
 
+    def test_transparent_carrier_preserves_derived_remote_self_after_validation(self):
+        source = '''#[derive(Serialize, Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct Inner { id: String }
+impl Serialize for Inner {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        self.validate_shape().map_err(serde::ser::Error::custom)?;
+        Self::serialize(self, serializer)
+    }
+}
+#[derive(Serialize)] #[serde(transparent)] pub struct Payload { pub event: Inner }'''
+        mapping = {"transparent_carrier": "crates/models/src/lib.rs::Inner"}
+        self.assertFalse(self.representation_fixture(source, mapping, {"id": {}}))
+        self.assertTrue(self.representation_fixture(source, mapping, {"event": {}}))
+        for before, after in [
+            ('remote = "Self"', 'remote = "Other"'),
+            ('deny_unknown_fields', 'deny_unknown_fields, into = "Other"'),
+            ('Self::serialize', 'Other::serialize'),
+            ('self, serializer)', '&self.id, serializer)'),
+            ('self.validate_shape()', 'return self.serialize_other(serializer); self.validate_shape()'),
+        ]:
+            self.assertTrue(self.representation_fixture(source.replace(before, after), mapping, {"id": {}}))
+
     def test_closed_authority_branch_retains_common_fields_and_only_its_presence_bans(self):
         source = "#[derive(Serialize, Deserialize)] pub struct Payload { common: String, native: String }"
         props = {"common": {}, "native": {}, "legacy": {}}

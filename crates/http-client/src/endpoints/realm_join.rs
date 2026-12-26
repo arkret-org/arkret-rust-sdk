@@ -97,10 +97,12 @@ impl Client {
                 "wrong bootstrap request or realm".into(),
             ));
         }
+        first.validate_genesis_endpoint_evidence(&request.known_endpoint_bundle_refs)?;
         let generation = first.snapshot.manifest.governance_generation;
         let mut assembly = first.snapshot.start()?;
         while let Some((id, cursor)) = assembly.continuation()? {
             let mut continuation = request.clone();
+            continuation.known_endpoint_bundle_refs.clear();
             continuation.cursor = Some(cursor.to_owned());
             continuation.snapshot_id = Some(id.clone());
             continuation.governance_generation = Some(generation);
@@ -118,6 +120,7 @@ impl Client {
             request_id: first.request_id,
             authority_bundle: first.authority_bundle,
             producer_signer_fact: first.producer_signer_fact,
+            endpoint_auth_bundles: first.endpoint_auth_bundles,
             snapshot: assembly.finish()?,
         };
         outcome.validate_genesis_producer_fact()?;

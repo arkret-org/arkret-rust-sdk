@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=37, special_forms=14, actions=143, approval_carriers=4, schemas=234,
+// Entries: id_kinds=37, special_forms=14, actions=143, approval_carriers=4, schemas=235,
 // account_data_patterns=21
 
 use serde::{Deserialize, Serialize};
@@ -3089,6 +3089,10 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::ACCOUNT_DEVICE_SIGNER_EVIDENCE_V1,
         file: "schemas/account-device-signer-evidence.schema.json",
+    },
+    SchemaDescriptor {
+        schema_id: SchemaId::ACCOUNT_ERASURE_AFFECTED_PEER_MANIFEST_V1,
+        file: "schemas/account-operations.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::ACCOUNT_OPERATIONS_V1,

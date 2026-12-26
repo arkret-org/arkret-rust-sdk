@@ -328,7 +328,7 @@ pub struct SignalEnvelope {
 fn validate_signal_sender(actor: &ActorId, endpoint: &EndpointId, scope: &ScopeRef) -> Result<()> {
     actor.validate()?;
     match (actor, endpoint, scope) {
-        (ActorId::Account { .. }, _, _) => Ok(()),
+        (ActorId::Account { .. }, ..) => Ok(()),
         (
             ActorId::Realm { realm_actor_id },
             EndpointId::Device { .. },
@@ -540,10 +540,15 @@ impl SignalEnvelope {
     /// metadata leak this rail removed.
     pub fn validate_structural(&self) -> Result<()> {
         self.validate_wire_shape()?;
+        self.validate_proof_method()?;
         // Everything decidable from the immutable header is delegated so the
         // sealing path (which runs before an envelope exists) enforces the
         // identical set.
-        self.aead_binding().validate()?;
+        self.aead_binding().validate()
+    }
+
+    /// Check sender and endpoint binding before testing the independent lifetime.
+    pub fn validate_proof_method(&self) -> Result<()> {
         // `signal.md` §1 — the DID must project to the sender core id.
         // Ordinary senders additionally bind the fragment to the device id;
         // Agent senders bind the complete method through current authority.

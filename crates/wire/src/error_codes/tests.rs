@@ -1,6 +1,88 @@
 use super::*;
 
 #[test]
+fn cursor_status_overrides_are_scoped_to_the_frozen_erasure_peer_pages() {
+    use crate::{OperationSpecificError, Problem, ServiceOperationId};
+    let snapshot = ServiceOperationId::PeerAccountStatusErasurePeersReadResolveV1;
+    let mut inputs = 0;
+    for &op in ServiceOperationId::ALL {
+        let allows = |reason| {
+            op.operation_specific_errors()
+                .contains(&OperationSpecificError::Reason(reason))
+        };
+        if !allows(ReasonCode::CursorExpired) {
+            continue;
+        }
+        inputs += 1;
+        assert!(allows(ReasonCode::CursorInvalid));
+        assert_eq!(allows(ReasonCode::CursorContextMismatch), op == snapshot);
+        assert_eq!(allows(ReasonCode::CursorIntegrityInvalid), op != snapshot);
+        let invalid = problem_status_for_operation(ReasonCode::CURSOR_INVALID, op);
+        assert_eq!(invalid, Some(400));
+        let expired = problem_status_for_operation(ReasonCode::CURSOR_EXPIRED, op);
+        assert_eq!(expired, Some(if op == snapshot { 410 } else { 409 }));
+    }
+    assert_eq!(inputs, 31);
+    for (selector, status, base) in [
+        (ReasonCode::CURSOR_INVALID, 400, ErrorCode::InvalidRequest),
+        (
+            ReasonCode::CURSOR_CONTEXT_MISMATCH,
+            403,
+            ErrorCode::CapabilityDenied,
+        ),
+        (
+            ReasonCode::CURSOR_EXPIRED,
+            410,
+            ErrorCode::StreamResyncRequired,
+        ),
+    ] {
+        let projected = problem_status_for_operation(selector, snapshot).unwrap();
+        let problem = Problem::try_new(selector, projected, "discard the cursor").unwrap();
+        assert_eq!(problem.status, status);
+        assert_eq!(problem.error_code(), Some(base));
+        assert_eq!(problem.diagnostic_code(), selector);
+    }
+}
+
+#[test]
+fn erasure_delivery_uses_four_distinct_durable_coordination_relations() {
+    use crate::generated::{COORDINATION_RELATIONS, CoordinationRelation as Relation};
+    for (kind, entry) in [
+        (
+            Relation::AccountAuthorityStatusErasurePropagation,
+            "ak.gate.account.erasure_request.command.create.v1",
+        ),
+        (
+            Relation::StationFederationAccountErasureFeedback,
+            "ak.peer.account_status.command.submit.v1",
+        ),
+        (
+            Relation::StationFederationEventErasurePropagation,
+            "ak.self.events.command.submit.v1",
+        ),
+        (
+            Relation::StationFederationEventErasureFeedback,
+            "ak.peer.events.command.submit.v1",
+        ),
+    ] {
+        let mut rows = COORDINATION_RELATIONS.iter().filter(|r| r.relation == kind);
+        let row = rows.next().unwrap();
+        assert!(rows.next().is_none());
+        assert_eq!(row.entry_operation, entry);
+        assert_eq!(row.execution_coupling, "durable_outbox_async");
+        assert!(
+            row.sub_operations
+                .contains(&"ak.peer.erasure_receipt.command.submit.v1")
+        );
+        assert_eq!(
+            row.sub_operations
+                .contains(&"ak.peer.account_status.erasure_peers.read.resolve.v1"),
+            kind == Relation::AccountAuthorityStatusErasurePropagation
+        );
+    }
+}
+
+#[test]
 fn error_codes_round_trip_and_have_http_statuses() {
     for code in ErrorCode::ALL {
         let wire = code.as_str();

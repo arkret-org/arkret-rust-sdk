@@ -17,6 +17,9 @@ impl SignalProductAuthority {
     pub fn validate_for_envelope(&self, envelope: &SignalEnvelope) -> Result<()> {
         match self {
             Self::Realm(product) => product.validate_for_envelope(envelope),
+            Self::Sidecar(_) if envelope.sender_actor_id.as_realm_actor_id().is_some() => Err(
+                WireError::Protocol("Realm sender requires Applet product authority".into()),
+            ),
             Self::Sidecar(product) => product.validate_for_envelope(envelope),
         }
     }
@@ -158,6 +161,104 @@ pub struct RealmSignalProductAuthority {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub current_matches_historical: Option<bool>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub applet: Option<SignalAppletProductAuthority>,
+}
+
+/// Counterpart: `signal-stream-frame.schema.json#/$defs/applet_product_authority`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignalAppletProductAuthority {
+    pub applet_id: AppletId,
+    pub service_id: DidCoreId,
+    pub registration_epoch: Hash,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
+    pub historical_management_policies: Vec<Policy>,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_management_policies: Option<Vec<Policy>>,
+}
+
+impl SignalAppletProductAuthority {
+    fn current_policies(&self, same: bool) -> Option<&[Policy]> {
+        self.current_management_policies
+            .as_deref()
+            .or_else(|| same.then_some(self.historical_management_policies.as_slice()))
+    }
+
+    fn validate_cut(
+        &self,
+        realm: &RealmId,
+        sender: &ActorId,
+        grants: &[CapabilityGrant],
+        policies: &[Policy],
+    ) -> Result<()> {
+        use arkret_models_kernel::governance::grant_constraint::{
+            CapabilityGrantStatus, CapabilitySubject, GrantConstraintEffect, GrantConstraintKind,
+            GrantConstraintSubkind, IssuerAuthorityRef,
+        };
+        let invalid = || WireError::Protocol("invalid Signal Applet management cut".into());
+        if !(2..=64).contains(&grants.len())
+            || policies.len() > 64
+            || policies.iter().any(|policy| {
+                policy.realm_id.as_ref() != Some(realm) || policy.policy_kind != PolicyKind::Applet
+            })
+            || !self.registration_epoch.as_str().starts_with("sha256:")
+        {
+            return Err(invalid());
+        }
+        let service = ActorId::service(self.service_id.clone());
+        let mut parents = std::collections::BTreeSet::new();
+        let mut referenced = std::collections::BTreeSet::new();
+        let mut ids = std::collections::BTreeSet::new();
+        for grant in grants {
+            grant.validate_authority_shape()?;
+            let CapabilitySubject::Actor(subject) = &grant.subject else {
+                return Err(invalid());
+            };
+            let mut bindings = grant.constraints.iter().filter(|constraint| {
+                constraint.constraint_subkind == Some(GrantConstraintSubkind::AppletAuthority)
+            });
+            let binding = bindings.next().ok_or_else(invalid)?;
+            if grant.status != CapabilityGrantStatus::Active
+                || grant.realm_id.as_ref() != Some(realm)
+                || !ids.insert(&grant.id)
+                || bindings.next().is_some()
+                || binding.constraint_kind != GrantConstraintKind::AuthorityControl
+                || binding.effect != GrantConstraintEffect::Allow
+                || binding.applet_id.as_ref() != Some(&self.applet_id)
+                || binding.registration_epoch.as_ref() != Some(&self.registration_epoch)
+                || binding.executed_by.as_ref() != Some(subject)
+            {
+                return Err(invalid());
+            }
+            if subject == &service {
+                parents.insert(&grant.id);
+            } else if subject == sender && grant.issuer_id == service {
+                for reference in &grant.issuer_authority_refs {
+                    let IssuerAuthorityRef::Grant { grant_id } = reference else {
+                        return Err(invalid());
+                    };
+                    referenced.insert(grant_id);
+                }
+            } else {
+                return Err(invalid());
+            }
+        }
+        if parents.is_empty() || parents != referenced {
+            return Err(invalid());
+        }
+        Ok(())
+    }
 }
 
 /// Counterpart: `signal-stream-frame.schema.json#/$defs/agent_product_authority`.
@@ -233,6 +334,16 @@ impl RealmSignalProductAuthority {
                 == arkret_canonical::canonical_json_bytes(&b)?)
         }
         let missing = || WireError::Protocol("missing current Signal cut".into());
+        if let Some(applet) = &self.applet
+            && !same(
+                &applet.historical_management_policies,
+                applet
+                    .current_policies(self.current_matches_historical == Some(true))
+                    .ok_or_else(missing)?,
+            )?
+        {
+            return Ok(false);
+        }
         if !same(&self.grants, self.current_grants().ok_or_else(missing)?)?
             || !same(
                 &self.historical_product_policies,
@@ -258,6 +369,9 @@ impl RealmSignalProductAuthority {
             self.current_matches_historical = Some(true);
             self.current_grants = None;
             self.current_product_policies = None;
+            if let Some(applet) = self.applet.as_mut() {
+                applet.current_management_policies = None;
+            }
             if let Some(agent) = self.agent.as_mut() {
                 agent.current_controller_grants = None;
                 agent.current_controller_owner_actions = None;
@@ -298,6 +412,7 @@ impl RealmSignalProductAuthority {
         }
         if self.current_realm_head.stream_ref != realm_stream
             || StreamRef::from_scope(&envelope.scope_ref, None)? != realm_stream
+            || self.applet.is_some() != envelope.sender_actor_id.as_realm_actor_id().is_some()
             || (self.agent.is_some()
                 != matches!(
                     envelope.sender_endpoint,
@@ -318,6 +433,7 @@ impl RealmSignalProductAuthority {
                 &self.profile_actions,
                 &[
                     CapabilityActionId::MESSAGE_CREATE,
+                    CapabilityActionId::MESSAGE_STREAM_SEND,
                     CapabilityActionId::TYPING_BROADCAST,
                 ][..],
             ),
@@ -350,8 +466,31 @@ impl RealmSignalProductAuthority {
             }
             Ok(())
         }
-        validate_grants(&self.grants, realm_id, &envelope.sender_actor_id)?;
-        validate_grants(current_grants, realm_id, &envelope.sender_actor_id)?;
+        if let Some(applet) = &self.applet {
+            if self.agent.is_some()
+                || !self.owner_actions.is_empty()
+                || !self.profile_actions.is_empty()
+            {
+                return Err(WireError::Protocol(
+                    "unexpected Signal Applet fallback".into(),
+                ));
+            }
+            applet.validate_cut(
+                realm_id,
+                &envelope.sender_actor_id,
+                &self.grants,
+                &applet.historical_management_policies,
+            )?;
+            let current = applet
+                .current_policies(self.current_matches_historical == Some(true))
+                .ok_or_else(|| {
+                    WireError::Protocol("missing current Signal Applet policies".into())
+                })?;
+            applet.validate_cut(realm_id, &envelope.sender_actor_id, current_grants, current)?;
+        } else {
+            validate_grants(&self.grants, realm_id, &envelope.sender_actor_id)?;
+            validate_grants(current_grants, realm_id, &envelope.sender_actor_id)?;
+        }
         for policies in [
             self.historical_product_policies.as_slice(),
             current_policies,
@@ -675,8 +814,25 @@ mod tests {
             owner_actions: vec![],
             profile_actions: vec![],
             agent: None,
+            applet: None,
         };
         product.validate_for_envelope(&envelope).unwrap();
+        let mut injected = serde_json::to_value(&product).unwrap();
+        injected["applet"] = serde_json::json!({
+            "applet_id": "ak:applet:01904100-0000-7000-8000-cccccccccccc",
+            "service_id": "ak:did_core:web:bot.example",
+            "registration_epoch": format!("sha256:{}", "1".repeat(64)),
+            "historical_management_policies": [],
+            "current_management_policies": []
+        });
+        let cross_role: RealmSignalProductAuthority =
+            serde_json::from_value(injected.clone()).unwrap();
+        assert!(cross_role.validate_for_envelope(&envelope).is_err());
+        injected["applet"]["unknown"] = serde_json::json!(true);
+        assert!(serde_json::from_value::<RealmSignalProductAuthority>(injected).is_err());
+        let mut absent = serde_json::to_value(&product).unwrap();
+        absent["applet"] = serde_json::Value::Null;
+        assert!(serde_json::from_value::<RealmSignalProductAuthority>(absent).is_err());
         let mut compact = product.clone();
         compact.current_product_policies = None;
         compact.current_grants = None;

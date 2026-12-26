@@ -32,6 +32,12 @@ pub struct PeerRealmJoinBootstrapRequestBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_uint64_decimal")]
     pub governance_generation: Option<u64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_bootstrap_bundle_refs"
+    )]
+    pub known_endpoint_bundle_refs: Vec<arkret_wire::EndpointBundleRef>,
 }
 
 /// Counterpart: `realm-join-intake.schema.json#/$defs/owned_agent_content_intent`.

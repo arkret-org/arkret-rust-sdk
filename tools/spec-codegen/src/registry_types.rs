@@ -2000,6 +2000,29 @@ fn generate_error_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     output.push_str(
         "        _ => problem_projection(selector).map(|(_, status, _)| status),\n    }\n}\n",
     );
+    output.push_str("\npub fn problem_status_for_operation(selector: &str, operation: crate::ServiceOperationId) -> Option<u16> {\n    match (selector, operation.as_str()) {\n");
+    for row in rows.iter().copied().chain(reason_rows.iter().copied()) {
+        let Some(overrides) = row.get("response_status_by_operation") else {
+            continue;
+        };
+        let selector = string(row, "code")?;
+        for (operation, status) in overrides
+            .as_object()
+            .context("invalid operation status map")?
+        {
+            let status = status
+                .as_u64()
+                .filter(|n| (400..=599).contains(n))
+                .context("invalid operation error status")?;
+            writeln!(
+                output,
+                "        ({selector:?}, {operation:?}) => Some({status}),"
+            )?;
+        }
+    }
+    output.push_str(
+        "        _ => problem_projection(selector).map(|(_, status, _)| status),\n    }\n}\n",
+    );
     Ok(GeneratedOutput {
         relative_path: "crates/wire/src/error_codes/generated/error_code.rs".into(),
         contents: output,

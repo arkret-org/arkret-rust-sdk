@@ -260,8 +260,22 @@ pub fn verify_ed25519_signal_proof(
     envelope: &SignalEnvelope,
     public_key: &PublicKeyMaterial,
 ) -> std::result::Result<(), VerifierError> {
+    verify_ed25519_signal_signature(envelope, public_key)?;
     envelope
-        .validate_structural()
+        .aead_binding()
+        .validate()
+        .map_err(|error| VerifierError::Binding(error.to_string()))
+}
+
+/// Signature stage of Signal admission. Ingress must still enforce the
+/// authenticated header's lifetime and current scope authority before delivery.
+pub fn verify_ed25519_signal_signature(
+    envelope: &SignalEnvelope,
+    public_key: &PublicKeyMaterial,
+) -> std::result::Result<(), VerifierError> {
+    envelope
+        .validate_wire_shape()
+        .and_then(|_| envelope.validate_proof_method())
         .map_err(|error| VerifierError::Binding(error.to_string()))?;
     if envelope.sender_actor_id.as_realm_actor_id().is_some() {
         let device = envelope

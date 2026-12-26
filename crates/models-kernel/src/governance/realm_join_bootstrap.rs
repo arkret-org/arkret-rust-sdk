@@ -349,6 +349,7 @@ mod tests {
             request_id: RequestId::new("ak:request:01964137-0000-7000-8000-000000000001").unwrap(),
             authority_bundle: bundle(realm),
             producer_signer_fact: None,
+            endpoint_auth_bundles: Vec::new(),
             snapshot: snapshot(realm, heads),
         }
     }
@@ -383,6 +384,14 @@ mod tests {
         let decoded: PeerRealmJoinBootstrapResponseBody =
             serde_json::from_value(value.clone()).unwrap();
         assert_eq!(decoded, source);
+        assert!(value.get("endpoint_auth_bundles").is_none());
+        for invalid in [json!(null), json!([])] {
+            let mut malformed = value.clone();
+            malformed["endpoint_auth_bundles"] = invalid;
+            assert!(
+                serde_json::from_value::<PeerRealmJoinBootstrapResponseBody>(malformed).is_err()
+            );
+        }
 
         let mut unknown = value.clone();
         unknown["next_cursor"] = json!("more");

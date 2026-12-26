@@ -304,6 +304,12 @@ fn realm_signal_proof_binds_the_current_device_public_did() {
     };
     envelope.proof.signature = Some(sign(&envelope));
     verify_ed25519_signal_proof(&envelope, &key).unwrap();
+    let mut invalid_ttl = envelope.clone();
+    invalid_ttl.expires_at = invalid_ttl.sent_at;
+    assert!(verify_ed25519_signal_signature(&invalid_ttl, &key).is_err());
+    invalid_ttl.proof.signature = Some(sign(&invalid_ttl));
+    verify_ed25519_signal_signature(&invalid_ttl, &key).unwrap();
+    assert!(verify_ed25519_signal_proof(&invalid_ttl, &key).is_err());
     envelope.proof.verification_method =
         method(&SigningKey::from_bytes(&[28; 32]).verifying_key().to_bytes());
     envelope.proof.signature = Some(sign(&envelope));

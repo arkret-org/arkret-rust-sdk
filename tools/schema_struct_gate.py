@@ -414,6 +414,26 @@ def adapter_struct(adapter: str, item: RustStruct, source_root: Path, serializer
     return parse_struct(path, matches[0], source, masked, source_root)
 
 
+def validates_then_derives(target: RustStruct, source_root: Path, serializer: str) -> bool:
+    """Accept only a shape check followed by unchanged remote Self serialization."""
+    source = (source_root / target.file).read_text(encoding="utf-8")
+    masked = mask_non_code(source)
+    declaration = re.search(r'\bpub\s+struct\s+' + re.escape(target.name) + r'\s*\{', masked)
+    if not declaration:
+        return False
+    attrs = preceding_attributes(source, declaration.start(), masked)
+    if not re.search(r'\bderive\s*\([^)]*\bSerialize\b', mask_non_code(attrs)):
+        return False
+    if not re.fullmatch(r'remote\s*=\s*"Self"\s*,\s*deny_unknown_fields', " ".join(serde_arguments(attrs)).strip()):
+        return False
+    return bool(re.fullmatch(
+        r'fnserialize<S:serde::Serializer>\(&self,serializer:S,?\)->std::result::Result<S::Ok,S::Error>\{'
+        r'self\.validate_\w+\(\)\.map_err\(serde::ser::Error::custom\)\?;'
+        r'Self::serialize\(self,serializer\)\}',
+        re.sub(r'\s+', '', serializer),
+    ))
+
+
 def transparent_struct(target: RustStruct, item: RustStruct, source_root: Path) -> RustStruct:
     """Resolve only a derived single-field transparent wrapper to its actual carrier."""
     source = (source_root / item.file).read_text(encoding="utf-8")
@@ -429,7 +449,10 @@ def transparent_struct(target: RustStruct, item: RustStruct, source_root: Path) 
     body = masked[opening + 1:matching_brace(masked, opening)]
     if not re.fullmatch(r'\s*(?:pub\s+)?\w+\s*:\s*' + re.escape(target.name) + r'\s*,?\s*', body):
         raise ValueError("transparent wrapper must contain exactly its named carrier")
-    if target.fields is None or not target.serializable or custom_serializer(target, source_root):
+    serializer = custom_serializer(target, source_root)
+    if target.fields is None or not target.serializable or (
+        serializer is not None and not validates_then_derives(target, source_root, serializer)
+    ):
         raise ValueError("transparent carrier must have directly comparable serialized fields")
     return target
 

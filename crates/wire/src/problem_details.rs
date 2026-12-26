@@ -551,8 +551,45 @@ impl Problem {
             .and_then(Value::as_str)
             .filter(|reason| crate::error_codes::problem_projection(reason).is_some())
             .unwrap_or(code);
-        let (base, _, class) =
+        let (base, status, class) =
             crate::error_codes::problem_projection(selector).ok_or_else(invalid)?;
+        let expired_predecessor = code == "auth_expired"
+            && self.status == 401
+            && self.extensions.is_empty()
+            && self.recovery_class == RecoveryClass::ReauthenticateOrRecover;
+        if base.as_str() != code || (class != self.recovery_class && !expired_predecessor) {
+            return Err(invalid());
+        }
+        match selector {
+            crate::ReasonCode::SESSION_GRANT_REPLAY_EXPIRED
+            | crate::ReasonCode::SESSION_GRANT_REPLAY_TERMINAL => {
+                if self.status != status || self.extensions.len() != 3 {
+                    return Err(invalid());
+                }
+                self.session_grant_replay_expired_details()
+                    .map_err(|_| invalid())?;
+                self.session_grant_replay_terminal_details()
+                    .map_err(|_| invalid())?;
+            }
+            _ if self.extensions.contains_key("session_grant_id")
+                || (code == "duplicate_conflict" && self.extensions.contains_key("state")) =>
+            {
+                return Err(invalid());
+            }
+            _ => {}
+        }
+        if matches!(
+            selector,
+            "http_signature_required"
+                | "http_signature_invalid"
+                | "signature_window_invalid"
+                | "blob_digest_mismatch"
+                | "grant_already_consumed"
+                | "session_grant_replay_indeterminate"
+        ) && self.status != status
+        {
+            return Err(invalid());
+        }
         if selector == "approval_required" {
             let required = self
                 .extensions
@@ -577,9 +614,6 @@ impl Problem {
             {
                 return Err(invalid());
             }
-        }
-        if base.as_str() != code || class != self.recovery_class {
-            return Err(invalid());
         }
         if [
             "type",
@@ -845,6 +879,40 @@ impl Problem {
         self.decode_extensions()
             .map(Some)
             .map_err(AgentHumanApprovalProblemError::from)
+    }
+
+    /// The recorded result of this exact issuance or refresh has expired.
+    pub fn session_grant_replay_expired(
+        detail: impl Into<String>,
+        details: SessionGrantReplayExpiredProblemExtensions,
+    ) -> Self {
+        Self::from_members(
+            crate::ReasonCode::SESSION_GRANT_REPLAY_EXPIRED.into(),
+            410,
+            detail.into(),
+        )
+        .with_extension(
+            "session_grant_id",
+            serde_json::json!(details.session_grant_id),
+        )
+        .with_extension("state", Value::from(details.state))
+    }
+
+    /// The recorded result of this exact issuance or refresh was revoked or replaced.
+    pub fn session_grant_replay_terminal(
+        detail: impl Into<String>,
+        details: SessionGrantReplayTerminalProblemExtensions,
+    ) -> Self {
+        Self::from_members(
+            crate::ReasonCode::SESSION_GRANT_REPLAY_TERMINAL.into(),
+            409,
+            detail.into(),
+        )
+        .with_extension(
+            "session_grant_id",
+            serde_json::json!(details.session_grant_id),
+        )
+        .with_extension("state", serde_json::json!(details.state))
     }
 
     /// Decode the closed expired-record details only for the matching registry
