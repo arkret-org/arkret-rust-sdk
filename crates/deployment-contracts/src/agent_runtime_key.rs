@@ -260,3 +260,126 @@ impl<'de> Deserialize<'de> for AgentRuntimeKeySnapshot {
         Ok(value)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn issuer() -> Value {
+        let id = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [7; 32]);
+        json!({
+            "agent_account_id": {"principal_id":"ak:did_core:web:agent.example","station_id":"ak:did_core:web:station.example"},
+            "controller_account_id": {"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:station.example"},
+            "principal_control_realm_id": RealmId::from_event_id(&id),
+            "control_commit_id": StreamCommitId::from_digest([1;32]),
+            "lifecycle": "paused",
+            "verified_birth": {
+                "provision_event_id": EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [8;32]),
+                "genesis_event_id": id,
+                "requested_scope_digest": format!("sha256:{}", "a".repeat(64))
+            }
+        })
+    }
+
+    #[test]
+    fn issuer_can_report_absent_or_unknown_without_disclosing_current_evidence() {
+        let mut body = issuer();
+        let bare = serde_json::from_value::<AgentRuntimeKeySnapshot>(body.clone()).unwrap();
+        bare.validate_for_request(None).unwrap();
+        let id = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [1; 32]);
+        assert!(bare.validate_for_request(Some(&id)).is_err());
+        body["evaluated_authorization"] = json!({"authorization_event_id":id,"status":"unknown"});
+        let projected = serde_json::from_value::<AgentRuntimeKeySnapshot>(body.clone()).unwrap();
+        projected.validate_for_request(Some(&id)).unwrap();
+        assert!(projected.validate_for_request(None).is_err());
+        assert_eq!(serde_json::to_value(projected).unwrap(), body);
+        for field in [
+            "current_key_authorization",
+            "current_signer_evidence",
+            "current_effective_expires_at",
+            "evaluated_authorization",
+        ] {
+            let mut bad = body.clone();
+            bad[field] = Value::Null;
+            assert!(serde_json::from_value::<AgentRuntimeKeySnapshot>(bad).is_err());
+        }
+        body["current_effective_expires_at"] =
+            json!(Timestamp::from_parts(1_800_000_001, 0).unwrap());
+        assert!(serde_json::from_value::<AgentRuntimeKeySnapshot>(body).is_err());
+    }
+
+    #[test]
+    fn historical_possession_requires_the_complete_original_key_and_cannot_claim_current_authority()
+    {
+        let mut body = issuer();
+        let id = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [1; 32]);
+        body["evaluated_authorization"] = json!({
+            "authorization_event_id":id,
+            "status":"expired",
+            "verification_method":"did:web:agent.example#key",
+            "public_key": {"kty":"OKP","algorithm":"Ed25519","verification_method":"did:web:agent.example#key","key":"A".repeat(43)},
+            "accepted_at":Timestamp::from_parts(1_800_000_000,0).unwrap(),
+            "effective_expires_at":Timestamp::from_parts(1_800_000_001,0).unwrap()
+        });
+        for status in ["expired", "superseded", "generation_fenced", "revoked"] {
+            body["evaluated_authorization"]["status"] = json!(status);
+            let view = serde_json::from_value::<AgentRuntimeKeySnapshot>(body.clone()).unwrap();
+            view.validate_for_request(Some(&id)).unwrap();
+            let wrong = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [3; 32]);
+            assert!(view.validate_for_request(Some(&wrong)).is_err());
+        }
+        for status in ["unknown", "current", "unavailable"] {
+            let mut invalid = body.clone();
+            invalid["evaluated_authorization"]["status"] = json!(status);
+            assert!(serde_json::from_value::<AgentRuntimeKeySnapshot>(invalid).is_err());
+        }
+        body["evaluated_authorization"]["verification_method"] =
+            json!("did:web:agent.example#replacement");
+        assert!(serde_json::from_value::<AgentRuntimeKeySnapshot>(body).is_err());
+    }
+    #[test]
+    fn evaluation_rejects_partial_substituted_or_unknown_key_material_on_both_paths() {
+        let id = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [1; 32]);
+        let original = json!({
+            "authorization_event_id":id,
+            "status":"revoked",
+            "verification_method":"did:web:agent.example#original",
+            "public_key":{"kty":"OKP","algorithm":"Ed25519","verification_method":"did:web:agent.example#original","key":"A".repeat(43)},
+            "accepted_at":Timestamp::from_parts(1_800_000_000,0).unwrap(),
+            "effective_expires_at":Timestamp::from_parts(1_800_000_001,0).unwrap()
+        });
+        for key in [
+            "verification_method",
+            "public_key",
+            "accepted_at",
+            "effective_expires_at",
+        ] {
+            let mut missing = original.clone();
+            missing.as_object_mut().unwrap().remove(key);
+            assert!(serde_json::from_value::<RuntimeKeyEvaluation>(missing).is_err());
+            let mut extra = json!({"authorization_event_id":id,"status":"unknown"});
+            extra[key] = original[key].clone();
+            assert!(serde_json::from_value::<RuntimeKeyEvaluation>(extra).is_err());
+        }
+        for (key, replacement) in [
+            ("verification_method", "did:web:agent.example#replacement"),
+            ("kty", "RSA"),
+            ("algorithm", "Ed448"),
+            ("key", "AA"),
+        ] {
+            let mut forged = original.clone();
+            forged["public_key"][key] = json!(replacement);
+            assert!(serde_json::from_value::<RuntimeKeyEvaluation>(forged).is_err());
+        }
+        let mut evaluation = serde_json::from_value::<RuntimeKeyEvaluation>(original).unwrap();
+        evaluation.status = RuntimeKeyStatus::Unknown;
+        assert!(serde_json::to_value(&evaluation).is_err());
+        let mut snapshot = serde_json::from_value::<AgentRuntimeKeySnapshot>(issuer()).unwrap();
+        evaluation.status = RuntimeKeyStatus::Current;
+        snapshot.evaluated_authorization = Some(evaluation);
+        assert!(snapshot.validate_for_request(Some(&id)).is_err());
+        assert!(serde_json::to_value(snapshot).is_err());
+    }
+}

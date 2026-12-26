@@ -93,6 +93,25 @@ fn online_normalizes_only_matched_originals_while_frozen_requires_log_order() {
     input.push(candidate);
     let result = verify_did_webvh_v1_online_witness_records(&did, entries, &input).unwrap();
     assert_eq!(&result.matched_witness_records, records);
+    // A hosted registration lookup first checks the principal log and then
+    // authenticates online witness bytes before freezing the matched prefix.
+    let log = entries
+        .iter()
+        .map(|entry| serde_json::to_string(entry).unwrap())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let verified = verify_did_webvh_v1_log_bytes(&did, log.as_bytes()).unwrap();
+    assert!(verified.requires_witnesses().unwrap());
+    let witnesses = serde_json::to_vec(&input).unwrap();
+    let online =
+        verify_did_webvh_v1_online_history_bytes(&did, log.as_bytes(), Some(&witnesses)).unwrap();
+    assert_eq!(&online.matched_witness_records, records);
+    verify_did_webvh_v1_log_and_witness_records(
+        &did,
+        &verified.raw_entries,
+        &online.matched_witness_records,
+    )
+    .unwrap();
     assert_eq!(result.witness_sets.len(), 3);
     assert_eq!(
         result.witness_sets[0].verified_witnesses,

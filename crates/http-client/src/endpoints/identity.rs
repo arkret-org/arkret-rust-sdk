@@ -38,15 +38,15 @@ impl Client {
             .map_err(|e| Error::Protocol(e.to_string()))?
         {
             let bytes = self.hosted_method_file(&scid, "did-witness.json").await?;
-            let value = arkret_canonical::parse_json_rejecting_duplicate_keys_within(
-                &bytes,
-                arkret_identity::DID_WEB_MAX_DOCUMENT_BYTES * 32,
+            // Online records may arrive in any order. Authenticate and
+            // normalize them before freezing the original registration cut.
+            arkret_identity::verify_did_webvh_v1_online_history_bytes(
+                &target.did,
+                &log,
+                Some(&bytes),
             )
-            .map_err(|e| Error::Protocol(e.to_string()))?;
-            let serde_json::Value::Array(records) = value else {
-                return Err(Error::Protocol("expected webvh witness records".into()));
-            };
-            records
+            .map_err(|error| Error::Protocol(error.to_string()))?
+            .matched_witness_records
         } else {
             Vec::new()
         };
