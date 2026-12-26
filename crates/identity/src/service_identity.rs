@@ -431,23 +431,7 @@ pub trait IdentityBundleBackend: Send + Sync {
 }
 
 fn decode_stored_identity_bundle(bytes: &[u8]) -> Result<DidCoreIdentityBundle> {
-    if let Ok(bundle) = serde_json::from_slice(bytes) {
-        return Ok(bundle);
-    }
-    let mut value =
-        arkret_canonical::parse_json_rejecting_duplicate_keys_within(bytes, bytes.len())
-            .map_err(|error| IdentityError::Protocol(error.to_string()))?;
-    // Existing local stores used `endpoint` before the protocol closed this
-    // object. Normalize only at the storage boundary; public decoding is strict.
-    if let Some(provider) = value
-        .pointer_mut("/identity/identity/provider")
-        .and_then(Value::as_object_mut)
-        && !provider.contains_key("public_base_url")
-        && let Some(endpoint) = provider.remove("endpoint")
-    {
-        provider.insert("public_base_url".into(), endpoint);
-    }
-    Ok(serde_json::from_value(value)?)
+    Ok(serde_json::from_slice(bytes)?)
 }
 
 pub struct FileIdentityBundleBackend {

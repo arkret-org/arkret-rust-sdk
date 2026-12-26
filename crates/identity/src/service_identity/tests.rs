@@ -340,7 +340,7 @@ fn bundle_retains_historical_did_locations_across_native_portability() {
 }
 
 #[test]
-fn keystore_bundle_backend_round_trips_and_validates() {
+fn bundle_backends_round_trip_and_reject_invalid_input() {
     let operation = inception();
     let stored = stored_identity();
     let bundle = DidCoreIdentityBundle {
@@ -350,16 +350,19 @@ fn keystore_bundle_backend_round_trips_and_validates() {
         webvh_history_entries: vec![serde_json::to_value(&operation).unwrap()],
         exported_at: "2026-07-15T00:00:02.000Z".parse().unwrap(),
     };
-    let backend = KeyStoreIdentityBundleBackend::new(
-        Arc::new(TestKeyStore::default()),
-        "arkret:identity-bundle",
-    )
-    .unwrap();
-    backend.store(&bundle).unwrap();
-    assert_eq!(
-        backend.load(&registration_key()).unwrap(),
-        Some(bundle.clone())
-    );
+    let key = registration_key();
+    let store = Arc::new(TestKeyStore::default());
+    let backend =
+        KeyStoreIdentityBundleBackend::new(store.clone(), "arkret:identity-bundle").unwrap();
+    let directory = std::env::temp_dir().join(format!("identity-bundle-{}", std::process::id()));
+    std::fs::create_dir(&directory).unwrap();
+    let file = super::FileIdentityBundleBackend::new(&directory);
+    let sources: [&dyn IdentityBundleBackend; 2] = [&backend, &file];
+    for source in sources {
+        assert!(source.load(&key).unwrap().is_none());
+        source.store(&bundle).unwrap();
+        assert_eq!(source.load(&key).unwrap(), Some(bundle.clone()));
+    }
     let mut legacy = serde_json::to_value(&bundle).unwrap();
     let provider = legacy
         .pointer_mut("/identity/identity/provider")
@@ -369,11 +372,32 @@ fn keystore_bundle_backend_round_trips_and_validates() {
     let endpoint = provider.remove("public_base_url").unwrap();
     provider.insert("endpoint".into(), endpoint);
     assert!(serde_json::from_value::<DidCoreIdentityBundle>(legacy.clone()).is_err());
-    let restored =
-        super::decode_stored_identity_bundle(&serde_json::to_vec(&legacy).unwrap()).unwrap();
-    assert_eq!(restored, bundle);
-    backend.delete(&registration_key()).unwrap();
-    assert!(backend.load(&registration_key()).unwrap().is_none());
+    let duplicate = serde_json::to_string(&bundle).unwrap().replacen(
+        '{',
+        &format!(r#"{{"schema":"{}","#, bundle.schema),
+        1,
+    );
+    let path = file.path_for(&key).unwrap();
+    let id = backend.storage_id(&key).unwrap();
+    let mut invalid = bundle.clone();
+    invalid.schema.clear();
+    for bytes in [
+        serde_json::to_vec(&legacy).unwrap(),
+        duplicate.into_bytes(),
+        serde_json::to_vec(&invalid).unwrap(),
+    ] {
+        store.store(&id, &bytes).unwrap();
+        std::fs::write(&path, &bytes).unwrap();
+        assert!(backend.load(&key).is_err());
+        assert!(file.load(&key).is_err());
+        assert_eq!(store.load(&id).unwrap().as_slice(), bytes);
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    }
+    for source in sources {
+        source.delete(&key).unwrap();
+        assert!(source.load(&key).unwrap().is_none());
+    }
+    std::fs::remove_dir(directory).unwrap();
 }
 
 #[test]

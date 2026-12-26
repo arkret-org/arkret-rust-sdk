@@ -217,8 +217,6 @@ jobs:
           --category compile
           --report "${{ runner.temp }}/compatibility-check-reports/compile.json"
 
-      - name: Install Dioxus CLI for the real Inkson web contract
-        run: cargo install dioxus-cli --version 0.7.10 --locked
       - name: Install frontend task runner
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:

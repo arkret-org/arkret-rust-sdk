@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage Cargo/Dioxus outputs and create a checksummed release archive."""
+"""Stage Cargo outputs and create a checksummed release archive."""
 
 import argparse
 import hashlib
@@ -46,8 +46,6 @@ def main():
     parser.add_argument('--target', required=True)
     parser.add_argument('--binary', action='append', default=[])
     parser.add_argument('--resource', action='append', default=[])
-    parser.add_argument('--dx', choices=['web', 'linux', 'windows', 'macos'])
-    parser.add_argument('--app')
     parser.add_argument('--crates', action='store_true')
     parser.add_argument('--locked-workspace', action='store_true',
                         help='Include the complete SDK workspace and matching specification')
@@ -71,31 +69,6 @@ def main():
             destination = destination or source
             copy(target / args.target / 'release' / (source + suffix),
                  stage / (destination + suffix))
-        if args.dx:
-            if not args.app:
-                parser.error('--dx requires --app')
-            base = target / 'dx' / args.app / 'release' / args.dx
-            if args.dx == 'web':
-                source = base / 'public'
-                if not (source / 'index.html').is_file():
-                    raise FileNotFoundError(source / 'index.html')
-                if not list(source.rglob('*.wasm')):
-                    raise RuntimeError('The web bundle contains no WASM module')
-                copy(source, stage)
-            elif args.dx == 'macos':
-                apps = list(base.glob('*.app'))
-                if len(apps) != 1:
-                    raise RuntimeError(f'Expected one macOS app in {base}, got {apps}')
-                if not (apps[0] / 'Contents' / 'MacOS' / args.app).is_file():
-                    raise FileNotFoundError('The macOS app has no executable')
-                copy(apps[0], stage / apps[0].name)
-            else:
-                source = base / 'app'
-                if not (source / (args.app + suffix)).is_file():
-                    raise FileNotFoundError(source / (args.app + suffix))
-                if not (source / 'assets').is_dir():
-                    raise FileNotFoundError(source / 'assets')
-                copy(source, stage)
         if args.crates:
             packages = [package for package in metadata['packages']
                         if package['id'] in metadata['workspace_members']
@@ -108,7 +81,7 @@ def main():
         if args.locked_workspace:
             export_workspace(root, stage / 'workspace' / 'arkret-rust-sdk')
             export_workspace(root.parent / 'arkret', stage / 'workspace' / 'arkret', 'spec/v1')
-        if not (args.binary or args.dx or args.crates or args.locked_workspace):
+        if not (args.binary or args.crates or args.locked_workspace):
             parser.error('At least one build output is required')
         for resource in args.resource:
             source, _, destination = resource.partition('=')
