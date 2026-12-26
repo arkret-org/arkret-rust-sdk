@@ -23,7 +23,7 @@
 //! * `server` — wire-conformance principal / federation / agent runtime surfaces (core event store,
 //!   Station, agent workspace flavours, …).
 //! * `gateway` — push / blob / media relay surfaces.
-//! * `directory`— directory / identity-registry surfaces.
+//! * `directory`— directory surfaces.
 //! * `admin` — deployment / hardening / constraint posture profiles that describe operator stance
 //!   rather than wire conformance.
 //! * `interop` — explicit cross-role bridge surfaces (mimi_interop, encoding / hash interop,
@@ -290,9 +290,6 @@ impl ProfileValidator {
             }
             ServiceKind::DirectoryService => {
                 vec![ProfileRole::Directory]
-            }
-            ServiceKind::IdentityRegistry => {
-                vec![ProfileRole::Directory, ProfileRole::Server]
             }
             ServiceKind::PushGateway | ServiceKind::BlobNode | ServiceKind::MediaService => {
                 vec![ProfileRole::Gateway]

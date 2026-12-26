@@ -194,7 +194,6 @@ fn codec_anchor(
     let endpoint = "https://codec.example.test/".parse().map_err(protocol)?;
     let log = arkret_signatures::webvh::prepare_principal_inception(
         &arkret_signatures::webvh::PrincipalInceptionInput {
-            provider_endpoint: &endpoint,
             principal_endpoint: &endpoint,
             local_id: "codec-fixture",
             also_known_as: &[],

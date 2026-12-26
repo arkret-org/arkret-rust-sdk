@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: operation_bundles=38 features=9
+// Entries: operation_bundles=37 features=9
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -142,63 +142,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.identity_registry.http_core.v1",
-        service_kind: ServiceKind::IdentityRegistry,
-        members: &[
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityDidOperationCommandSubmitV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityLogReadListV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id:
-                    ServiceOperationId::RootIdentityOrganizationRegistrationCommandEnsureV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id:
-                    ServiceOperationId::RootIdentityOrganizationRegistrationCommandPrepareV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id:
-                    ServiceOperationId::RootIdentityOrganizationRegistrationCommandRevokeV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityOrganizationRegistrationResourceGetV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityReadDescribeV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityReceiptReadListV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityServiceRegistrationCommandEnsureV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityServiceRegistrationReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-        ],
-    },
-    OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.media_service.token_issuer.v1",
         service_kind: ServiceKind::MediaService,
         members: &[OperationBindingPair {
@@ -258,18 +201,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::GateAccountSessionGrantCommandRefreshV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityReadDescribeV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -1297,8 +1228,6 @@ impl OperationBundleDescriptor {
         "ak.operation_bundle.blob_node.blob_storage.v1";
     pub const DIRECTORY_SERVICE_PUBLIC_READ_V1: &'static str =
         "ak.operation_bundle.directory_service.public_read.v1";
-    pub const IDENTITY_REGISTRY_HTTP_CORE_V1: &'static str =
-        "ak.operation_bundle.identity_registry.http_core.v1";
     pub const MEDIA_SERVICE_TOKEN_ISSUER_V1: &'static str =
         "ak.operation_bundle.media_service.token_issuer.v1";
     pub const PUSH_GATEWAY_HTTP_NOTIFY_V1: &'static str =

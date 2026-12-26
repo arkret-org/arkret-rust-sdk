@@ -8,7 +8,7 @@ fn did(name: &str) -> Did {
 }
 
 // did:web-method fixtures for tests that exercise the `did:web` resolver
-// surface itself (DidWebResolver / key-log / registry receipt); the method
+// surface itself (DidWebResolver / key-log); the method
 // under test is did:web here, so these MUST stay did:web.
 fn did_web(name: &str) -> Did {
     Did::new(format!("did:web:{name}.example")).unwrap()
@@ -509,7 +509,6 @@ fn canonical_principal_builders_produce_a_verified_rotation_chain() {
     let next_key = vector_update_key(&SigningKey::from_bytes(&next_seed));
     let endpoint = "https://starid.example.com/".parse().unwrap();
     let inception = prepare_principal_inception(&PrincipalInceptionInput {
-        provider_endpoint: &endpoint,
         principal_endpoint: &endpoint,
         local_id: "alice",
         also_known_as: &[],
@@ -760,19 +759,14 @@ fn webvh_rejects_missing_proof() {
 }
 
 #[test]
-fn did_resolver_adapters_resolve_web_key_and_keri() {
+fn did_resolver_adapters_resolve_web_and_key() {
     let web = Did::new("did:web:alice.example").unwrap();
     let web_path = Did::new("did:web:example.com:users:alice").unwrap();
-    let keri = Did::new("did:keri:E123456789abcdef").unwrap();
     let key = Did::new("did:key:z6MkeTG3bFFSLYVU7VqhgZxqr6YzpaGrQtFMh1uvqGy1vDnP").unwrap();
 
     let mut web_resolver = DidWebResolver::new();
     web_resolver
         .insert(W3cDidDocument::new(web.clone(), "owner", "web-key"))
-        .unwrap();
-    let mut keri_resolver = DidKeriResolver::new();
-    keri_resolver
-        .insert(W3cDidDocument::new(keri.clone(), "inception", "keri-key"))
         .unwrap();
 
     assert_eq!(
@@ -827,15 +821,10 @@ fn did_resolver_adapters_resolve_web_key_and_keri() {
     );
 
     let mut resolver = CompositeDidResolver::new().with_policy(ResolverPolicy {
-        allowed_methods: vec![
-            "did:web:".to_owned(),
-            "did:keri:".to_owned(),
-            "did:key:".to_owned(),
-        ],
+        allowed_methods: vec!["did:web:".to_owned(), "did:key:".to_owned()],
         ..ResolverPolicy::default()
     });
     resolver.push(web_resolver);
-    resolver.push(keri_resolver);
     resolver.push(DidKeyResolver::new());
 
     assert_eq!(
@@ -844,13 +833,6 @@ fn did_resolver_adapters_resolve_web_key_and_keri() {
             .unwrap()
             .verification_methods[&format!("{web}#owner")],
         "web-key"
-    );
-    assert_eq!(
-        resolver
-            .resolve_did_document(&keri)
-            .unwrap()
-            .verification_methods[&format!("{keri}#inception")],
-        "keri-key"
     );
 
     let key_doc = resolver.resolve_did_document(&key).unwrap();
@@ -978,115 +960,6 @@ fn did_resolver_binds_event_proof_to_executed_by_when_present() {
     )
     .unwrap();
     assert!(verified.valid);
-}
-
-#[test]
-fn did_registry_receipt_verifies_detached_jws_binding() {
-    let registry_key = SigningKey::from_bytes(&[24u8; 32]);
-    let registry_did = did_web("registry");
-    let registry_id = project_did_to_core_id(&registry_did).unwrap();
-    let verification_method = DidUrl::new(format!("{registry_did}#key-1")).unwrap();
-    let mut resolver = DidWebResolver::new();
-    resolver
-        .insert(assertion_document(
-            &registry_did,
-            &verification_method,
-            &registry_key,
-        ))
-        .unwrap();
-
-    let alice = did("alice");
-    let receipt = IdentityReceipt::signed(
-        arkret_wire::ReceiptId::new("ak:receipt:01904100-0000-7000-8000-000000000001").unwrap(),
-        alice,
-        7,
-        Hash::new(format!("sha256:{}", "ab".repeat(32))).unwrap(),
-        registry_id,
-        IdentityReceiptWitnessRole::Writer,
-        &registry_key,
-        &verification_method,
-    )
-    .unwrap();
-    assert_eq!(receipt.schema, arkret_wire::SchemaId::IDENTITY_RECEIPT_V1);
-    receipt.verify(&resolver).unwrap();
-
-    // Any field tamper breaks the payload digest binding.
-    let mut tampered = receipt.clone();
-    tampered.sequence = 8;
-    assert!(tampered.verify(&resolver).is_err());
-
-    // A wrong registry key fails Ed25519 verification.
-    let mut wrong_resolver = DidWebResolver::new();
-    wrong_resolver
-        .insert(assertion_document(
-            &did_web("registry"),
-            &DidUrl::new(format!("{}#key-1", did_web("registry"))).unwrap(),
-            &SigningKey::from_bytes(&[25u8; 32]),
-        ))
-        .unwrap();
-    assert!(receipt.verify(&wrong_resolver).is_err());
-}
-
-#[test]
-fn identity_receipt_requires_registry_did_component_and_current_assertion_controller() {
-    let registry = did_web("registry-authority");
-    let registry_id = project_did_to_core_id(&registry).unwrap();
-    let host = did_web("registry-host");
-    let key = SigningKey::from_bytes(&[35u8; 32]);
-    let receipt_id =
-        || arkret_wire::ReceiptId::new("ak:receipt:01904100-0000-7000-8000-000000000002").unwrap();
-    let digest = || Hash::new(format!("sha256:{}", "cd".repeat(32))).unwrap();
-    for other in [did_web("registry-delegate"), host.clone()] {
-        let method = DidUrl::new(format!("{other}#receipt-key")).unwrap();
-        assert!(
-            IdentityReceipt::signed(
-                receipt_id(),
-                did("alice"),
-                8,
-                digest(),
-                registry_id.clone(),
-                IdentityReceiptWitnessRole::Witness,
-                &key,
-                &method
-            )
-            .is_err()
-        );
-    }
-    let method = DidUrl::new(format!("{registry}#receipt-key")).unwrap();
-    let receipt = IdentityReceipt::signed(
-        receipt_id(),
-        did("alice"),
-        8,
-        digest(),
-        registry_id,
-        IdentityReceiptWitnessRole::Witness,
-        &key,
-        &method,
-    )
-    .unwrap();
-    let document: W3cDidDocument = serde_json::from_value(json!({
-        "id": registry,
-        "verificationMethod": [{"id": method, "type": "Multikey", "controller": registry,
-            "publicKeyMultibase": vector_update_key(&key)}],
-        "assertionMethod": [method]
-    }))
-    .unwrap();
-    receipt
-        .verify_with_document(&document)
-        .expect("registry-owned current assertion method");
-    let mut host_controlled = serde_json::to_value(&document).unwrap();
-    host_controlled["verificationMethod"][0]["controller"] = json!(host);
-    let host_controlled: W3cDidDocument = serde_json::from_value(host_controlled).unwrap();
-    receipt
-        .verify_with_document(&host_controlled)
-        .expect_err("host controller is not registry authority");
-    let mut removed = document;
-    removed
-        .raw_properties
-        .insert("assertionMethod".to_owned(), json!([]));
-    receipt
-        .verify_with_document(&removed)
-        .expect_err("removed assertion method must fail closed");
 }
 
 // ── did:webvh URL derivation reports why, not just "unsupported" ──

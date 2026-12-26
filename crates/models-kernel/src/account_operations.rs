@@ -2,8 +2,8 @@
 
 use arkret_models_identity::{
     AccountBindingReceipt, AccountDeviceSummary, AccountMaterializedProfile,
-    AccountRegistrationAudit, AccountRegistrationControlProof, AccountRegistrationPolicyEvidence,
-    HandleClaim, IdentityCreationRegistration, PublishedIdentityRegistration,
+    AccountRegistrationAudit, AccountRegistrationPolicyEvidence, HandleClaim,
+    IdentityCreationRegistration,
 };
 use arkret_wire::{
     DidCoreId, EventAdmissionSubmission, EventKind, Hash, Result, StreamCommit, WireError,
@@ -50,34 +50,15 @@ pub struct AccountRegisterRequestBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub display_name: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub published_identity: Option<PublishedIdentityRegistration>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub identity_creation: Option<IdentityCreationRegistration>,
+    pub identity_creation: IdentityCreationRegistration,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub policy_evidence: Option<AccountRegistrationPolicyEvidence>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub proof: Option<AccountRegistrationControlProof>,
 }
 
 impl AccountRegisterRequestBody {
     pub fn validate(&self) -> Result<()> {
-        match (
-            &self.identity_creation,
-            &self.published_identity,
-            &self.proof,
-        ) {
-            (Some(creation), None, None) => creation.validate(),
-            (None, Some(published), Some(proof)) => published.validate_against(proof),
-            _ => Err(WireError::Protocol(
-                "account register requires identity_creation or proof with published_identity"
-                    .into(),
-            )),
-        }
+        self.identity_creation.validate()
     }
 }
 
@@ -116,27 +97,15 @@ impl AccountRegisterResponseBody {
     pub fn validate_against_request(&self, request: &AccountRegisterRequestBody) -> Result<()> {
         request.validate()?;
         self.binding_receipt.validate_shape()?;
-        let (unit, realm_id, principal_id, did) = match (
-            &request.identity_creation,
-            &request.published_identity,
-            &request.proof,
-        ) {
-            (Some(reg), None, None) => {
-                let proof = &reg.control_proof;
-                (
-                    &reg.pcr_genesis_unit,
-                    &proof.pcr_realm_id,
-                    &proof.principal_id,
-                    &proof.did,
-                )
-            }
-            (None, Some(reg), Some(proof)) => (
+        let reg = &request.identity_creation;
+        let (unit, realm_id, principal_id, did) = {
+            let proof = &reg.control_proof;
+            (
                 &reg.pcr_genesis_unit,
                 &proof.pcr_realm_id,
                 &proof.principal_id,
                 &proof.did,
-            ),
-            _ => return Err(WireError::Protocol("missing registration branch".into())),
+            )
         };
         if &self.binding_receipt.principal_id != principal_id || &self.binding_receipt.did != did {
             return Err(WireError::Protocol(

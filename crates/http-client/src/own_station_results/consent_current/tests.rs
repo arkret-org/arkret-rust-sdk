@@ -156,7 +156,7 @@ fn organization_genesis(
         arkret_canonical::ed25519_pubkey_to_did_key_multibase(next_root.verifying_key().as_bytes());
     let org = arkret_signatures::webvh::prepare_organization_inception(
         &arkret_signatures::webvh::OrganizationInceptionInput {
-            provider_endpoint: &url::Url::parse("https://organization-consent.example/").unwrap(),
+            principal_endpoint: &url::Url::parse("https://organization-consent.example/").unwrap(),
             local_id: "organization",
             version_created_at: at - SignedDuration::from_hours((1) * 24),
             root_seed: &[101; 32],

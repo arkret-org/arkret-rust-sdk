@@ -80,46 +80,6 @@ fn trust_domain_id_validates_scope() {
     assert!(TrustDomainId::new(too_long).is_err());
 }
 
-#[test]
-fn service_and_organization_registration_receipt_ids_require_sha256_tagged_tokens() {
-    let sha_receipt = ServiceRegistrationReceiptId::from_digest([0xaa; 32]);
-    assert!(ServiceRegistrationReceiptId::new(sha_receipt.as_str()).is_ok());
-    assert_eq!(sha_receipt.digest_bytes(), [0xaa; 32]);
-
-    let org_receipt = OrganizationRegistrationReceiptId::from_digest([0xbb; 32]);
-    assert!(OrganizationRegistrationReceiptId::new(org_receipt.as_str()).is_ok());
-    assert_eq!(org_receipt.digest_bytes(), [0xbb; 32]);
-
-    let mut blake3_token = [0xaa_u8; 33];
-    blake3_token[0] = DigestSuiteCode::Blake3.as_u8();
-    assert!(
-        ServiceRegistrationReceiptId::new(encode_digest_token(
-            ServiceRegistrationReceiptId::KIND_PREFIX,
-            blake3_token,
-        ))
-        .is_err()
-    );
-    assert!(
-        OrganizationRegistrationReceiptId::new(encode_digest_token(
-            OrganizationRegistrationReceiptId::KIND_PREFIX,
-            blake3_token,
-        ))
-        .is_err()
-    );
-
-    let digest64 = "a".repeat(64);
-    assert!(
-        ServiceRegistrationReceiptId::new(format!("ak:service_registration_receipt:{digest64}"))
-            .is_err()
-    );
-    assert!(
-        OrganizationRegistrationReceiptId::new(format!(
-            "ak:organization_registration_receipt:{digest64}"
-        ))
-        .is_err()
-    );
-}
-
 /// Each declared special form must be implemented by exactly one type, and
 /// that type must accept its own registry wire form. Without this the
 /// `ID_KIND` consts could be transposed between two types and the
@@ -187,33 +147,6 @@ fn special_form_id_kinds_are_declared_once_by_their_own_type() {
     ] {
         assert!(Cursor::new(token).is_err());
     }
-    assert_eq!(
-        OrganizationRegistrationChallengeId::ID_KIND,
-        "organization_registration_challenge"
-    );
-    let challenge = OrganizationRegistrationChallengeId::from_bytes([0x5a; 32]);
-    assert!(OrganizationRegistrationChallengeId::new(challenge.as_str()).is_ok());
-    assert_eq!(challenge.challenge_bytes(), [0x5a; 32]);
-    assert_eq!(
-        OrganizationRegistrationReceiptId::ID_KIND,
-        "organization_registration_receipt"
-    );
-    assert!(
-        OrganizationRegistrationReceiptId::new(
-            OrganizationRegistrationReceiptId::from_digest([0x33; 32]).as_str()
-        )
-        .is_ok()
-    );
-    assert_eq!(
-        ServiceRegistrationReceiptId::ID_KIND,
-        "service_registration_receipt"
-    );
-    assert!(
-        ServiceRegistrationReceiptId::new(
-            ServiceRegistrationReceiptId::from_digest([0x44; 32]).as_str()
-        )
-        .is_ok()
-    );
     assert_eq!(TrustDomainId::ID_KIND, "trust_domain");
     assert!(TrustDomainId::new("ak:trust_domain:example.net").is_ok());
 }
@@ -376,23 +309,6 @@ fn suite_tagged_digest_tokens_accept_all_64_terminal_sextets_and_separate_conten
             assert_eq!(terminal, b'A');
         }
 
-        let svc_receipt =
-            ServiceRegistrationReceiptId::new(format!("ak:service_registration_receipt:{token}"))
-                .expect("valid 33-octet ServiceRegistrationReceiptId");
-        assert_eq!(
-            usize::from(svc_receipt.digest_bytes()[31]),
-            expected_last_byte
-        );
-
-        let org_receipt = OrganizationRegistrationReceiptId::new(format!(
-            "ak:organization_registration_receipt:{token}"
-        ))
-        .expect("valid 33-octet OrganizationRegistrationReceiptId");
-        assert_eq!(
-            usize::from(org_receipt.digest_bytes()[31]),
-            expected_last_byte
-        );
-
         let event_id = EventId::new(format!("ak:event:{token}")).expect("valid 33-octet EventId");
         assert_eq!(usize::from(event_id.digest_bytes()[31]), expected_last_byte);
     }
@@ -436,18 +352,11 @@ fn fixed_width_base64url_carriers_reject_nonzero_pad_bits() {
     let head_42 = "A".repeat(42);
     for &terminal in BASE64URL_ALPHABET {
         let candidate = format!("{head_42}{}", terminal as char);
-        let challenge = format!("ak:organization_registration_challenge:{candidate}");
         let expected_valid = VALID_32_TERMINALS.contains(&terminal);
         assert_eq!(
             is_canonical_base64url_32(&candidate),
             expected_valid,
             "32-byte terminal {}",
-            terminal as char
-        );
-        assert_eq!(
-            OrganizationRegistrationChallengeId::new(&challenge).is_ok(),
-            expected_valid,
-            "challenge id terminal {}",
             terminal as char
         );
     }
@@ -827,17 +736,6 @@ fn matches_shared_tagged_digest_terminal_sextet_fixture() {
                 let peer = case["canonical_peer"].as_str().unwrap();
                 assert!(is_canonical_base64url_32(peer), "{case_id}");
                 assert!(!is_canonical_base64url_32(input), "{case_id}");
-            }
-            "organization_registration_challenge_32_byte" => {
-                let peer = case["canonical_peer"].as_str().unwrap();
-                assert!(
-                    OrganizationRegistrationChallengeId::new(peer).is_ok(),
-                    "{case_id}"
-                );
-                assert!(
-                    OrganizationRegistrationChallengeId::new(input).is_err(),
-                    "{case_id}"
-                );
             }
             "raw_64_byte_base64url" => {
                 let peer = case["canonical_peer"].as_str().unwrap();

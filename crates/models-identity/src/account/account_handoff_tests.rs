@@ -31,7 +31,6 @@ fn account_binding_receipt_rejects_portable_proofs() {
     let principal_did = Did::new("did:webvh:z6mkprincipal:example.com").unwrap();
     let principal_core_id = project_did_to_core_id(&principal_did).unwrap();
     let receipt = AccountBindingReceipt {
-        binding_kind: AccountBindingKind::IdentityCreation,
         account_authority_id: authority_core_id,
         account_subject: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
         principal_id: principal_core_id,

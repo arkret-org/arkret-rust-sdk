@@ -433,7 +433,7 @@ macro_rules! declare_uuid_id_kinds {
 /// What the two blocks share is the reason they exist. `arkret-schema`'s
 /// `SUPPORTED_SPECIAL_FORM_ID_KINDS` was a hand-written list with nothing behind
 /// it, and it claimed four kinds this crate shipped no type for (`mls`,
-/// `pseudonym`, `plan`, `service_registration_receipt`) — the mirror image of the
+/// `pseudonym`, `plan`) — the mirror image of the
 /// uuid-side gap, where types existed the list had never picked up.
 /// [`DECLARED_SPECIAL_FORM_ID_KINDS`] is derived from the same declarations the
 /// types are generated from, so neither direction can drift unnoticed.
@@ -874,15 +874,6 @@ declare_special_form_id_kinds! {
     BlobRef, "blob", is_blob_ref;
     Cursor, "cursor", |value: &str| value.strip_prefix("ak:cursor:").is_some_and(|token|
         (1..=CURSOR_MAX_SUFFIX_LEN).contains(&token.len()) && URL_SAFE_NO_PAD.decode(token).is_ok());
-    OrganizationRegistrationChallengeId,
-        "organization_registration_challenge",
-        is_organization_registration_challenge_id;
-    OrganizationRegistrationReceiptId,
-        "organization_registration_receipt",
-        is_organization_registration_receipt_id;
-    ServiceRegistrationReceiptId,
-        "service_registration_receipt",
-        is_service_registration_receipt_id;
     // Deployment-scope replay-boundary identifier. The public name follows
     // the same kind-aligned convention as RealmId/EventId/DidCoreId.
     TrustDomainId, "trust_domain", is_trust_domain;

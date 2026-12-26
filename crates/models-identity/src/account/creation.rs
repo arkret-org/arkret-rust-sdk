@@ -108,18 +108,12 @@ impl IdentityCreationLease {
             ));
         }
         if let Some(reserved) = &self.reserved_identity {
-            if matches!(
-                (self.state, reserved.binding_kind),
-                (
-                    IdentityCreationLeaseState::DidValidated,
-                    AccountBindingKind::IdentityCreation
-                ) | (
-                    IdentityCreationLeaseState::DidPublished,
-                    AccountBindingKind::PublishedDid
-                )
-            ) {
+            if ReservedIdentityCreation::from_anchor(
+                reserved.principal_registration_anchor.clone(),
+            )? != *reserved
+            {
                 return Err(WireError::Protocol(
-                    "DID evidence does not match reserved binding kind".into(),
+                    "reserved identity differs from its creation anchor".into(),
                 ));
             }
         }
@@ -130,18 +124,10 @@ impl IdentityCreationLease {
         use IdentityCreationGoal::{AbandonProvisionalIdentity, CompleteIdentity};
         match self.state {
             IdentityCreationLeaseState::Active => &[CompleteIdentity],
-            IdentityCreationLeaseState::Reserved
-                if self.reserved_identity.as_ref().is_some_and(|reserved| {
-                    reserved.binding_kind == AccountBindingKind::PublishedDid
-                }) =>
-            {
-                &[CompleteIdentity]
-            }
             IdentityCreationLeaseState::Reserved | IdentityCreationLeaseState::DidPublished => {
                 &[CompleteIdentity, AbandonProvisionalIdentity]
             }
-            IdentityCreationLeaseState::DidValidated
-            | IdentityCreationLeaseState::PcrAccepted
+            IdentityCreationLeaseState::PcrAccepted
             | IdentityCreationLeaseState::AccountBound
             | IdentityCreationLeaseState::Completed => &[CompleteIdentity],
         }
@@ -153,7 +139,7 @@ impl IdentityCreationLease {
     ) -> Result<&'static [IdentityCreationLocalArtifactKind]> {
         use IdentityCreationGoal::{AbandonProvisionalIdentity, CompleteIdentity};
         use IdentityCreationLeaseState::{
-            AccountBound, Active, Completed, DidPublished, DidValidated, PcrAccepted, Reserved,
+            AccountBound, Active, Completed, DidPublished, PcrAccepted, Reserved,
         };
         use IdentityCreationLocalArtifactKind::{
             FreshAccountHandoff, PreparedRegistrationRequest, RegistrationCheckpoint,
@@ -166,7 +152,7 @@ impl IdentityCreationLease {
         Ok(match (self.state, goal) {
             (Active, CompleteIdentity) => &[RegistrationCheckpoint],
             (Reserved, CompleteIdentity) => &[RegistrationCheckpoint],
-            (DidPublished | DidValidated | PcrAccepted | AccountBound, CompleteIdentity) => {
+            (DidPublished | PcrAccepted | AccountBound, CompleteIdentity) => {
                 &[RegistrationCheckpoint, PreparedRegistrationRequest]
             }
             (Completed, CompleteIdentity) => &[],
@@ -353,7 +339,6 @@ impl IdentityAbandonmentRequestBody {
 pub struct IdentityAbandonmentResponseBody {
     pub request_id: RequestId,
     pub account_subject: Hash,
-    pub binding_kind: AccountBindingKind,
     pub principal_id: DidCoreId,
     pub did_version_id: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -551,47 +536,4 @@ impl AccountErasureRecoverRequestBody {
 #[serde(rename_all = "snake_case")]
 pub enum IdentityBindingPurpose {
     AccountBindingAndPcrGenesis,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AccountDidBindingPurpose {
-    AccountBindingForPublishedDid,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AccountRegistrationControlProofKind {
-    DidBoundSignature,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AccountRegistrationControlProof {
-    pub proof_kind: AccountRegistrationControlProofKind,
-    pub purpose: AccountDidBindingPurpose,
-    pub request_canonical_digest: Hash,
-    pub account_subject: Hash,
-    pub principal_id: DidCoreId,
-    pub did: Did,
-    pub did_version_id: String,
-    pub control_key_digest: Hash,
-    pub registration_anchor_digest: Hash,
-    pub pcr_realm_id: RealmId,
-    pub realm_create_payload_digest: Hash,
-    pub founding_authorize_payload_digest: Hash,
-    pub initial_session_request_digest: Hash,
-    pub genesis_unit_kinds: [PcrGenesisUnitKind; 3],
-    pub identity_creation_lease_handle: String,
-    pub lease_fence: u64,
-    pub dpop_jkt: String,
-    pub audience_id: DidCoreId,
-    pub origin: WebOrigin,
-    pub trust_domain: TrustDomainId,
-    pub verification_method: DidUrl,
-    pub signature_algorithm: DetachedSignatureAlgorithm,
-    pub signature: String,
 }

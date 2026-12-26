@@ -631,14 +631,6 @@ pub struct EffectiveGrantsRequestBody {
     pub limit: Option<u16>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ServiceRegistrationResolveRequestBody {
-    #[serde(with = "registered_service")]
-    pub service_kind: crate::ServiceKind,
-    pub public_base_url: String,
-}
-
 impl RealmStreamPage {
     /// Check the page invariants of the closed schema and its operation:
     /// rows belong to the Realm, are strictly ordered by the unsigned bytes of
@@ -725,9 +717,3 @@ impl RealmAuthorityBundleRequestBody {
         Ok(())
     }
 }
-
-crate::wire_enum_subset!(
-    registered_service,
-    crate::ServiceKind,
-    Station | IdentityRegistry
-);

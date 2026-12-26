@@ -56,21 +56,6 @@ fn newly_covered_producer_ids_reject_noncanonical_wire_values() {
 
 #[test]
 fn newly_covered_special_forms_enforce_their_registered_shapes() {
-    let valid_challenge =
-        arkret_identifiers::OrganizationRegistrationChallengeId::from_bytes([0xab; 32]);
-    assert!(accepts::<
-        arkret_identifiers::OrganizationRegistrationChallengeId,
-    >(valid_challenge.as_str()));
-    for invalid in [
-        "ak:organization_registration_challenge:QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R5",
-        "ak:organization_registration_challenge:QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R",
-        "QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R4",
-    ] {
-        assert!(!accepts::<
-            arkret_identifiers::OrganizationRegistrationChallengeId,
-        >(invalid));
-    }
-
     let mut sha256_bytes = [0xab; 33];
     sha256_bytes[0] = arkret_identifiers::DigestSuiteCode::Sha256 as u8;
     let sha256_token = arkret_identifiers::encode_digest_token("", sha256_bytes);
@@ -91,10 +76,6 @@ fn newly_covered_special_forms_enforce_their_registered_shapes() {
             assert!(!accepts::<$ty>(&sha256_token));
         };
     }
-    check_sha256_tagged!(
-        arkret_identifiers::OrganizationRegistrationReceiptId,
-        "ak:organization_registration_receipt:"
-    );
     check_sha256_tagged!(arkret_wire::SignerEvidenceRef, "ak:signer_evidence:");
     assert!(accepts::<arkret_identifiers::DidCoreId>(
         "ak:did_core:web:service.example"

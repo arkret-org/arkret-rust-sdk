@@ -185,14 +185,10 @@ request!(
     AccountRegisterRequestBody,
     self,
     self.identity_creation
-        .as_ref()
-        .map(|creation| &creation.pcr_genesis_unit)
-        .or_else(|| self
-            .published_identity
-            .as_ref()
-            .map(|published| &published.pcr_genesis_unit))
-        .map(|unit| unit.events.iter().collect())
-        .unwrap_or_default(),
+        .pcr_genesis_unit
+        .events
+        .iter()
+        .collect(),
     self.validate()
 );
 

@@ -623,12 +623,9 @@ pub const SUPPORTED_SPECIAL_FORM_ID_KINDS: &[&str] = &[
     "cursor",
     "did_core",
     "endpoint_bundle",
-    "organization_registration_challenge",
-    "organization_registration_receipt",
     "realm_authority_handoff",
     "stream_commit",
     "realm_snapshot",
-    "service_registration_receipt",
     "signer_evidence",
     "trust_domain",
 ];

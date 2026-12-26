@@ -300,9 +300,8 @@ impl KeysBackupsListParameters {
                         .transpose()?,
                     backup_kind: values
                         .remove("backup_kind")
-                        .map(|s| match s.as_str() {
-                            "secret_storage" => Ok(crate::BackupKind::SecretStorage),
-                            _ => Err(WireError::Protocol("unsupported backup kind".into())),
+                        .map(|s| {
+                            crate::BackupKind::try_from(s.as_str()).map_err(WireError::Protocol)
                         })
                         .transpose()?,
                     cursor: values
@@ -345,8 +344,8 @@ impl KeysBackupsListParameters {
                 if let Some(id) = &q.series_id {
                     push("series_id", id.to_string());
                 }
-                if q.backup_kind.is_some() {
-                    push("backup_kind", "secret_storage".into());
+                if let Some(kind) = q.backup_kind {
+                    push("backup_kind", kind.as_str().into());
                 }
                 if let Some(cursor) = &q.cursor {
                     push("cursor", cursor.to_string());

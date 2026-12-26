@@ -6,20 +6,18 @@ use arkret_identity::account_device_signer_evidence::{
 };
 use arkret_identity::build_authenticated_webvh_service_resolution;
 use arkret_models_crypto::EndpointLivenessAttestation;
-use arkret_models_identity::service_identity::{CanonicalServiceUrl, ServiceRegistrationKey};
+use arkret_models_identity::service_identity::CanonicalServiceUrl;
 use arkret_models_identity::{
     AccountDeviceEventAuthorization, AccountDeviceSignerEvidence,
     ForwardAccountDeviceSignerEvidence,
 };
 use arkret_signatures::device_projection::sign_endpoint_liveness_attestation;
-use arkret_signatures::webvh::{
-    ServiceRegistrationInceptionInput, prepare_service_registration_inception,
-};
+use arkret_signatures::webvh::{ServiceInceptionInput, prepare_service_inception};
 use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
 use arkret_wire::{
     AccountId, ActorId, AuthoredEvent, Base64UrlString, DeviceId, Did, DidCoreId, DidUrl,
     EndpointAuthBundle, EndpointAuthBundleEntry, EndpointCapabilityCert, EndpointSubject,
-    ErrorCode, Event, EventId, RealmId, ScopeRef, ServiceKind,
+    ErrorCode, Event, EventId, RealmId, ScopeRef,
 };
 use ed25519_dalek::{Signer as _, SigningKey};
 use jiff::SignedDuration;
@@ -44,16 +42,12 @@ struct Station {
 fn station(seed: u8, host: &str) -> Station {
     let registered_at = Timestamp::from_utc_calendar(2026, 9, 24, 0, 0, 0).unwrap();
     let mut rng = ChaCha20Rng::from_seed([seed; 32]);
-    let registration = ServiceRegistrationKey::new(
-        ServiceKind::Station,
-        CanonicalServiceUrl::new(format!("https://{host}/")).unwrap(),
-    )
-    .unwrap();
-    let inception = prepare_service_registration_inception(
+    let registration = CanonicalServiceUrl::new(format!("https://{host}/")).unwrap();
+    let inception = prepare_service_inception(
         &mut rng,
-        &ServiceRegistrationInceptionInput {
-            provider_endpoint: &"https://identity.example/".parse().unwrap(),
-            registration_key: &registration,
+        &ServiceInceptionInput {
+            principal_endpoint: &registration.as_url(),
+            local_id: "service",
             also_known_as: &[],
             version_created_at: registered_at,
             did_key_fragment: None,

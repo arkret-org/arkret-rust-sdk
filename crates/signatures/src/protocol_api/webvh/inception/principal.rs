@@ -252,17 +252,7 @@ pub(super) fn prepare_principal_rotation_inner(
         properties.insert("proof".to_owned(), Value::Array(vec![proof]));
     }
     verify_constructed_webvh_proof(&log_entry).map_err(WebvhInceptionError::InvalidProof)?;
-    let previous_event_digest = Hash::new(
-        arkret_canonical::canonical::canonical_sha256(previous_entry)
-            .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?,
-    )
-    .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
-    let submit_body = did_submit_body(
-        input.did,
-        sequence,
-        Some(previous_event_digest),
-        log_entry.clone(),
-    )?;
+    let webvh_operation = did_webvh_operation(input.did, sequence, log_entry.clone())?;
 
     Ok(PreparedPrincipalRotation {
         did: did.to_string(),
@@ -271,7 +261,7 @@ pub(super) fn prepare_principal_rotation_inner(
         previous_version_id: previous_version_id.to_owned(),
         version_id,
         log_entry,
-        submit_body,
+        webvh_operation,
         current_root_public_key_multibase,
         current_root_verification_method,
         next_root_public_key_multibase: input.next_root_public_key_multibase.to_owned(),

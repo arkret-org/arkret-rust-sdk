@@ -1241,9 +1241,27 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     };
     let chain = chain();
     let authority = verify(&chain).unwrap();
-    let principal = Did::new("did:web:human.example").unwrap();
+
     let device =
         arkret_wire::DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000001").unwrap();
+    let fixture = arkret_test_kit::pcr_genesis::HumanPcrOriginalsFixture::webvh(
+        arkret_test_kit::pcr_genesis::HumanPcrFixtureInput {
+            station_id: &core_id(STATION_A),
+            endpoint: &"https://station.example/".parse().unwrap(),
+            root_seed: [66; 32],
+            next_root_seed: [67; 32],
+            device_seed: [77; 32],
+            device_hpke_private_key: [68; 32],
+            device_id: device.clone(),
+            genesis_salt: arkret_wire::GenesisSalt::new(
+                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            )
+            .unwrap(),
+            created_at: issued_at() - SignedDuration::from_secs(10),
+        },
+    )
+    .unwrap();
+    let principal = fixture.anchor.did().clone();
     let actor = arkret_wire::ActorId::account(arkret_wire::AccountId::new(
         project_did_to_core_id(&principal).unwrap(),
         core_id(STATION_A),
@@ -1277,7 +1295,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     .unwrap();
     let event = authored.into_event();
     let fact = AccountDeviceHistoricalSignerFact {
-        endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]),
+        endpoint_bundle_ref: fixture.endpoint_auth_bundle.endpoint_bundle_ref.clone(),
         event_id: event.event_id.clone(),
         actor,
         device_id: device,
@@ -1518,7 +1536,25 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
             "account_id": {"principal_id": project_did_to_core_id(&principal).unwrap(), "station_id":core_id(STATION_B)},
         })).unwrap(),
         serde_json::from_value(json!({"kind":"explicit_address"})).unwrap(),
+        vec![fixture.endpoint_auth_bundle.clone()],
     ).unwrap();
+    for entries in [vec![], vec![fixture.endpoint_auth_bundle.clone(); 2]] {
+        let mut invalid = delivery.clone();
+        invalid.endpoint_auth_bundles = entries;
+        assert!(invalid.validate_for_submission().is_err());
+        assert!(
+            crate::account_device_signer_evidence::verify_invite_delivery_account_device_signer(
+                &invalid,
+                &authority,
+                &chain.keys
+            )
+            .is_err()
+        );
+    }
+    let mut invalid = delivery.clone();
+    invalid.endpoint_auth_bundles[0].endpoint_bundle_ref =
+        arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]);
+    assert!(invalid.validate_for_submission().is_err());
     let verified_invite =
         crate::account_device_signer_evidence::verify_invite_delivery_account_device_signer(
             &delivery,
@@ -2401,28 +2437,21 @@ mod cleanup_delivery {
         rotate: Option<(Timestamp, u8)>,
     ) -> (Did, AuthenticatedServiceResolution) {
         let endpoint = format!("https://cleanup-{label}.example/");
-        let registration = arkret_models_identity::service_identity::ServiceRegistrationKey::new(
-            arkret_wire::ServiceKind::Station,
-            arkret_models_identity::service_identity::CanonicalServiceUrl::new(&endpoint).unwrap(),
+        let registration =
+            arkret_models_identity::service_identity::CanonicalServiceUrl::new(&endpoint).unwrap();
+        let mut rng = rand_chacha::ChaCha20Rng::from_seed([seed.wrapping_add(1); 32]);
+        let inception = arkret_signatures::webvh::prepare_service_inception_with_did_key_seed(
+            &mut rng,
+            &arkret_signatures::webvh::ServiceInceptionInput {
+                principal_endpoint: &registration.as_url(),
+                local_id: "service",
+                also_known_as: &[],
+                version_created_at: now() - SignedDuration::from_secs(200),
+                did_key_fragment: Some("realm-authority"),
+            },
+            &[seed; 32],
         )
         .unwrap();
-        let mut rng = rand_chacha::ChaCha20Rng::from_seed([seed.wrapping_add(1); 32]);
-        let inception =
-            arkret_signatures::webvh::prepare_service_registration_inception_with_did_key_seed(
-                &mut rng,
-                &arkret_signatures::webvh::ServiceRegistrationInceptionInput {
-                    provider_endpoint: &url::Url::parse(&format!(
-                        "https://identity-{label}.example/"
-                    ))
-                    .unwrap(),
-                    registration_key: &registration,
-                    also_known_as: &[],
-                    version_created_at: now() - SignedDuration::from_secs(200),
-                    did_key_fragment: Some("realm-authority"),
-                },
-                &[seed; 32],
-            )
-            .unwrap();
         let did = Did::new(inception.did.clone()).unwrap();
         let mut log = vec![inception.log_entry.clone()];
         let mut state = inception.log_entry["state"].clone();

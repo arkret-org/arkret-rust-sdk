@@ -19,7 +19,7 @@ use arkret_wire::{Did, DidCoreId, DidUrl, Hash, Result, WireError};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::DidOperationSubmitRequestBody;
+use crate::WebvhRegistrationOperation;
 
 /// Registered `registration_anchor_kind` of the `did:webvh` adapter.
 pub const WEBVH_REGISTRATION_ANCHOR_KIND: &str = "webvh_registration";
@@ -34,7 +34,7 @@ pub enum PrincipalRegistrationAnchor {
     /// gap-free native log from inception through that entry, every applicable
     /// witness record and the exact normalized document of the terminal state.
     WebvhRegistration {
-        registration_did_operation: Box<DidOperationSubmitRequestBody>,
+        registration_did_operation: Box<WebvhRegistrationOperation>,
         #[serde(with = "arkret_wire::webvh_parameters::log_entries")]
         log_entries: Vec<BTreeMap<String, Value>>,
         #[serde(with = "arkret_wire::webvh_parameters::witness_records")]
@@ -111,12 +111,6 @@ impl PrincipalRegistrationAnchor {
                 if registration_did_operation.did_method != crate::DidMethodName::Webvh {
                     return Err(WireError::Protocol(
                         "webvh registration anchor requires a did:webvh operation".to_owned(),
-                    ));
-                }
-                if registration_did_operation.previous_event_digest.is_some() {
-                    return Err(WireError::Protocol(
-                        "registration anchor carries its predecessor as log_entries, not a digest"
-                            .to_owned(),
                     ));
                 }
                 let terminal = log_entries.last().ok_or_else(|| {
@@ -251,11 +245,11 @@ mod tests {
             Did::new("did:webvh:QmZL2kpCm1uJHkcg6jEKpx1oWAJvdxwSbuAbXHxCVtAi2C:alice.example")
                 .unwrap();
         PrincipalRegistrationAnchor::WebvhRegistration {
-            registration_did_operation: Box::new(DidOperationSubmitRequestBody {
+            registration_did_operation: Box::new(WebvhRegistrationOperation {
                 did: did.clone(),
                 did_method: crate::DidMethodName::Webvh,
                 sequence: Some(1),
-                previous_event_digest: None,
+
                 operation: terminal.clone(),
             }),
             log_entries: vec![terminal],

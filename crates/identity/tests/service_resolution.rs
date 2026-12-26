@@ -3,17 +3,17 @@ use arkret_identity::{
     build_authenticated_webvh_service_resolution, verify_authenticated_service_resolution_history,
     verify_current_service_resolution, verify_service_resolution_floor,
 };
-use arkret_models_identity::service_identity::{CanonicalServiceUrl, ServiceRegistrationKey};
+use arkret_models_identity::service_identity::CanonicalServiceUrl;
 use arkret_models_identity::{
     AuthenticatedServiceResolution, DidBindingEvidenceKind, DidBindingEvidenceReceipt,
     ResolutionMethodEvidenceBoundary, ResolutionMethodHistoryEvidence, ServiceMethodState,
     W3cDidDocument,
 };
 use arkret_signatures::webvh::{
-    ServiceRegistrationInceptionInput, ServiceRotationInput,
-    prepare_service_registration_inception_with_did_key_seed, prepare_service_rotation,
+    ServiceInceptionInput, ServiceRotationInput, prepare_service_inception_with_did_key_seed,
+    prepare_service_rotation,
 };
-use arkret_wire::{Did, ServiceKind};
+use arkret_wire::Did;
 use jiff::SignedDuration;
 use rand_chacha::ChaCha20Rng;
 use rand_core::SeedableRng;
@@ -34,17 +34,13 @@ fn fixture() -> (
     AuthenticatedServiceResolution,
 ) {
     let mut rng = ChaCha20Rng::from_seed([42; 32]);
-    let registration = ServiceRegistrationKey::new(
-        ServiceKind::Station,
-        CanonicalServiceUrl::new("https://old.example/").unwrap(),
-    )
-    .unwrap();
-    let endpoint = "https://identity.example/".parse().unwrap();
-    let inception = prepare_service_registration_inception_with_did_key_seed(
+    let registration = CanonicalServiceUrl::new("https://old.example/").unwrap();
+
+    let inception = prepare_service_inception_with_did_key_seed(
         &mut rng,
-        &ServiceRegistrationInceptionInput {
-            provider_endpoint: &endpoint,
-            registration_key: &registration,
+        &ServiceInceptionInput {
+            principal_endpoint: &registration.as_url(),
+            local_id: "service",
             also_known_as: &[],
             version_created_at: now(),
             did_key_fragment: None,
@@ -233,7 +229,7 @@ fn missing_native_history_wrong_role_and_endpoint_tampering_are_rejected() {
         verify_current_service_resolution(
             &new,
             &new.service_id,
-            "identity_registry",
+            "push_gateway",
             &current(&new),
             now()
         )
@@ -358,8 +354,8 @@ fn portable_method_relocation_preserves_the_accepted_service_state() {
         state: &state,
     })
     .unwrap();
-    assert_eq!(relocation.submit_body.did.as_str(), target);
-    assert_eq!(relocation.submit_body.operation["state"]["id"], target);
+    assert_eq!(relocation.webvh_operation.did.as_str(), target);
+    assert_eq!(relocation.webvh_operation.operation["state"]["id"], target);
     log_entries.push(relocation.log_entry);
     let raw_log = log_entries
         .iter()

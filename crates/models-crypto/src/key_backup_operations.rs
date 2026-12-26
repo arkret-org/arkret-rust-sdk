@@ -22,14 +22,82 @@ pub(crate) fn is_canonical_backup_challenge(value: &Base64UrlString) -> bool {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyBackupsListQuery {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub series_id: Option<BackupSeriesId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub backup_kind: Option<BackupKind>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub cursor: Option<Cursor>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_backup_limit"
+    )]
     pub limit: Option<u32>,
+}
+fn deserialize_backup_limit<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u32>, D::Error> {
+    match u32::deserialize(d)? {
+        n @ 1..=200 => Ok(Some(n)),
+        _ => Err(serde::de::Error::custom("backup limit must be 1..200")),
+    }
+}
+
+impl KeysBackupsPage {
+    /// Account filters apply only to the inventory. The active pointer always
+    /// describes secret storage, even for a deposit-only listing.
+    pub fn validate_for_query(&self, query: &KeyBackupsListQuery) -> arkret_wire::Result<()> {
+        use arkret_wire::WireError;
+        let limit = query.limit.unwrap_or(50);
+        if !(1..=200).contains(&limit)
+            || arkret_canonical::canonical_json_bytes(self)?.len() > 1024 * 1024
+        {
+            return Err(WireError::Protocol(
+                "invalid backup page limit or canonical byte size".into(),
+            ));
+        }
+        arkret_wire::cursor::validate_page_boundary(
+            self.backups.len(),
+            limit as usize,
+            self.has_more,
+            self.next_cursor.as_ref().map(Cursor::as_str),
+        )?;
+        let mut last = None;
+        for row in &self.backups {
+            let sort_key = (
+                row.backup_kind.as_str(),
+                row.series_id.as_str(),
+                row.series_sequence,
+                row.backup_id.as_str(),
+            );
+            if query
+                .backup_kind
+                .is_some_and(|kind| kind != row.backup_kind)
+                || query
+                    .series_id
+                    .as_ref()
+                    .is_some_and(|id| id != &row.series_id)
+                || last.is_some_and(|previous| previous >= sort_key)
+            {
+                return Err(WireError::Protocol(
+                    "backup inventory order or query filter mismatch".into(),
+                ));
+            }
+            last = Some(sort_key);
+        }
+        Ok(())
+    }
 }
 
 /// `keys-operations.schema.json#/$defs/backup_active_series_pointer`: the

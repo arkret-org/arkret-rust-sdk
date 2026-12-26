@@ -32,9 +32,6 @@ pub mod jwk;
 // feature gated.
 pub mod webvh;
 
-#[cfg(feature = "service-identity")]
-pub mod service_identity;
-
 // Organization-side statement signing (A3). Byte-symmetric counterpart to
 // coland's `verify_realm_organization_proof_signature`.
 #[cfg(feature = "collaboration")]

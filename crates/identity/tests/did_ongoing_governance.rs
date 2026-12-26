@@ -13,17 +13,8 @@ fn is_governance(row: &Value) -> bool {
 }
 
 #[test]
-fn only_registered_organization_and_service_commands_require_ongoing_governance() {
+fn no_public_operation_uses_reserved_ongoing_governance() {
     use ServiceOperationId as Op;
-    let expected = [
-        Op::RootIdentityOrganizationRegistrationCommandEnsureV1,
-        Op::RootIdentityOrganizationRegistrationCommandPrepareV1,
-        Op::RootIdentityOrganizationRegistrationCommandRevokeV1,
-        Op::RootIdentityServiceRegistrationCommandEnsureV1,
-    ]
-    .map(Op::as_str)
-    .into_iter()
-    .collect::<BTreeSet<_>>();
 
     let freshness = spec_json_artifact("registry/did-freshness-profile-registry.json").unwrap();
     let sites = freshness["call_sites"].as_array().unwrap();
@@ -32,7 +23,7 @@ fn only_registered_organization_and_service_commands_require_ongoing_governance(
         assert_eq!(site["site_kind"], "operation");
         assert!(registered.insert(site["site_id"].as_str().unwrap()));
     }
-    assert_eq!(registered, expected);
+    assert!(registered.is_empty());
 
     let catalog = spec_json_artifact("registry/contract-registry.json").unwrap();
     let mut operations = BTreeSet::new();
@@ -46,7 +37,7 @@ fn only_registered_organization_and_service_commands_require_ongoing_governance(
             assert!(operations.insert(id));
         }
     }
-    assert_eq!(operations, expected);
+    assert!(operations.is_empty());
 
     let historical = sites
         .iter()

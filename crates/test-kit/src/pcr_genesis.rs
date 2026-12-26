@@ -4,8 +4,8 @@
 use anyhow::Result;
 use arkret_canonical::Timestamp;
 use arkret_models_identity::{
-    CurrentPrincipalResponseBody, DidMethodUri, IdentityDocumentView, IdentityLogListResponseBody,
-    PrincipalRegistrationAnchor, PrincipalResolutionProjection, ResolutionCommitment,
+    CurrentPrincipalResponseBody, PrincipalRegistrationAnchor, PrincipalResolutionProjection,
+    ResolutionCommitment, W3cDidDocument, WebvhHistory,
 };
 use arkret_models_kernel::events_payloads::device_identity::{
     DeviceAuthorizationBindingKind, DeviceAuthorizePayload, DeviceOrPrincipalRef,
@@ -44,8 +44,8 @@ pub struct HumanPcrOriginalsFixture {
     pub unit: PcrGenesisUnit,
     pub anchor: PrincipalRegistrationAnchor,
     pub resolution: ResolutionCommitment,
-    pub document: IdentityDocumentView,
-    pub log: IdentityLogListResponseBody,
+    pub document: W3cDidDocument,
+    pub log: WebvhHistory,
     pub device_id: DeviceId,
     pub device_signing_key: SigningKey,
     pub device_verification_method: DidUrl,
@@ -60,7 +60,6 @@ impl HumanPcrOriginalsFixture {
         );
         let inception = arkret_signatures::webvh::prepare_principal_inception(
             &arkret_signatures::webvh::PrincipalInceptionInput {
-                provider_endpoint: input.endpoint,
                 principal_endpoint: input.endpoint,
                 local_id: "holder-pcr",
                 also_known_as: &[],
@@ -78,7 +77,7 @@ impl HumanPcrOriginalsFixture {
             vec![],
         )?;
         let anchor = PrincipalRegistrationAnchor::WebvhRegistration {
-            registration_did_operation: Box::new(inception.submit_body),
+            registration_did_operation: Box::new(inception.webvh_operation),
             log_entries: vec![serde_json::from_value(inception.log_entry.clone())?],
             witness_records: vec![],
             normalized_did_document: normalized.try_into()?,
@@ -230,19 +229,10 @@ impl HumanPcrOriginalsFixture {
             &anchor,
             &ActorId::account(account.clone()),
         )?;
-        let document = IdentityDocumentView {
-            did_document: serde_json::from_value(inception.log_entry["state"].clone())?,
-            normalized_view: None,
-            method_evidence: None,
-            cached_at: None,
-        };
-        let log = IdentityLogListResponseBody {
+        let document = serde_json::from_value(inception.log_entry["state"].clone())?;
+        let log = WebvhHistory {
             did,
-            method: DidMethodUri::Webvh,
-            native_history: Some(true),
             entries: vec![inception.log_entry],
-            next_cursor: None,
-            has_more: false,
         };
         Ok(Self {
             endpoint_auth_bundle,

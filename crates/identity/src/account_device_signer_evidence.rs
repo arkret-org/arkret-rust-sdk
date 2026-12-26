@@ -654,12 +654,15 @@ pub fn verify_invite_delivery_account_device_signer(
         request.invite_event.event_id.digest_suite_code().as_str(),
     )
     .map_err(|error| signature_invalid(error.to_string()))?;
-    verify_historical_account_device_committed_event(
+    verify_historical_account_device_committed_event_with_user_chain(
         &arkret_wire::CommittedEventFullView {
             event: request.invite_event.clone(),
             commit: request.invite_commit.clone(),
         },
         fact,
+        request
+            .inviter_endpoint_bundle()
+            .map_err(|error| signature_invalid(error.to_string()))?,
         authority,
         keys,
         suite,

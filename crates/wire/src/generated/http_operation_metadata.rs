@@ -2,7 +2,7 @@
 // Generator: tools/generate-http-operation-metadata.py
 // Input: registry/contract-registry.json
 // Input: openapi/arkret-service-api.openapi.yaml
-// Entries: operations=195, response_shapes=34, default_responses=2, idempotency_carriers=35
+// Entries: operations=183, response_shapes=32, default_responses=2, idempotency_carriers=35
 
 // Used by:
 // - ak.edge.applet.authority_material.read.resolve.v1
@@ -260,31 +260,6 @@ const RESPONSES_200_2C353AA80E3F: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
-// - ak.root.identity.log.read.list.v1
-const RESPONSES_200_38A6033111B5: &[HttpResponseDescriptor] = &[
-    ok_empty(200),
-    problem(400),
-    problem(401),
-    problem(403),
-    problem(404),
-    problem(409),
-    problem(422),
-    HttpResponseDescriptor {
-        status: 429,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &["Retry-After"],
-    },
-    problem(500),
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-];
-
-// Used by:
 // - ak.edge.capture_blob.command.upload.v1
 // - ak.self.blob.command.upload.v1
 const RESPONSES_200_39DE146151A8: &[HttpResponseDescriptor] = &[
@@ -488,7 +463,6 @@ const RESPONSES_200_6B21A778AC54: &[HttpResponseDescriptor] = &[
 // Used by:
 // - ak.gate.account.session_grant.command.issue.v1
 // - ak.gate.account.session_grant.command.refresh.v1
-// - ak.root.identity.read.resolve.v1
 // - ak.self.blob.command.presign.v1
 // - ak.self.call.media_token.exchange.issue.v1
 const RESPONSES_200_6E00FF76980C: &[HttpResponseDescriptor] = &[
@@ -518,7 +492,6 @@ const RESPONSES_200_6E00FF76980C: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
-// - ak.root.identity.receipt.read.list.v1
 // - ak.self.account.stream.subscribe.v1
 // - ak.self.account_data.read.list.v1
 // - ak.self.agent.participation.resource.get.v1
@@ -559,7 +532,6 @@ const RESPONSES_200_6FC51A1B7AA2: &[HttpResponseDescriptor] = &[
 // Used by:
 // - ak.edge.applet.ghost.read.resolve.v1
 // - ak.peer.erasure_receipt.resource.get.v1
-// - ak.root.identity.organization_registration.resource.get.v1
 // - ak.self.account_data.resource.get.v1
 // - ak.self.agent.resource.get.v1
 // - ak.self.committed_event.delivery_status.resource.get.v1
@@ -647,7 +619,6 @@ const RESPONSES_200_881B2B467E8D: &[HttpResponseDescriptor] = &[
 // - ak.edge.applet.read.describe.v1
 // - ak.find.directory.read.describe.v1
 // - ak.open.mimi.provider_directory.resource.get.v1
-// - ak.root.identity.read.describe.v1
 const RESPONSES_200_8A9FA875F7F8: &[HttpResponseDescriptor] = &[
     ok_empty(200),
     problem(401),
@@ -816,10 +787,6 @@ const RESPONSES_200_B6FA66FCDFEC: &[HttpResponseDescriptor] = &[
 // - ak.peer.mls.roster_authority.read.resolve.v1
 // - ak.peer.realm_actor.material.read.resolve.v1
 // - ak.peer.realm_join.read.preview.v1
-// - ak.root.identity.organization_registration.command.ensure.v1
-// - ak.root.identity.organization_registration.command.prepare.v1
-// - ak.root.identity.organization_registration.command.revoke.v1
-// - ak.root.identity.service_registration.read.resolve.v1
 // - ak.self.agent.action_request.command.settle.v1
 // - ak.self.applet.command.revoke.v1
 // - ak.self.applet.configuration.command.submit.v1
@@ -864,32 +831,6 @@ const RESPONSES_200_C1DE4475F324: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
-// - ak.root.identity.document.read.resolve.v1
-const RESPONSES_200_CD7F4FF93284: &[HttpResponseDescriptor] = &[
-    ok_empty(200),
-    problem(400),
-    problem(401),
-    problem(403),
-    problem(404),
-    problem(409),
-    problem(410),
-    problem(422),
-    HttpResponseDescriptor {
-        status: 429,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &["Retry-After"],
-    },
-    problem(500),
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-];
-
-// Used by:
 // - ak.edge.applet.transaction.command.submit.v1
 // - ak.edge.push.command.notify.v1
 // - ak.edge.push.device_registration.command.register.v1
@@ -914,8 +855,6 @@ const RESPONSES_200_CD7F4FF93284: &[HttpResponseDescriptor] = &[
 // - ak.peer.mimi.message.command.submit.v1
 // - ak.peer.mimi.strand.command.update.v1
 // - ak.peer.realm_authority.command.handoff.v1
-// - ak.root.identity.did_operation.command.submit.v1
-// - ak.root.identity.service_registration.command.ensure.v1
 // - ak.self.actor_private_events.command.submit.v1
 // - ak.self.agent.command.provision.v1
 // - ak.self.applet.command.install.v1
@@ -1147,20 +1086,6 @@ impl ServiceOperationId {
             Self::PeerRealmJoinReadBootstrapV1 => RESPONSES_200_4D43AA2F6F0D,
             Self::PeerRealmJoinReadPreviewV1 => RESPONSES_200_C1DE4475F324,
             Self::PeerSignalCommandRelayV1 => RESPONSES_204_F2CFF9D2798A,
-            Self::RootIdentityDidOperationCommandSubmitV1 => RESPONSES_200_FE702134D355,
-            Self::RootIdentityDocumentReadResolveV1 => RESPONSES_200_CD7F4FF93284,
-            Self::RootIdentityLogReadListV1 => RESPONSES_200_38A6033111B5,
-            Self::RootIdentityOrganizationRegistrationCommandEnsureV1 => RESPONSES_200_C1DE4475F324,
-            Self::RootIdentityOrganizationRegistrationCommandPrepareV1 => {
-                RESPONSES_200_C1DE4475F324
-            }
-            Self::RootIdentityOrganizationRegistrationCommandRevokeV1 => RESPONSES_200_C1DE4475F324,
-            Self::RootIdentityOrganizationRegistrationResourceGetV1 => RESPONSES_200_79A3BE82E37E,
-            Self::RootIdentityReadDescribeV1 => RESPONSES_200_8A9FA875F7F8,
-            Self::RootIdentityReadResolveV1 => RESPONSES_200_6E00FF76980C,
-            Self::RootIdentityReceiptReadListV1 => RESPONSES_200_6FC51A1B7AA2,
-            Self::RootIdentityServiceRegistrationCommandEnsureV1 => RESPONSES_200_FE702134D355,
-            Self::RootIdentityServiceRegistrationReadResolveV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfAccountCurrentPrincipalResourceGetV1 => RESPONSES_200_A010FAE2242A,
             Self::SelfAccountReadViewerV1 => RESPONSES_200_B6FA66FCDFEC,
             Self::SelfAccountStreamSubscribeV1 => RESPONSES_200_6FC51A1B7AA2,

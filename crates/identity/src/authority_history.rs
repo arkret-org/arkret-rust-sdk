@@ -1,6 +1,6 @@
 //! Complete authority DID history resolution for protocol proofs.
 
-use arkret_models_identity::IdentityLogListResponseBody;
+use arkret_models_identity::WebvhHistory;
 use arkret_wire::Did;
 
 /// Resolver failure is distinct from a cryptographically invalid history: a
@@ -18,24 +18,20 @@ pub trait AsyncAuthorityDidHistoryResolver {
     fn resolve_complete_history_async(
         &self,
         did: &Did,
-    ) -> impl std::future::Future<
-        Output = Result<IdentityLogListResponseBody, AuthorityHistoryUnavailable>,
-    > + Send;
+    ) -> impl std::future::Future<Output = Result<WebvhHistory, AuthorityHistoryUnavailable>> + Send;
 
     #[cfg(target_arch = "wasm32")]
     fn resolve_complete_history_async(
         &self,
         did: &Did,
-    ) -> impl std::future::Future<
-        Output = Result<IdentityLogListResponseBody, AuthorityHistoryUnavailable>,
-    >;
+    ) -> impl std::future::Future<Output = Result<WebvhHistory, AuthorityHistoryUnavailable>>;
 }
 
-/// Supplies a complete offline method-native history. Implementations must finish all
-/// pages themselves; returning a partial page is rejected by the verifier.
+/// Supplies the complete native log from the self-hosted Station. Implementations
+/// must fail on truncated input before handing entries to an offline verifier.
 pub trait AuthorityDidHistoryResolver {
     fn resolve_complete_history(
         &self,
         did: &Did,
-    ) -> Result<IdentityLogListResponseBody, AuthorityHistoryUnavailable>;
+    ) -> Result<WebvhHistory, AuthorityHistoryUnavailable>;
 }

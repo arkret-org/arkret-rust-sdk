@@ -348,16 +348,12 @@ pub(super) fn verify_source_signature_at(
             "source history does not bind the exact historical DID",
         ));
     }
-    if history.method != DidMethodUri::Webvh || did.method() != "webvh" {
+    if did.method() != "webvh" {
         return Err(ContactAuthorizationError::MissingMaterial(
             "authenticated historical verifier for this DID method is unavailable".to_owned(),
         ));
     }
-    if history.native_history == Some(false)
-        || history.entries.is_empty()
-        || history.has_more
-        || history.next_cursor.is_some()
-    {
+    if history.entries.is_empty() {
         return Err(ContactAuthorizationError::MissingMaterial(
             "source method history is incomplete".to_owned(),
         ));

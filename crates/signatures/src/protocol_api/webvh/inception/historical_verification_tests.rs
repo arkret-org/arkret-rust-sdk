@@ -15,7 +15,7 @@ fn organization_publication_keeps_control_and_registration_separate() {
     let next_key = encode_ed25519_pubkey_multibase(&public(&next));
     let control_key = public(&control);
     let input = OrganizationInceptionInput {
-        provider_endpoint: &endpoint,
+        principal_endpoint: &endpoint,
         local_id: "organization",
         version_created_at: Timestamp::now() - SignedDuration::from_secs(2),
         root_seed: &root,
@@ -162,7 +162,6 @@ fn registration_fixture() -> (
     );
     let created_at = Timestamp::from_utc_calendar(2026, 8, 11, 2, 0, 0).unwrap();
     let prepared = prepare_principal_inception(&PrincipalInceptionInput {
-        provider_endpoint: &Url::parse("https://registration.example/").unwrap(),
         principal_endpoint: &Url::parse("https://registration.example/").unwrap(),
         local_id: "alice",
         also_known_as: &[],
@@ -259,7 +258,7 @@ fn retired_station_alias_and_missing_or_foreign_kind_are_refused() {
         json!({"id":format!("{did}#coland"),"type":"ArkretStation", "serviceEndpoint":"https://station.example/"}),
         json!({"id":format!("{did}#coland"),"type":"ArkretService", "serviceEndpoint":"https://station.example/"}),
         json!({"id":format!("{did}#coland"),"type":"ArkretService", "serviceKind":"station", "serviceEndpoint":"https://station.example/"}),
-        json!({"id":format!("{did}#coland"),"type":"ArkretService", "service_kind":"identity_registry", "serviceEndpoint":"https://station.example/"}),
+        json!({"id":format!("{did}#coland"),"type":"ArkretService", "service_kind":"push_gateway", "serviceEndpoint":"https://station.example/"}),
         json!({"id":format!("{did}#coland"),"type":"ArkretService", "service_kind":"station", "serviceEndpoint":"https://station.example/?query=1"}),
     ] {
         let mut invalid = document.clone();
@@ -271,7 +270,7 @@ fn retired_station_alias_and_missing_or_foreign_kind_are_refused() {
 #[test]
 fn validated_principal_inception_exposes_typed_resume_metadata() {
     let (prepared, _, created_at) = registration_fixture();
-    let validated = validate_principal_inception_operation(&prepared.submit_body).unwrap();
+    let validated = validate_principal_inception_operation(&prepared.webvh_operation).unwrap();
 
     assert_eq!(validated.did_version_id, prepared.version_id);
     assert_eq!(validated.did_version_time, created_at);
@@ -283,8 +282,7 @@ fn validated_principal_inception_exposes_typed_resume_metadata() {
 }
 
 #[test]
-fn witnessed_principal_uses_provider_authority_and_principal_service_endpoint() {
-    let provider = Url::parse("https://identity.example/").unwrap();
+fn witnessed_principal_binds_the_station_authority_and_service_endpoint() {
     let principal = Url::parse("https://principal.example/").unwrap();
     let witness_seed = [91u8; 32];
     let witness_key = encode_ed25519_pubkey_multibase(
@@ -302,7 +300,6 @@ fn witnessed_principal_uses_provider_authority_and_principal_service_endpoint() 
             .to_bytes(),
     );
     let prepared = prepare_principal_inception(&PrincipalInceptionInput {
-        provider_endpoint: &provider,
         principal_endpoint: &principal,
         local_id: "witnessed",
         also_known_as: &[],
@@ -312,7 +309,7 @@ fn witnessed_principal_uses_provider_authority_and_principal_service_endpoint() 
         witness_policy: Some(&policy),
     })
     .unwrap();
-    assert!(prepared.did.contains(":identity.example:"));
+    assert!(prepared.did.contains(":principal.example:"));
     assert_eq!(
         prepared.log_entry["state"]["service"][0]["serviceEndpoint"],
         "https://principal.example/"
@@ -320,8 +317,12 @@ fn witnessed_principal_uses_provider_authority_and_principal_service_endpoint() 
     assert_eq!(prepared.log_entry["parameters"]["witness"]["threshold"], 1);
 
     assert!(
-        sign_registration_did_evidence_draft(&prepared.submit_body, Timestamp::now(), &[93u8; 32])
-            .is_err()
+        sign_registration_did_evidence_draft(
+            &prepared.webvh_operation,
+            Timestamp::now(),
+            &[93u8; 32]
+        )
+        .is_err()
     );
     let proof = sign_did_webvh_witness_proof(&prepared.version_id, &witness_seed);
     assert_eq!(proof["type"], "DataIntegrityProof");
@@ -335,8 +336,9 @@ fn witnessed_principal_uses_provider_authority_and_principal_service_endpoint() 
 #[test]
 fn registration_evidence_matches_schema_and_rejects_jws_or_prefixed_signatures() {
     let (prepared, root_seed, created_at) = registration_fixture();
-    let draft = sign_registration_did_evidence_draft(&prepared.submit_body, created_at, &root_seed)
-        .unwrap();
+    let draft =
+        sign_registration_did_evidence_draft(&prepared.webvh_operation, created_at, &root_seed)
+            .unwrap();
     let registry = arkret_schema_conformance::schema_registry_from_default_spec_artifacts()
         .unwrap()
         .unwrap();
@@ -368,7 +370,7 @@ fn registration_evidence_matches_schema_and_rejects_jws_or_prefixed_signatures()
     let mut legacy = draft;
     legacy.control_proof.signature =
         base64url_encode(SigningKey::from_bytes(&root_seed).sign(&binding).to_bytes());
-    verify_inception_evidence_draft(&prepared.submit_body, &legacy).unwrap();
+    verify_inception_evidence_draft(&prepared.webvh_operation, &legacy).unwrap();
     let prefixed = [
         b"ak.registration_did_evidence_control_proof.v1\n".as_slice(),
         &binding,
@@ -381,18 +383,17 @@ fn registration_evidence_matches_schema_and_rejects_jws_or_prefixed_signatures()
             .unwrap()
             .1
             .to_owned();
-    assert!(verify_inception_evidence_draft(&prepared.submit_body, &legacy).is_err());
+    assert!(verify_inception_evidence_draft(&prepared.webvh_operation, &legacy).is_err());
 }
 
 #[test]
-fn registration_control_signature_verifies_the_independent_spec_known_answer() {
-    let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
-    let fixture: Value = serde_json::from_slice(
-        &std::fs::read(artifacts.join("fixtures/published-did-registration-fixture.json")).unwrap(),
+fn registration_control_signature_verifies_with_independently_constructed_transcript() {
+    let (prepared, root_seed, created_at) = registration_fixture();
+    let evidence = serde_json::to_value(
+        sign_registration_did_evidence_draft(&prepared.webvh_operation, created_at, &root_seed)
+            .unwrap(),
     )
     .unwrap();
-    // This is only a cryptographic KAT, never native authority coverage.
-    let evidence = &fixture["request"]["published_identity"]["registration_did_evidence_draft"];
     let mut binding = serde_json::Map::new();
     for field in [
         "principal_id",
@@ -420,11 +421,9 @@ fn registration_control_signature_verifies_the_independent_spec_known_answer() {
         &arkret_canonical::canonical::canonical_json_bytes(&binding).unwrap(),
     ]
     .concat();
-    let key_bytes: [u8; 32] =
-        arkret_canonical::base64url_decode(fixture["control_public_key"].as_str().unwrap())
-            .unwrap()
-            .try_into()
-            .unwrap();
+    let key_bytes = SigningKey::from_bytes(&root_seed)
+        .verifying_key()
+        .to_bytes();
     let key = crate::proof::PublicKeyMaterial::Ed25519Multibase {
         value: arkret_canonical::ed25519_pubkey_to_did_key_multibase(&key_bytes),
     };
@@ -439,26 +438,29 @@ fn registration_control_signature_verifies_the_independent_spec_known_answer() {
 #[test]
 fn frozen_registration_evidence_rejects_mutation_and_omission() {
     let (prepared, root_seed, created_at) = registration_fixture();
-    let draft = sign_registration_did_evidence_draft(&prepared.submit_body, created_at, &root_seed)
-        .unwrap();
-    verify_inception_evidence_draft(&prepared.submit_body, &draft).unwrap();
+    let draft =
+        sign_registration_did_evidence_draft(&prepared.webvh_operation, created_at, &root_seed)
+            .unwrap();
+    verify_inception_evidence_draft(&prepared.webvh_operation, &draft).unwrap();
 
     let mut mutated = draft.clone();
     mutated.method_evidence.document_digest =
         Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap();
-    assert!(verify_inception_evidence_draft(&prepared.submit_body, &mutated).is_err());
+    assert!(verify_inception_evidence_draft(&prepared.webvh_operation, &mutated).is_err());
 
     let mut signature_invalid = draft.clone();
     signature_invalid.control_proof.signature = "AA".to_owned();
-    assert!(verify_inception_evidence_draft(&prepared.submit_body, &signature_invalid).is_err());
+    assert!(
+        verify_inception_evidence_draft(&prepared.webvh_operation, &signature_invalid).is_err()
+    );
 
     let mut wrong_head_pin = draft.clone();
     wrong_head_pin.method_history_head = format!("sha256:{}", "1".repeat(64));
-    assert!(verify_inception_evidence_draft(&prepared.submit_body, &wrong_head_pin).is_err());
+    assert!(verify_inception_evidence_draft(&prepared.webvh_operation, &wrong_head_pin).is_err());
 
     let mut wrong_key_pin = draft.clone();
     wrong_key_pin.control_key_digest = Hash::new(format!("sha256:{}", "2".repeat(64))).unwrap();
-    assert!(verify_inception_evidence_draft(&prepared.submit_body, &wrong_key_pin).is_err());
+    assert!(verify_inception_evidence_draft(&prepared.webvh_operation, &wrong_key_pin).is_err());
 
     let mut omitted = serde_json::to_value(&draft).unwrap();
     omitted.as_object_mut().unwrap().remove("method_evidence");
@@ -466,37 +468,31 @@ fn frozen_registration_evidence_rejects_mutation_and_omission() {
 }
 
 #[test]
-fn completed_evidence_has_exactly_one_branch_clock() {
+fn completed_evidence_requires_acceptance_time() {
     let (prepared, seed, at) = registration_fixture();
-    let draft = sign_registration_did_evidence_draft(&prepared.submit_body, at, &seed).unwrap();
-    let accepted = draft.clone().accept(at).unwrap();
-    let validated = draft.finalize_published(at).unwrap();
-    for evidence in [accepted, validated] {
-        let mut value = serde_json::to_value(&evidence).unwrap();
-        let decode = |v| serde_json::from_value::<arkret_wire::RegistrationDidEvidence>(v);
-        assert_eq!(decode(value.clone()).unwrap(), evidence);
-        let (present, absent) = if evidence.accepted_at().is_some() {
-            ("accepted_at", "validated_at")
-        } else {
-            ("validated_at", "accepted_at")
-        };
-        assert!(value.get(absent).is_none());
-        value[absent] = value[present].clone();
-        assert!(decode(value.clone()).is_err());
-        value[absent] = serde_json::Value::Null;
-        assert!(decode(value.clone()).is_err());
-        value.as_object_mut().unwrap().remove(absent);
-        value.as_object_mut().unwrap().remove(present);
-        assert!(decode(value).is_err());
-    }
+    let draft = sign_registration_did_evidence_draft(&prepared.webvh_operation, at, &seed).unwrap();
+    let evidence = draft.accept(at).unwrap();
+    let mut value = serde_json::to_value(&evidence).unwrap();
+    let decode = |v| serde_json::from_value::<arkret_wire::RegistrationDidEvidence>(v);
+    assert_eq!(decode(value.clone()).unwrap(), evidence);
+    let (present, absent) = ("accepted_at", "validated_at");
+    assert!(value.get(absent).is_none());
+    value[absent] = value[present].clone();
+    assert!(decode(value.clone()).is_err());
+    value[absent] = serde_json::Value::Null;
+    assert!(decode(value.clone()).is_err());
+    value.as_object_mut().unwrap().remove(absent);
+    value.as_object_mut().unwrap().remove(present);
+    assert!(decode(value).is_err());
 }
 
 #[test]
-fn registration_evidence_accepts_every_registry_acceptance_instant() {
+fn registration_evidence_accepts_every_authority_acceptance_instant() {
     let (prepared, root_seed, created_at) = registration_fixture();
-    let draft = sign_registration_did_evidence_draft(&prepared.submit_body, created_at, &root_seed)
-        .unwrap();
-    // `accepted_at` is the registry's own clock and `control_proof.created_at`
+    let draft =
+        sign_registration_did_evidence_draft(&prepared.webvh_operation, created_at, &root_seed)
+            .unwrap();
+    // `accepted_at` is the authority's own clock and `control_proof.created_at`
     // is the signer's; the pair carries no causal order, so every delta below
     // -- including the smallest representable millisecond step and a large
     // skew in either direction -- MUST survive this comparison alone.
@@ -513,11 +509,11 @@ fn registration_evidence_accepts_every_registry_acceptance_instant() {
             .clone()
             .accept(created_at + delta)
             .expect("cross-Authority acceptance time must never be range-checked");
-        assert_eq!(evidence.accepted_at(), Some(created_at + delta));
+        assert_eq!(evidence.accepted_at, created_at + delta);
         assert_eq!(evidence.control_proof.created_at, created_at);
         evidence.validate_shape().unwrap();
         evidence.canonical_digest().unwrap();
-        verify_inception_evidence_draft(&prepared.submit_body, &evidence.draft())
+        verify_inception_evidence_draft(&prepared.webvh_operation, &evidence.draft())
             .expect("frozen evidence must still verify against the exact operation");
     }
 }
@@ -526,14 +522,14 @@ fn registration_evidence_accepts_every_registry_acceptance_instant() {
 fn registration_evidence_rejects_a_control_proof_time_changed_after_signing() {
     let (prepared, root_seed, created_at) = registration_fixture();
     let evidence =
-        sign_registration_did_evidence_draft(&prepared.submit_body, created_at, &root_seed)
+        sign_registration_did_evidence_draft(&prepared.webvh_operation, created_at, &root_seed)
             .unwrap()
             .accept(created_at - SignedDuration::from_secs(2))
             .unwrap();
 
     let mut tampered = evidence.draft();
     tampered.control_proof.created_at = created_at - SignedDuration::from_secs(4);
-    assert!(verify_inception_evidence_draft(&prepared.submit_body, &tampered).is_err());
+    assert!(verify_inception_evidence_draft(&prepared.webvh_operation, &tampered).is_err());
 }
 
 #[test]

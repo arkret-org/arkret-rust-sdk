@@ -1,8 +1,7 @@
 use arkret_models_crypto::{
     ContentRecoveryScopeCleanupAuthorization, ContentRecoveryScopeCleanupAuthorizationUnsigned,
 };
-use arkret_models_identity::service_identity::{CanonicalServiceUrl, ServiceRegistrationKey};
-use arkret_wire::ServiceKind;
+use arkret_models_identity::service_identity::CanonicalServiceUrl;
 use rand_core::SeedableRng as _;
 
 use super::*;
@@ -27,25 +26,19 @@ pub(super) fn original_source_at(at: Option<Timestamp>) -> ContentRecoveryScopeC
     }
     let at = attestation.attested_at;
     let mut rng = rand_chacha::ChaCha20Rng::from_seed([174; 32]);
-    let key = ServiceRegistrationKey::new(
-        ServiceKind::Station,
-        CanonicalServiceUrl::new("https://cleanup-origin.example/").unwrap(),
+    let key = CanonicalServiceUrl::new("https://cleanup-origin.example/").unwrap();
+    let inception = arkret_signatures::webvh::prepare_service_inception_with_did_key_seed(
+        &mut rng,
+        &arkret_signatures::webvh::ServiceInceptionInput {
+            principal_endpoint: &key.as_url(),
+            local_id: "service",
+            also_known_as: &[],
+            version_created_at: at - jiff::SignedDuration::from_secs(60),
+            did_key_fragment: Some("cleanup"),
+        },
+        &SEED,
     )
     .unwrap();
-    let inception =
-        arkret_signatures::webvh::prepare_service_registration_inception_with_did_key_seed(
-            &mut rng,
-            &arkret_signatures::webvh::ServiceRegistrationInceptionInput {
-                provider_endpoint: &url::Url::parse("https://identity.cleanup-origin.example/")
-                    .unwrap(),
-                registration_key: &key,
-                also_known_as: &[],
-                version_created_at: at - jiff::SignedDuration::from_secs(60),
-                did_key_fragment: Some("cleanup"),
-            },
-            &SEED,
-        )
-        .unwrap();
     let did = arkret_wire::Did::new(inception.did.clone()).unwrap();
     let owner = arkret_wire::project_did_to_core_id(&did).unwrap();
     let account = attestation.replacement.actor_id.as_account_id().unwrap();

@@ -197,10 +197,14 @@ impl Client {
     }
 
     pub async fn list_key_backups(&self, query: &KeyBackupsListQuery) -> Result<KeysBackupsPage> {
+        let pairs = arkret_models_crypto::KeysBackupsListParameters::Account(query.clone())
+            .to_query_pairs()?;
         let builder = self
             .operation_request(Operation::SelfKeysBackupReadListV1)?
-            .query(query);
-        self.send_json(builder).await
+            .query(&pairs);
+        let page: KeysBackupsPage = self.send_json(builder).await?;
+        page.validate_for_query(query)?;
+        Ok(page)
     }
 
     pub async fn issue_key_backup_delete_challenge(

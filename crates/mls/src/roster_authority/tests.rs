@@ -798,10 +798,10 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
 
 #[test]
 fn self_roster_station_uses_native_webvh_history_at_each_original_signature_time() {
-    use arkret_models_identity::service_identity::{CanonicalServiceUrl, ServiceRegistrationKey};
+    use arkret_models_identity::service_identity::CanonicalServiceUrl;
     use arkret_signatures::webvh::{
-        ServiceRegistrationInceptionInput, ServiceRotationInput,
-        prepare_service_registration_inception_with_did_key_seed, prepare_service_rotation,
+        ServiceInceptionInput, ServiceRotationInput, prepare_service_inception_with_did_key_seed,
+        prepare_service_rotation,
     };
     use rand_core::SeedableRng as _;
     let (request, mut pages, _) = signed_two_page_roster();
@@ -810,17 +810,13 @@ fn self_roster_station_uses_native_webvh_history_at_each_original_signature_time
     let old_seed = [41; 32];
     let new_seed = [42; 32];
     let mut rng = rand_chacha::ChaCha20Rng::from_seed([43; 32]);
-    let registration = ServiceRegistrationKey::new(
-        arkret_wire::ServiceKind::Station,
-        CanonicalServiceUrl::new("https://roster.example/").unwrap(),
-    )
-    .unwrap();
-    let endpoint = "https://identity.example/".parse().unwrap();
-    let inception = prepare_service_registration_inception_with_did_key_seed(
+    let registration = CanonicalServiceUrl::new("https://roster.example/").unwrap();
+
+    let inception = prepare_service_inception_with_did_key_seed(
         &mut rng,
-        &ServiceRegistrationInceptionInput {
-            provider_endpoint: &endpoint,
-            registration_key: &registration,
+        &ServiceInceptionInput {
+            principal_endpoint: &registration.as_url(),
+            local_id: "service",
             also_known_as: &[],
             version_created_at: claim_at - jiff::SignedDuration::from_secs(1),
             did_key_fragment: Some("notary-key"),

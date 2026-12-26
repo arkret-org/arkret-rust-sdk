@@ -20,20 +20,6 @@ pub struct ServiceInceptionInput<'a> {
     /// Optional verification-method fragment; defaults to `did-key-1`.
     pub did_key_fragment: Option<&'a str>,
 }
-
-/// Inputs for a service DID hosted by a Service Identity Provider.
-///
-/// `provider_endpoint` determines the did:webvh method authority and read
-/// URLs. The signed DID document endpoint and role come exclusively from
-/// `registration_key`, so a Provider cannot rewrite them.
-pub struct ServiceRegistrationInceptionInput<'a> {
-    pub provider_endpoint: &'a Url,
-    pub registration_key: &'a ServiceRegistrationKey,
-    pub also_known_as: &'a [String],
-    pub version_created_at: Timestamp,
-    pub did_key_fragment: Option<&'a str>,
-}
-
 /// Prepare a `did:webvh` inception entry for a service's own service DID.
 ///
 /// The service-identity counterpart to [`prepare_principal_inception`]: it self-generates
@@ -69,8 +55,6 @@ pub fn prepare_service_inception_with_did_key_seed<R: Rng + ?Sized>(
 /// Prepare an AppletService WebVH inception with a supplied durable assertion key.
 ///
 /// The AppletService role enters the original DID document before SCID derivation,
-/// version hashing and the update-key proof. This self-mint does not create a
-/// ServiceRegistrationKey or expand the registration operation's allowed roles.
 pub fn prepare_applet_service_inception_with_did_key_seed<R: Rng + ?Sized>(
     rng: &mut R,
     input: &ServiceInceptionInput<'_>,
@@ -81,8 +65,7 @@ pub fn prepare_applet_service_inception_with_did_key_seed<R: Rng + ?Sized>(
 
 /// Prepare a PushGateway WebVH inception with a supplied durable assertion key.
 ///
-/// The gateway role is committed before SCID derivation, entry hashing and
-/// the update-key proof. This self-mint does not create a ServiceRegistrationKey.
+/// The gateway role is committed before SCID derivation, entry hashing and signing.
 pub fn prepare_push_gateway_inception_with_did_key_seed<R: Rng + ?Sized>(
     rng: &mut R,
     input: &ServiceInceptionInput<'_>,
@@ -91,50 +74,25 @@ pub fn prepare_push_gateway_inception_with_did_key_seed<R: Rng + ?Sized>(
     prepare_service_inception_internal(rng, input, ServiceKind::PushGateway, Some(did_key_seed))
 }
 
-pub fn prepare_service_registration_inception<R: Rng + ?Sized>(
-    rng: &mut R,
-    input: &ServiceRegistrationInceptionInput<'_>,
-) -> Result<PreparedInception, WebvhInceptionError> {
-    prepare_service_registration_inception_internal(rng, input, None, &[])
-}
-
-pub fn prepare_service_registration_inception_with_did_key_seed<R: Rng + ?Sized>(
-    rng: &mut R,
-    input: &ServiceRegistrationInceptionInput<'_>,
-    did_key_seed: &[u8; SECRET_KEY_LENGTH],
-) -> Result<PreparedInception, WebvhInceptionError> {
-    prepare_service_registration_inception_internal(rng, input, Some(did_key_seed), &[])
-}
-
 /// Include deployment-authorized public assertion keys in the signed inception.
 /// These methods share the service controller and do not create another role.
-pub fn prepare_service_registration_inception_with_assertion_keys<R: Rng + ?Sized>(
+pub fn prepare_service_inception_with_assertion_keys<R: Rng + ?Sized>(
     rng: &mut R,
-    input: &ServiceRegistrationInceptionInput<'_>,
+    input: &ServiceInceptionInput<'_>,
     did_key_seed: &[u8; SECRET_KEY_LENGTH],
     assertion_keys: &[(&str, &str)],
 ) -> Result<PreparedInception, WebvhInceptionError> {
-    prepare_service_registration_inception_internal(rng, input, Some(did_key_seed), assertion_keys)
-}
-
-pub(super) fn prepare_service_registration_inception_internal<R: Rng + ?Sized>(
-    rng: &mut R,
-    input: &ServiceRegistrationInceptionInput<'_>,
-    supplied_did_key_seed: Option<&[u8; SECRET_KEY_LENGTH]>,
-    assertion_keys: &[(&str, &str)],
-) -> Result<PreparedInception, WebvhInceptionError> {
-    let local_id = service_registration_local_id(input.registration_key)
+    let public_base_url = CanonicalServiceUrl::canonicalize(input.principal_endpoint.as_str())
         .map_err(|error| WebvhInceptionError::InvalidRegistration(error.to_string()))?;
     prepare_service_inception_parts(
         rng,
-        input.provider_endpoint,
-        input.registration_key.public_base_url(),
-        *input.registration_key.service_kind(),
-        &local_id,
+        &public_base_url,
+        ServiceKind::Station,
+        input.local_id,
         input.also_known_as,
         input.version_created_at,
         input.did_key_fragment,
-        supplied_did_key_seed,
+        Some(did_key_seed),
         assertion_keys,
     )
 }
@@ -149,7 +107,6 @@ pub(super) fn prepare_service_inception_internal<R: Rng + ?Sized>(
         .map_err(|error| WebvhInceptionError::InvalidRegistration(error.to_string()))?;
     prepare_service_inception_parts(
         rng,
-        input.principal_endpoint,
         &public_base_url,
         service_kind,
         input.local_id,
@@ -164,7 +121,6 @@ pub(super) fn prepare_service_inception_internal<R: Rng + ?Sized>(
 #[allow(clippy::too_many_arguments)]
 pub(super) fn prepare_service_inception_parts<R: Rng + ?Sized>(
     rng: &mut R,
-    provider_endpoint: &Url,
     public_base_url: &CanonicalServiceUrl,
     service_kind: ServiceKind,
     local_id: &str,
@@ -174,7 +130,7 @@ pub(super) fn prepare_service_inception_parts<R: Rng + ?Sized>(
     supplied_did_key_seed: Option<&[u8; SECRET_KEY_LENGTH]>,
     assertion_keys: &[(&str, &str)],
 ) -> Result<PreparedInception, WebvhInceptionError> {
-    let (method_authority, https_authority) = authority_pair(provider_endpoint)?;
+    let (method_authority, https_authority) = authority_pair(&public_base_url.as_url())?;
     let local_id = normalize_local_id(local_id).ok_or(WebvhInceptionError::InvalidLocalId)?;
     let did_key_seed = supplied_did_key_seed
         .copied()
@@ -261,9 +217,8 @@ pub(super) fn prepare_service_inception_parts<R: Rng + ?Sized>(
         map.insert("proof".to_owned(), Value::Array(vec![proof]));
     }
     verify_constructed_webvh_proof(&log_entry).map_err(WebvhInceptionError::InvalidProof)?;
-    let submit_body = did_submit_body(&did, 1, None, log_entry.clone())?;
-    let document_url = identity_document_url(provider_endpoint, &did)?;
-    let log_url = identity_log_url(provider_endpoint, &did)?;
+    let webvh_operation = did_webvh_operation(&did, 1, log_entry.clone())?;
+    let log_url = identity_log_url(&public_base_url.as_url(), &local_id)?;
     Ok(PreparedInception {
         did,
         method_authority,
@@ -272,14 +227,13 @@ pub(super) fn prepare_service_inception_parts<R: Rng + ?Sized>(
         version_created_at,
         version_id,
         log_entry,
-        submit_body,
+        webvh_operation,
         did_public_key_multibase,
         update_public_key_multibase,
         next_update_public_key_multibase,
         next_update_key_hash,
         did_key_id,
         update_key_id,
-        document_url,
         log_url,
         did_key_seed,
         update_key_seed,
@@ -344,9 +298,8 @@ pub fn prepare_supplied_principal_inception(
     }
     verify_constructed_webvh_proof(&log_entry).map_err(WebvhInceptionError::InvalidProof)?;
     let root_verification_method = did_key_verification_method(input.root_public_key_multibase);
-    let submit_body = did_submit_body(&did, 1, None, log_entry.clone())?;
-    let document_url = identity_document_url(input.principal_endpoint, &did)?;
-    let log_url = identity_log_url(input.principal_endpoint, &did)?;
+    let webvh_operation = did_webvh_operation(&did, 1, log_entry.clone())?;
+    let log_url = identity_log_url(input.principal_endpoint, &local_id)?;
     let did_document = log_entry
         .get("state")
         .cloned()
@@ -356,15 +309,13 @@ pub fn prepare_supplied_principal_inception(
         did,
         local_id,
         version_id: version_id.clone(),
-        submit_body,
+        webvh_operation,
         root_verification_method,
         root_public_key_multibase: input.root_public_key_multibase.to_owned(),
         next_root_public_key_multibase: input.next_root_public_key_multibase.to_owned(),
         next_root_key_hash,
         key_log_head: version_id,
-        document_url,
         log_url,
-        provider_id: "coland.protocol".to_owned(),
         did_document,
         did_log: vec![log_entry],
     })

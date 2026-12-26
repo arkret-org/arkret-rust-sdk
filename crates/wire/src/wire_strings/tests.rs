@@ -425,17 +425,6 @@ fn wire_carriers_match_shared_tagged_digest_terminal_sextet_fixture() {
                 assert!(MlsGroupId::new(peer).is_ok(), "{case_id}");
                 assert!(MlsGroupId::new(input).is_err(), "{case_id}");
             }
-            "organization_registration_challenge_32_byte" => {
-                let peer = case["canonical_peer"].as_str().unwrap();
-                assert!(
-                    crate::OrganizationRegistrationChallengeId::new(peer).is_ok(),
-                    "{case_id}"
-                );
-                assert!(
-                    crate::OrganizationRegistrationChallengeId::new(input).is_err(),
-                    "{case_id}"
-                );
-            }
             "raw_64_byte_base64url" => {
                 let peer = case["canonical_peer"].as_str().unwrap();
                 assert!(

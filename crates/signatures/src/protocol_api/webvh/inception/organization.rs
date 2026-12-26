@@ -33,15 +33,13 @@ pub struct SubmittedInception {
     pub did: String,
     pub local_id: String,
     pub version_id: String,
-    pub submit_body: DidOperationSubmitRequestBody,
+    pub webvh_operation: WebvhRegistrationOperation,
     pub root_verification_method: String,
     pub root_public_key_multibase: String,
     pub next_root_public_key_multibase: String,
     pub next_root_key_hash: String,
     pub key_log_head: String,
-    pub document_url: String,
     pub log_url: String,
-    pub provider_id: String,
     pub did_document: Value,
     pub did_log: Vec<Value>,
 }
@@ -55,14 +53,13 @@ pub fn prepare_principal_inception(
 }
 
 /// Publish an organization with an operational control key independent of its
-/// native update keys. Registration is a separate challenge-bound ceremony.
+/// native update keys. Its method history remains independently verifiable.
 pub fn prepare_organization_inception(
     input: &OrganizationInceptionInput<'_>,
 ) -> Result<PreparedPrincipalInception, WebvhInceptionError> {
     let control_key = encode_ed25519_pubkey_multibase(input.control_public_key);
     prepare_identity_inception(
-        input.provider_endpoint,
-        input.provider_endpoint,
+        input.principal_endpoint,
         input.local_id,
         &[],
         input.version_created_at,
@@ -102,7 +99,6 @@ pub fn prepare_agent_inception(
 ) -> Result<PreparedPrincipalInception, WebvhInceptionError> {
     prepare_identity_inception(
         input.principal_endpoint,
-        input.principal_endpoint,
         input.local_id,
         &[],
         input.version_created_at,
@@ -130,7 +126,6 @@ pub(super) fn prepare_principal_inception_with_portability(
     portable: bool,
 ) -> Result<PreparedPrincipalInception, WebvhInceptionError> {
     prepare_identity_inception(
-        input.provider_endpoint,
         input.principal_endpoint,
         input.local_id,
         input.also_known_as,
@@ -148,7 +143,6 @@ pub(super) fn prepare_principal_inception_with_portability(
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn prepare_identity_inception<F, V>(
-    provider_endpoint: &Url,
     principal_endpoint: &Url,
     local_id: &str,
     _also_known_as: &[String],
@@ -164,7 +158,7 @@ where
     F: FnOnce(&str, &str) -> Result<Value, WebvhInceptionError>,
     V: Fn(&str, &Value, &[&str]) -> Result<(), WebvhInceptionError>,
 {
-    let (method_authority, https_authority) = authority_pair(provider_endpoint)?;
+    let (method_authority, https_authority) = authority_pair(principal_endpoint)?;
     let local_id = normalize_local_id(local_id).ok_or(WebvhInceptionError::InvalidLocalId)?;
     let root_signing = SigningKey::from_bytes(root_seed);
     let root_public_key_multibase =
@@ -222,9 +216,8 @@ where
         map.insert("proof".to_owned(), Value::Array(vec![proof]));
     }
     verify_constructed_webvh_proof(&log_entry).map_err(WebvhInceptionError::InvalidProof)?;
-    let submit_body = did_submit_body(&did, 1, None, log_entry.clone())?;
-    let document_url = identity_document_url(provider_endpoint, &did)?;
-    let log_url = identity_log_url(provider_endpoint, &did)?;
+    let webvh_operation = did_webvh_operation(&did, 1, log_entry.clone())?;
+    let log_url = identity_log_url(principal_endpoint, &local_id)?;
 
     Ok(PreparedPrincipalInception {
         did,
@@ -234,12 +227,11 @@ where
         version_created_at,
         version_id,
         log_entry,
-        submit_body,
+        webvh_operation,
         root_public_key_multibase,
         root_verification_method,
         next_root_public_key_multibase: next_root_public_key_multibase.to_owned(),
         next_root_key_hash,
-        document_url,
         log_url,
     })
 }

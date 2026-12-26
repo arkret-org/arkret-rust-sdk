@@ -4113,6 +4113,12 @@
                 "visibility": "pub",
                 "type": "InviteDeliveryEvidence",
                 "attributes": []
+              },
+              "endpoint_auth_bundles": {
+                "name": "endpoint_auth_bundles",
+                "visibility": "pub",
+                "type": "Vec<arkret_wire::EndpointAuthBundleEntry>",
+                "attributes": []
               }
             }
           }
@@ -17743,12 +17749,6 @@
       "reason": "The validated domain model retains the exact canonical schema members; current identity/source invariants and witness identity semantics remain handwritten and checked by structural and behavioral gates."
     },
     {
-      "rust_type": "crates/models-identity/src/identity.rs::IdentityDocumentView",
-      "schema": "service-operation-dtos.schema.json#/$defs/IdentityDocumentView",
-      "category": "domain_semantics",
-      "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."
-    },
-    {
       "rust_type": "crates/models-applet/src/applet/ghost.rs::GhostExternalTuple",
       "schema": "realm-ghost.schema.json#/$defs/ghost_external_tuple",
       "category": "domain_semantics",
@@ -19342,12 +19342,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-identity/src/artifacts_device_identity.rs::IdentityReceipt",
-      "schema": "identity-receipt.schema.json",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-identity/src/handle_claim.rs::HandleClaimCore",
       "schema": "handle-claim.schema.json#/$defs/handle_claim_core",
       "category": "domain_semantics",
@@ -19372,38 +19366,8 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-identity/src/identity.rs::IdentityResolveRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/IdentityResolveRequestBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/identity.rs::IdentityResolveResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/IdentityResolveResponseBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/identity.rs::DidOperationSubmitRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/DidOperationSubmitRequestBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/identity.rs::DidOperationSubmitResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/DidOperationSubmitResponseBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/identity.rs::IdentityReceiptListResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/IdentityReceiptListResponseBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/identity.rs::IdentityLogListResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/IdentityLogListResponseBody",
+      "rust_type": "crates/models-identity/src/identity.rs::WebvhRegistrationOperation",
+      "schema": "principal-registration-anchor.schema.json#/$defs/webvh_registration_operation",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -19480,98 +19444,8 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationControlProof",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationControlProof",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationRegistrationChallengeRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationRegistrationChallengeRequestBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationRegistrationChallenge",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationRegistrationChallenge",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationRegistrationEnsureRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationRegistrationEnsureRequestBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationRegistrationRevokeRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationRegistrationRevokeRequestBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationRegistrationReceipt",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationRegistrationReceipt",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationRegistrationResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationRegistrationResponseBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceRegistrationKey",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceRegistrationResolveRequestBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceDidVerificationMethod",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceDidVerificationMethod",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-identity/src/service_identity.rs::ServiceDidEndpoint",
       "schema": "service-operation-dtos.schema.json#/$defs/ServiceDidEndpoint",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceDidDocument",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceDidDocument",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceWebvhDataIntegrityProof",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceWebvhDataIntegrityProof",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceWebvhInceptionOperation",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceWebvhInceptionOperation",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceRegistrationReceipt",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceRegistrationReceipt",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceRegistrationEnsureRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceRegistrationEnsureRequestBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceRegistrationResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceRegistrationResponseBody",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -19961,7 +19835,7 @@
     },
     {
       "rust_type": "crates/wire/src/event_envelope/registration.rs::RegistrationDidEvidence",
-      "schema": "registration-did-evidence.schema.json",
+      "schema": "registration-did-evidence.schema.json#/$defs/registration_did_evidence",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -20146,18 +20020,6 @@
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
     },
     {
-      "rust_type": "crates/models-identity/src/account/creation.rs::AccountRegistrationControlProof",
-      "schema": "account-operations.schema.json#/$defs/account_registration_control_proof",
-      "category": "domain_semantics",
-      "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceWebvhInceptionParameters",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceWebvhInceptionParameters",
-      "category": "domain_semantics",
-      "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
-    },
-    {
       "rust_type": "crates/identity/src/binding_digest.rs::ResolverPolicySnapshot",
       "schema": "did-binding-contracts.schema.json#/$defs/resolver_policy_snapshot",
       "category": "domain_semantics",
@@ -20228,12 +20090,6 @@
       "comparison": "rust_fields_subset",
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation.",
       "category": "domain_semantics"
-    },
-    {
-      "rust_type": "crates/models-identity/src/account/genesis.rs::PublishedIdentityRegistration",
-      "schema": "account-operations.schema.json#/$defs/published_identity_registration",
-      "category": "domain_semantics",
-      "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."
     },
     {
       "rust_type": "crates/models-identity/src/identity_resolution.rs::PrincipalResolutionAuditEvidence",
@@ -20766,28 +20622,10 @@
       "reason": "AgentControllerView: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentIssuerEvaluatedAuthorization",
-      "schema": "agent-operations.schema.json#/$defs/agent_issuer_evaluated_authorization",
-      "category": "domain_semantics",
-      "reason": "Issuer evaluations separate historical possession evidence from current Agent authorization and bind the exact method to its key."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentIssuerView",
-      "schema": "agent-operations.schema.json#/$defs/agent_issuer_view",
-      "category": "domain_semantics",
-      "reason": "AgentIssuerView: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeSelfView",
       "schema": "agent-operations.schema.json#/$defs/agent_runtime_self_view",
       "category": "domain_semantics",
       "reason": "AgentRuntimeSelfView: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentVerifiedBirth",
-      "schema": "agent-operations.schema.json#/$defs/agent_verified_birth",
-      "category": "domain_semantics",
-      "reason": "AgentVerifiedBirth: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
     },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/agent.rs::AgentParticipationSetPayload",
@@ -21012,12 +20850,6 @@
       "reason": "Handwritten EffectiveGrantsRequestBody retains domain validations and typed API methods. The schema field-set and scalar-encoding gate checks this canonical wire model."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit/reads.rs::ServiceRegistrationResolveRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceRegistrationResolveRequestBody",
-      "category": "domain_semantics",
-      "reason": "Handwritten ServiceRegistrationResolveRequestBody retains domain validations and typed API methods. The schema field-set and scalar-encoding gate checks this canonical wire model."
-    },
-    {
       "rust_type": "crates/wire/src/relation.rs::RelationStateValue",
       "schema": "current-state.schema.json#/$defs/relation_state_value",
       "category": "domain_semantics",
@@ -21190,12 +21022,6 @@
       "schema": "service-identity-bundle.schema.json#/properties/identity/properties/identity",
       "category": "domain_semantics",
       "reason": "Checks the principal projection and exact nonempty unique service signing and control key references."
-    },
-    {
-      "rust_type": "crates/identity/src/service_identity.rs::DidCoreIdentityProviderRef",
-      "schema": "service-identity-bundle.schema.json#/properties/identity/properties/identity/properties/provider",
-      "category": "domain_semantics",
-      "reason": "Uses the registered public base URL type and provider name while keeping storage migration at the local boundary."
     },
     {
       "rust_type": "crates/models-identity/src/account/creation.rs::ErasureApplication",
@@ -21464,6 +21290,11 @@
       "rust_type": "crates/models-collaboration/src/synthesis_collab_signal.rs::SynthesisIncrementalUpdate",
       "reason": "Internally tagged variant payload of SynthesisCollabSignalPlaintext: the required kind discriminator is emitted by the enclosing enum.",
       "category": "artifact_expression"
+    },
+    {
+      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceDidDocument",
+      "reason": "This is a native WebVH Station state under service-identity-bundle.identity.did_document. It is verified against the exact signed history head. The similarly named Applet epoch service_did_document is a digest projection with no W3C document members.",
+      "category": "domain_semantics"
     }
   ]
 }

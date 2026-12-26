@@ -733,11 +733,6 @@ static AK_PROFILE_FULL_CLIENT_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
     },
     ProfileOperationRequirement {
         direction: ProfileOperationDirection::Consume,
-        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Consume,
         operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
         binding_kind: BindingKind::HttpJson,
     },
@@ -770,52 +765,12 @@ static AK_PROFILE_HIGH_SECURITY_ORGANIZATION_V1_CONDITIONAL: &[ConditionalOperat
 static AK_PROFILE_HPKE_P256_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
 static AK_PROFILE_HPKE_P256_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
 
-static AK_PROFILE_IDENTITY_REGISTRY_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityReadDescribeV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityLogReadListV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityReceiptReadListV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityDidOperationCommandSubmitV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-];
-static AK_PROFILE_IDENTITY_REGISTRY_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
-
-static AK_PROFILE_ISOLATED_SOVEREIGN_NETWORK_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
-    ProfileOperationRequirement {
+static AK_PROFILE_ISOLATED_SOVEREIGN_NETWORK_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
         direction: ProfileOperationDirection::Provide,
         operation_id: ServiceOperationId::ServerReadDescribeV1,
         binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-];
+    }];
 static AK_PROFILE_ISOLATED_SOVEREIGN_NETWORK_V1_CONDITIONAL: &[ConditionalOperationRequirement] =
     &[];
 
@@ -1030,23 +985,7 @@ static AK_PROFILE_ORGANIZATION_V1_OPERATIONS: &[ProfileOperationRequirement] =
 static AK_PROFILE_ORGANIZATION_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
 
 static AK_PROFILE_ORGANIZATION_HIGH_ASSURANCE_IDENTITY_V1_OPERATIONS:
-    &[ProfileOperationRequirement] = &[
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityLogReadListV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-];
+    &[ProfileOperationRequirement] = &[];
 static AK_PROFILE_ORGANIZATION_HIGH_ASSURANCE_IDENTITY_V1_CONDITIONAL:
     &[ConditionalOperationRequirement] = &[];
 
@@ -1160,20 +1099,6 @@ static AK_PROFILE_PRINCIPAL_CONTROL_REALM_V1_OPERATIONS: &[ProfileOperationRequi
     },
 ];
 static AK_PROFILE_PRINCIPAL_CONTROL_REALM_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
-
-static AK_PROFILE_PUBLIC_NETWORK_IDENTITY_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-];
-static AK_PROFILE_PUBLIC_NETWORK_IDENTITY_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
 
 static AK_PROFILE_PUSH_GATEWAY_BLIND_WAKEUP_V1_OPERATIONS: &[ProfileOperationRequirement] =
     &[ProfileOperationRequirement {
@@ -1328,29 +1253,18 @@ static AK_PROFILE_SMALL_TEAM_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
 ];
 static AK_PROFILE_SMALL_TEAM_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
 
-static AK_PROFILE_SOVEREIGN_CLIENT_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
-    ProfileOperationRequirement {
+static AK_PROFILE_SOVEREIGN_CLIENT_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
         direction: ProfileOperationDirection::Consume,
         operation_id: ServiceOperationId::ServerReadDescribeV1,
         binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Consume,
-        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-];
+    }];
 static AK_PROFILE_SOVEREIGN_CLIENT_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
 
 static AK_PROFILE_SOVEREIGN_DEPLOYMENT_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
     ProfileOperationRequirement {
         direction: ProfileOperationDirection::Provide,
         operation_id: ServiceOperationId::ServerReadDescribeV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
         binding_kind: BindingKind::HttpJson,
     },
     ProfileOperationRequirement {
@@ -1380,11 +1294,6 @@ static AK_PROFILE_SOVEREIGN_ENCLAVE_V1_OPERATIONS: &[ProfileOperationRequirement
     ProfileOperationRequirement {
         direction: ProfileOperationDirection::Provide,
         operation_id: ServiceOperationId::ServerReadDescribeV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
         binding_kind: BindingKind::HttpJson,
     },
     ProfileOperationRequirement {
@@ -1948,33 +1857,6 @@ static AK_PROFILE_STATION_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &
         requirement: ProfileOperationRequirement {
             direction: ProfileOperationDirection::Provide,
             operation_id: ServiceOperationId::GateAccountSessionGrantCommandRefreshV1,
-            binding_kind: BindingKind::HttpJson,
-        },
-    },
-    ConditionalOperationRequirement {
-        condition: "account_authority",
-        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
-        requirement: ProfileOperationRequirement {
-            direction: ProfileOperationDirection::Provide,
-            operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
-            binding_kind: BindingKind::HttpJson,
-        },
-    },
-    ConditionalOperationRequirement {
-        condition: "account_authority",
-        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
-        requirement: ProfileOperationRequirement {
-            direction: ProfileOperationDirection::Provide,
-            operation_id: ServiceOperationId::RootIdentityReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        },
-    },
-    ConditionalOperationRequirement {
-        condition: "account_authority",
-        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
-        requirement: ProfileOperationRequirement {
-            direction: ProfileOperationDirection::Provide,
-            operation_id: ServiceOperationId::RootIdentityReadResolveV1,
             binding_kind: BindingKind::HttpJson,
         },
     },
@@ -3727,11 +3609,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 conditional_operations: AK_PROFILE_ENTERPRISE_CLIENT_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::POLICY_SET],
                 realm_event_kind_allowlist: None,
-                required_schemas: &[
-                    "ak.schema.handle_claim.v1",
-                    "ak.schema.identity_receipt.v1",
-                    "ak.schema.policy.v1",
-                ],
+                required_schemas: &["ak.schema.handle_claim.v1", "ak.schema.policy.v1"],
                 rejected_event_kinds: &[],
                 required_fixtures: &["privacy-security-fixture.json"],
                 required_capability_actions: &[],
@@ -3911,42 +3789,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_schemas: &[],
                 rejected_event_kinds: &[],
                 required_fixtures: &["hpke-suite-fixture.json"],
-                required_capability_actions: &[],
-                required_features: &[],
-                required_constraint_kinds: &[],
-                non_event_grant_authority_rules: &[],
-                event_grant_authority_rules: &[],
-            },
-        );
-        map.insert(
-            "ak.profile.identity_registry.v1",
-            ProfileRequirements {
-                profile_id: "ak.profile.identity_registry.v1",
-                inherits: &[],
-                enforcement_phases: &[
-                    ProfileEnforcementPhase::Conformance,
-                    ProfileEnforcementPhase::StartupClaimGuard,
-                ],
-                operation_requirements: AK_PROFILE_IDENTITY_REGISTRY_V1_OPERATIONS,
-                conditional_operations: AK_PROFILE_IDENTITY_REGISTRY_V1_CONDITIONAL,
-                required_event_kinds: &[event_kind_str::IDENTITY_RESOLUTION_UPDATE],
-                realm_event_kind_allowlist: None,
-                required_schemas: &[
-                    "ak.schema.handle_claim.v1",
-                    "ak.schema.identity_receipt.v1",
-                    "ak.schema.identity_resolution.v1",
-                ],
-                rejected_event_kinds: &[],
-                required_fixtures: &[
-                    "did-binding-digest-fixture.json",
-                    "did-webvh-v1-fixture.json",
-                    "did-webvh-witness-fixture.json",
-                    "identity-recovery-kdf-fixture.json",
-                    "independent-admission-fixture.json",
-                    "privacy-security-fixture.json",
-                    "published-did-registration-fixture.json",
-                    "recovery-transcript-fixture.json",
-                ],
                 required_capability_actions: &[],
                 required_features: &[],
                 required_constraint_kinds: &[],
@@ -4284,7 +4126,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
             "ak.profile.organization.v1",
             ProfileRequirements {
                 profile_id: "ak.profile.organization.v1",
-                inherits: &["ak.profile.identity_registry.v1", "ak.profile.station.v1"],
+                inherits: &["ak.profile.station.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
@@ -4296,7 +4138,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_schemas: &["ak.schema.handle_claim.v1", "ak.schema.policy.v1"],
                 rejected_event_kinds: &[],
                 required_fixtures: &[
-                    "organization-registration-fixture.json",
                     "privacy-security-fixture.json",
                     "realm-organization-fixture.json",
                 ],
@@ -4322,7 +4163,10 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     AK_PROFILE_ORGANIZATION_HIGH_ASSURANCE_IDENTITY_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
-                required_schemas: &["ak.schema.handle_claim.v1", "ak.schema.identity_receipt.v1"],
+                required_schemas: &[
+                    "ak.schema.handle_claim.v1",
+                    "ak.schema.identity_resolution.v1",
+                ],
                 rejected_event_kinds: &[],
                 required_fixtures: &["did-webvh-v1-fixture.json"],
                 required_capability_actions: &[],
@@ -4488,29 +4332,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     event_kind_str::STRAND_UPDATE,
                 ],
                 required_fixtures: &["pcr-genesis-fixture.json", "privacy-security-fixture.json"],
-                required_capability_actions: &[],
-                required_features: &[],
-                required_constraint_kinds: &[],
-                non_event_grant_authority_rules: &[],
-                event_grant_authority_rules: &[],
-            },
-        );
-        map.insert(
-            "ak.profile.public_network_identity.v1",
-            ProfileRequirements {
-                profile_id: "ak.profile.public_network_identity.v1",
-                inherits: &[],
-                enforcement_phases: &[
-                    ProfileEnforcementPhase::Conformance,
-                    ProfileEnforcementPhase::StartupClaimGuard,
-                ],
-                operation_requirements: AK_PROFILE_PUBLIC_NETWORK_IDENTITY_V1_OPERATIONS,
-                conditional_operations: AK_PROFILE_PUBLIC_NETWORK_IDENTITY_V1_CONDITIONAL,
-                required_event_kinds: &[],
-                realm_event_kind_allowlist: None,
-                required_schemas: &["ak.schema.handle_claim.v1", "ak.schema.identity_receipt.v1"],
-                rejected_event_kinds: &[],
-                required_fixtures: &[],
                 required_capability_actions: &[],
                 required_features: &[],
                 required_constraint_kinds: &[],
@@ -4811,7 +4632,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 conditional_operations: AK_PROFILE_SOVEREIGN_CLIENT_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
-                required_schemas: &["ak.schema.identity_receipt.v1", "ak.schema.policy.v1"],
+                required_schemas: &["ak.schema.policy.v1"],
                 rejected_event_kinds: &[],
                 required_fixtures: &["privacy-security-fixture.json"],
                 required_capability_actions: &[],
@@ -4825,7 +4646,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
             "ak.profile.sovereign_deployment.v1",
             ProfileRequirements {
                 profile_id: "ak.profile.sovereign_deployment.v1",
-                inherits: &["ak.profile.identity_registry.v1", "ak.profile.station.v1"],
+                inherits: &["ak.profile.station.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
@@ -4957,8 +4778,11 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "contact-current-state-fixture.json",
                     "content-history-fixture.json",
                     "current-signer-contact-endpoint-fixture.json",
+                    "did-binding-digest-fixture.json",
+                    "did-webvh-witness-fixture.json",
                     "governance-result-consumption-roles-fixture.json",
                     "identity-recovery-kdf-fixture.json",
+                    "independent-admission-fixture.json",
                     "invite-new-source-quota-fixture.json",
                     "key-backup-hardening-fixture.json",
                     "keypackage-lifecycle-fixture.json",

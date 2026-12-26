@@ -1,14 +1,13 @@
 #![cfg(feature = "webvh")]
 
 use arkret_models_identity::service_identity::{
-    ACCOUNT_AUTHORITY_ASSERTION_METHOD_FRAGMENT, CanonicalServiceUrl, ServiceRegistrationKey,
+    ACCOUNT_AUTHORITY_ASSERTION_METHOD_FRAGMENT, CanonicalServiceUrl,
 };
 use arkret_signatures::eddsa_jcs_2022::verify_eddsa_jcs_2022_proof;
 use arkret_signatures::webvh::{
-    ServiceRegistrationInceptionInput, ServiceRotationInput,
-    prepare_service_registration_inception_with_assertion_keys, prepare_service_rotation,
+    ServiceInceptionInput, ServiceRotationInput, prepare_service_inception_with_assertion_keys,
+    prepare_service_rotation,
 };
-use arkret_wire::ServiceKind;
 use ed25519_dalek::SigningKey;
 use rand_chacha::ChaCha20Rng;
 use rand_chacha::rand_core::SeedableRng;
@@ -16,14 +15,10 @@ use rand_chacha::rand_core::SeedableRng;
 #[test]
 fn delegated_assertion_key_is_bound_by_the_station_inception_proof() {
     let endpoint = url::Url::parse("https://station.example/").unwrap();
-    let registration = ServiceRegistrationKey::new(
-        ServiceKind::Station,
-        CanonicalServiceUrl::canonicalize(endpoint.as_str()).unwrap(),
-    )
-    .unwrap();
-    let input = ServiceRegistrationInceptionInput {
-        provider_endpoint: &endpoint,
-        registration_key: &registration,
+    let registration = CanonicalServiceUrl::canonicalize(endpoint.as_str()).unwrap();
+    let input = ServiceInceptionInput {
+        principal_endpoint: &registration.as_url(),
+        local_id: "service",
         also_known_as: &[],
         version_created_at: arkret_canonical::Timestamp::now(),
         did_key_fragment: Some("notary-key"),
@@ -31,7 +26,7 @@ fn delegated_assertion_key_is_bound_by_the_station_inception_proof() {
     let delegated_key = arkret_canonical::ed25519_pubkey_to_did_key_multibase(
         SigningKey::from_bytes(&[8; 32]).verifying_key().as_bytes(),
     );
-    let prepared = prepare_service_registration_inception_with_assertion_keys(
+    let prepared = prepare_service_inception_with_assertion_keys(
         &mut ChaCha20Rng::from_seed([3; 32]),
         &input,
         &[7; 32],
@@ -85,7 +80,7 @@ fn delegated_assertion_key_is_bound_by_the_station_inception_proof() {
         ],
     ] {
         assert!(
-            prepare_service_registration_inception_with_assertion_keys(
+            prepare_service_inception_with_assertion_keys(
                 &mut ChaCha20Rng::from_seed([3; 32]),
                 &input,
                 &[7; 32],
@@ -104,16 +99,12 @@ fn delegated_assertion_key_is_bound_by_the_station_inception_proof() {
 fn a_delegated_assertion_key_can_be_added_after_inception() {
     let inception_time = arkret_canonical::Timestamp::now();
     let endpoint = url::Url::parse("https://station.example/").unwrap();
-    let registration = ServiceRegistrationKey::new(
-        ServiceKind::Station,
-        CanonicalServiceUrl::canonicalize(endpoint.as_str()).unwrap(),
-    )
-    .unwrap();
-    let inception = prepare_service_registration_inception_with_assertion_keys(
+    let registration = CanonicalServiceUrl::canonicalize(endpoint.as_str()).unwrap();
+    let inception = prepare_service_inception_with_assertion_keys(
         &mut ChaCha20Rng::from_seed([3; 32]),
-        &ServiceRegistrationInceptionInput {
-            provider_endpoint: &endpoint,
-            registration_key: &registration,
+        &ServiceInceptionInput {
+            principal_endpoint: &registration.as_url(),
+            local_id: "service",
             also_known_as: &[],
             version_created_at: inception_time,
             did_key_fragment: Some("notary-key"),
@@ -211,16 +202,12 @@ fn a_delegated_assertion_key_can_be_added_after_inception() {
 fn service_rotation_refuses_a_broken_pre_rotation_chain() {
     let inception_time = arkret_canonical::Timestamp::now();
     let endpoint = url::Url::parse("https://station.example/").unwrap();
-    let registration = ServiceRegistrationKey::new(
-        ServiceKind::Station,
-        CanonicalServiceUrl::canonicalize(endpoint.as_str()).unwrap(),
-    )
-    .unwrap();
-    let inception = prepare_service_registration_inception_with_assertion_keys(
+    let registration = CanonicalServiceUrl::canonicalize(endpoint.as_str()).unwrap();
+    let inception = prepare_service_inception_with_assertion_keys(
         &mut ChaCha20Rng::from_seed([5; 32]),
-        &ServiceRegistrationInceptionInput {
-            provider_endpoint: &endpoint,
-            registration_key: &registration,
+        &ServiceInceptionInput {
+            principal_endpoint: &registration.as_url(),
+            local_id: "service",
             also_known_as: &[],
             version_created_at: inception_time,
             did_key_fragment: Some("notary-key"),
@@ -277,17 +264,13 @@ fn service_rotation_refuses_a_broken_pre_rotation_chain() {
 #[test]
 fn service_rotation_requires_a_strictly_later_version_time() {
     let endpoint = url::Url::parse("https://station.example/").unwrap();
-    let registration = ServiceRegistrationKey::new(
-        ServiceKind::Station,
-        CanonicalServiceUrl::canonicalize(endpoint.as_str()).unwrap(),
-    )
-    .unwrap();
+    let registration = CanonicalServiceUrl::canonicalize(endpoint.as_str()).unwrap();
     let version_created_at = arkret_canonical::Timestamp::now();
-    let inception = prepare_service_registration_inception_with_assertion_keys(
+    let inception = prepare_service_inception_with_assertion_keys(
         &mut ChaCha20Rng::from_seed([15; 32]),
-        &ServiceRegistrationInceptionInput {
-            provider_endpoint: &endpoint,
-            registration_key: &registration,
+        &ServiceInceptionInput {
+            principal_endpoint: &registration.as_url(),
+            local_id: "service",
             also_known_as: &[],
             version_created_at,
             did_key_fragment: Some("notary-key"),

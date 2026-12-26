@@ -118,27 +118,6 @@ pub fn is_canonical_base64url_19(encoded: &str) -> bool {
         })
 }
 
-/// Validate the `ak:organization_registration_challenge:<43-char-base64url>` wire form.
-pub fn is_organization_registration_challenge_id(value: &str) -> bool {
-    value
-        .strip_prefix(OrganizationRegistrationChallengeId::KIND_PREFIX)
-        .is_some_and(is_canonical_base64url_32)
-}
-
-/// Validate the `ak:organization_registration_receipt:<44-char-suite-tagged-token>`
-/// wire form (fixed SHA-256 suite code `0x01`).
-pub fn is_organization_registration_receipt_id(value: &str) -> bool {
-    decode_digest_token(value, OrganizationRegistrationReceiptId::KIND_PREFIX)
-        .is_some_and(|token| token[0] == DigestSuiteCode::Sha256.as_u8())
-}
-
-/// Validate the `ak:service_registration_receipt:<44-char-suite-tagged-token>`
-/// wire form (fixed SHA-256 suite code `0x01`).
-pub fn is_service_registration_receipt_id(value: &str) -> bool {
-    decode_digest_token(value, ServiceRegistrationReceiptId::KIND_PREFIX)
-        .is_some_and(|token| token[0] == DigestSuiteCode::Sha256.as_u8())
-}
-
 /// Validate the `ak:trust_domain:<scope>` wire form. Scope MUST be lowercase
 /// `[a-z0-9._:-]` (alphanumerics + dot/dash/underscore/colon), max 128 chars,
 /// non-empty. Round R2/R3 (2026-05-20). Spec: id-kind-registry.json

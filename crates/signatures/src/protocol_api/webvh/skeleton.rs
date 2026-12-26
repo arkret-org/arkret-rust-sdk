@@ -108,7 +108,7 @@ pub fn build_webvh_inception_skeleton(input: &WebvhInceptionSkeletonInput<'_>) -
     })
 }
 
-/// The `did:webvh` identifier for `scid` under the embedded-provider layout.
+/// The `did:webvh` identifier for `scid` under the self-hosted layout.
 #[must_use]
 pub fn format_webvh_did(method_authority: &str, scid: &str, local_id: &str) -> String {
     format!("did:webvh:{scid}:{method_authority}:webvh:{local_id}")

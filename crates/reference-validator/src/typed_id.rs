@@ -6,12 +6,11 @@ use arkret_identifiers::{
     BotId, CallId, ConsentId, Cursor, DeviceId, DeviceMessageId, DevicePairingRequestId, Did,
     DidCoreId, DigestSuiteCode, EventId, GhostId, GrantId, Hash, InviteId, InviteLocatorId,
     KeypackageClaimId, LocalOperationId, MessageId, MessageStreamId, MlsWelcomeDeliveryId,
-    NotificationProjectionId, OrganizationRegistrationChallengeId,
-    OrganizationRegistrationReceiptId, PolicyId, PushTargetId, RealmAuthorityHandoffId, RealmId,
+    NotificationProjectionId, PolicyId, PushTargetId, RealmAuthorityHandoffId, RealmId,
     RealmInviteLinkId, RealmSnapshotId, ReceiptId, RecoverySessionId, RelationId, RequestId,
-    RtcParticipantId, RuntimeInstallationId, ScheduledSendId, ServiceRegistrationReceiptId,
-    SessionGrantId, Sha256Digest, SpaceId, StrandId, StreamCommitId, TransactionId, TrustDomainId,
-    WebOrigin, WidgetTokenId, decode_digest_token, hlc,
+    RtcParticipantId, RuntimeInstallationId, ScheduledSendId, SessionGrantId, Sha256Digest,
+    SpaceId, StrandId, StreamCommitId, TransactionId, TrustDomainId, WebOrigin, WidgetTokenId,
+    decode_digest_token, hlc,
 };
 use arkret_wire::generated::EVENT_KIND_DESCRIPTORS;
 use arkret_wire::{
@@ -249,9 +248,6 @@ fn infer_kind(input: &str) -> Option<&'static str> {
             "cursor" => "cursor",
             "push_target" => "push_target",
             "account_status_record" => "account_status_record",
-            "organization_registration_challenge" => "organization_registration_challenge",
-            "organization_registration_receipt" => "organization_registration_receipt",
-            "service_registration_receipt" => "service_registration_receipt",
             "device" => "device",
             "runtime_installation" => "runtime_installation",
             "request" => "request",
@@ -605,24 +601,6 @@ pub fn validate_typed_id(input: &str, requested_kind: Option<&str>) -> TypedIdVe
         "push_target" => {
             validate_simple_newtype!(input, requested_kind, "push_target", PushTargetId)
         }
-        "organization_registration_challenge" => validate_simple_newtype!(
-            input,
-            requested_kind,
-            "organization_registration_challenge",
-            OrganizationRegistrationChallengeId
-        ),
-        "organization_registration_receipt" => validate_simple_newtype!(
-            input,
-            requested_kind,
-            "organization_registration_receipt",
-            OrganizationRegistrationReceiptId
-        ),
-        "service_registration_receipt" => validate_simple_newtype!(
-            input,
-            requested_kind,
-            "service_registration_receipt",
-            ServiceRegistrationReceiptId
-        ),
         "hash" => validate_simple_newtype!(input, requested_kind, "hash", Hash),
         "sha256_digest" => {
             validate_simple_newtype!(input, requested_kind, "sha256_digest", Sha256Digest)

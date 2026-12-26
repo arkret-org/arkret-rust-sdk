@@ -39,19 +39,7 @@ pub struct PcrGenesisAdmissionInput {
     pub initial_session: arkret_models_identity::InitialSessionGrantIntent,
     pub principal_registration_anchor: PrincipalRegistrationAnchor,
     pub registration_did_evidence: RegistrationDidEvidence,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub identity_creation_control_proof: Option<IdentityCreationControlProof>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub account_registration_control_proof:
-        Option<arkret_models_identity::AccountRegistrationControlProof>,
+    pub identity_creation_control_proof: IdentityCreationControlProof,
     pub genesis_unit: PcrGenesisUnit,
 }
 
@@ -112,60 +100,44 @@ impl PcrGenesisAdmissionInput {
                 "invalid founding recovery policy".into(),
             ));
         }
-        macro_rules! bind_registration {
-            ($proof:ident) => {{
-                $proof.validate_shape()?;
-                if self.account_authority_id != $proof.audience_id
-                    || self.account_subject != $proof.account_subject
-                    || self.identity_creation_lease_handle != $proof.identity_creation_lease_handle
-                    || self.lease_fence != $proof.lease_fence
-                    || self.initial_session.canonical_request_digest()?
-                        != $proof.initial_session_request_digest
-                    || self
-                        .initial_session
-                        .session_public_key
-                        .thumbprint_sha256()?
-                        != $proof.dpop_jkt
-                    || self.principal_id != $proof.principal_id
-                    || self.did != $proof.did
-                    || self.pcr_realm_id != $proof.pcr_realm_id
-                    || self.did_version_id != $proof.did_version_id
-                    || self.control_key_digest != $proof.control_key_digest
-                    || self.principal_registration_anchor.canonical_digest()?
-                        != $proof.registration_anchor_digest
-                    || $proof.genesis_unit_kinds != PCR_GENESIS_UNIT_KINDS
-                    || $proof.trust_domain != policy.value.trust_domain
-                {
-                    return Err(WireError::Protocol(
-                        "PCR registration proof binding mismatch".into(),
-                    ));
-                }
-                (
-                    &$proof.realm_create_payload_digest,
-                    &$proof.founding_authorize_payload_digest,
-                )
-            }};
+        let proof = &self.identity_creation_control_proof;
+        if proof.proof_kind.registration_anchor_kind()
+            != self.principal_registration_anchor.anchor_kind()
+        {
+            return Err(WireError::Protocol(
+                "PCR creation proof differs from its registration anchor".into(),
+            ));
         }
-        let (expected_create, expected_authorize) = match (
-            &self.identity_creation_control_proof,
-            &self.account_registration_control_proof,
-        ) {
-            (Some(proof), None)
-                if self.registration_did_evidence.accepted_at().is_some()
-                    && proof.proof_kind.registration_anchor_kind()
-                        == self.principal_registration_anchor.anchor_kind() =>
-            {
-                bind_registration!(proof)
-            }
-            (None, Some(proof)) if self.registration_did_evidence.validated_at().is_some() => {
-                bind_registration!(proof)
-            }
-            _ => {
-                return Err(WireError::Protocol(
-                    "PCR registration proof and evidence branches differ".into(),
-                ));
-            }
-        };
+        proof.validate_shape()?;
+        if self.account_authority_id != proof.audience_id
+            || self.account_subject != proof.account_subject
+            || self.identity_creation_lease_handle != proof.identity_creation_lease_handle
+            || self.lease_fence != proof.lease_fence
+            || self.initial_session.canonical_request_digest()?
+                != proof.initial_session_request_digest
+            || self
+                .initial_session
+                .session_public_key
+                .thumbprint_sha256()?
+                != proof.dpop_jkt
+            || self.principal_id != proof.principal_id
+            || self.did != proof.did
+            || self.pcr_realm_id != proof.pcr_realm_id
+            || self.did_version_id != proof.did_version_id
+            || self.control_key_digest != proof.control_key_digest
+            || self.principal_registration_anchor.canonical_digest()?
+                != proof.registration_anchor_digest
+            || proof.genesis_unit_kinds != PCR_GENESIS_UNIT_KINDS
+            || proof.trust_domain != policy.value.trust_domain
+        {
+            return Err(WireError::Protocol(
+                "PCR registration proof binding mismatch".into(),
+            ));
+        }
+        let (expected_create, expected_authorize) = (
+            &proof.realm_create_payload_digest,
+            &proof.founding_authorize_payload_digest,
+        );
         if project_did_to_core_id(&self.did)? != self.principal_id
             || self.principal_registration_anchor.did() != &self.did
             || self.registration_did_evidence.principal_id != self.principal_id

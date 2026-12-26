@@ -209,18 +209,16 @@ pub fn recover_principal_registration_anchor(
     )?
     .try_into()?;
     let anchor = PrincipalRegistrationAnchor::WebvhRegistration {
-        registration_did_operation: Box::new(
-            arkret_models_identity::DidOperationSubmitRequestBody {
-                did: target.did.clone(),
-                did_method: arkret_models_identity::DidMethodName::Webvh,
-                sequence: Some(
-                    u64::try_from(log_entries.len())
-                        .map_err(|_| protocol("historical registration sequence overflow"))?,
-                ),
-                previous_event_digest: None,
-                operation,
-            },
-        ),
+        registration_did_operation: Box::new(arkret_models_identity::WebvhRegistrationOperation {
+            did: target.did.clone(),
+            did_method: arkret_models_identity::DidMethodName::Webvh,
+            sequence: Some(
+                u64::try_from(log_entries.len())
+                    .map_err(|_| protocol("historical registration sequence overflow"))?,
+            ),
+
+            operation,
+        }),
         log_entries,
         witness_records,
         normalized_did_document,
@@ -248,7 +246,7 @@ fn control_key_digest(root_public_key_multibase: &str) -> Result<Hash> {
 
 #[cfg(test)]
 mod tests {
-    use arkret_models_identity::{DidOperationSubmitRequestBody, W3cDidDocument};
+    use arkret_models_identity::{W3cDidDocument, WebvhRegistrationOperation};
     use arkret_signatures::webvh::{PrincipalInceptionInput, prepare_principal_inception};
     use ed25519_dalek::{SECRET_KEY_LENGTH, SigningKey};
     use url::Url;
@@ -261,7 +259,7 @@ mod tests {
 
     fn webvh_anchor() -> (
         PrincipalRegistrationAnchor,
-        DidOperationSubmitRequestBody,
+        WebvhRegistrationOperation,
         Value,
         String,
     ) {
@@ -273,7 +271,6 @@ mod tests {
                     .to_bytes(),
             );
         let prepared = prepare_principal_inception(&PrincipalInceptionInput {
-            provider_endpoint: &Url::parse("https://registration.example/").unwrap(),
             principal_endpoint: &Url::parse("https://registration.example/").unwrap(),
             local_id: "alice",
             also_known_as: &[],
@@ -289,14 +286,14 @@ mod tests {
         let document: W3cDidDocument =
             serde_json::from_value(prepared.log_entry["state"].clone()).unwrap();
         let anchor = PrincipalRegistrationAnchor::WebvhRegistration {
-            registration_did_operation: Box::new(prepared.submit_body.clone()),
+            registration_did_operation: Box::new(prepared.webvh_operation.clone()),
             log_entries: vec![entry_map(&prepared.log_entry)],
             witness_records: Vec::new(),
             normalized_did_document: document.try_into().unwrap(),
         };
         (
             anchor,
-            prepared.submit_body,
+            prepared.webvh_operation,
             prepared.log_entry,
             prepared.version_id,
         )
@@ -304,14 +301,14 @@ mod tests {
 
     #[test]
     fn webvh_anchor_derives_every_coordinate_from_its_verified_terminal_entry() {
-        let (anchor, submit_body, log_entry, version_id) = webvh_anchor();
+        let (anchor, webvh_operation, log_entry, version_id) = webvh_anchor();
         let validated = validate_principal_registration_anchor(&anchor).unwrap();
 
         assert_eq!(validated.anchor_kind, WEBVH_REGISTRATION_ANCHOR_KIND);
-        assert_eq!(validated.did, submit_body.did);
+        assert_eq!(validated.did, webvh_operation.did);
         assert_eq!(
             validated.principal_id,
-            project_did_to_core_id(&submit_body.did).unwrap()
+            project_did_to_core_id(&webvh_operation.did).unwrap()
         );
         assert_eq!(validated.did_version_id, version_id);
         assert_eq!(
@@ -338,14 +335,14 @@ mod tests {
 
     #[test]
     fn webvh_anchor_rejects_a_substituted_terminal_entry() {
-        let (anchor, submit_body, log_entry, _) = webvh_anchor();
+        let (anchor, webvh_operation, log_entry, _) = webvh_anchor();
         let PrincipalRegistrationAnchor::WebvhRegistration {
             normalized_did_document,
             ..
         } = anchor;
         let mut tampered = log_entry;
         tampered["versionTime"] = Value::String("2026-08-12T02:00:00Z".to_owned());
-        let mut operation = submit_body;
+        let mut operation = webvh_operation;
         operation.operation = entry_map(&tampered);
         validate_principal_registration_anchor(&PrincipalRegistrationAnchor::WebvhRegistration {
             registration_did_operation: Box::new(operation),

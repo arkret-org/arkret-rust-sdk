@@ -1455,11 +1455,6 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             403,
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
-        "service_prerotation_invalid" => Some((
-            ErrorCode::FailedPrecondition,
-            409,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
         "service_route_fork" => Some((
             ErrorCode::FailedPrecondition,
             409,
@@ -1606,11 +1601,6 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
         "watch_must_be_self" => Some((
-            ErrorCode::FailedPrecondition,
-            409,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
-        "webvh_cache_too_stale" => Some((
             ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::FailTerminalNoRetry,
@@ -1900,21 +1890,6 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             403,
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
-        "did_already_exists" => Some((
-            ErrorCode::DuplicateConflict,
-            409,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
-        "did_not_found" => Some((
-            ErrorCode::NotFound,
-            404,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
-        "did_revoked" => Some((
-            ErrorCode::NotFound,
-            410,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
         "keypackage_already_consumed" => Some((
             ErrorCode::DuplicateConflict,
             409,
@@ -1990,54 +1965,9 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             503,
             crate::RecoveryClass::RetryExactBackoff,
         )),
-        "service_identity_provider_unavailable" => Some((
-            ErrorCode::TemporarilyUnavailable,
-            503,
-            crate::RecoveryClass::RetryExactBackoff,
-        )),
-        "service_registration_denied" => Some((
-            ErrorCode::InvalidRequest,
-            400,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
-        "service_identity_conflict" => Some((
-            ErrorCode::FailedPrecondition,
-            409,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
         "history_not_visible" => Some((
             ErrorCode::CapabilityDenied,
             403,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
-        "organization_registration_challenge_invalid" => Some((
-            ErrorCode::InvalidRequest,
-            400,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
-        "organization_registration_control_proof_invalid" => Some((
-            ErrorCode::SignatureInvalid,
-            400,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
-        "organization_registration_quorum_not_met" => Some((
-            ErrorCode::InvalidRequest,
-            400,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
-        "unsupported_organization_registration_scope" => Some((
-            ErrorCode::Unsupported,
-            422,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
-        "organization_registration_revoked" => Some((
-            ErrorCode::FailedPrecondition,
-            409,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
-        "organization_registration_stale" => Some((
-            ErrorCode::FailedPrecondition,
-            409,
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
         "direct_conversation_unavailable" => Some((

@@ -179,8 +179,7 @@ fn applet_service_fixture_verifies_native_history_and_rejects_role_relabeling() 
 }
 
 #[test]
-fn push_gateway_fixture_binds_role_before_scid_and_preserves_registration_limits() {
-    use arkret_models_identity::service_identity::{CanonicalServiceUrl, ServiceRegistrationKey};
+fn push_gateway_fixture_binds_role_before_scid_and_rejects_station_substitution() {
     use rand_core::SeedableRng as _;
 
     let endpoint = "https://fixture-push.example/".parse().unwrap();
@@ -243,11 +242,4 @@ fn push_gateway_fixture_binds_role_before_scid_and_preserves_registration_limits
         panic!("gateway must carry native signed history");
     }
     assert!(verify(&changed).is_err());
-    assert!(
-        ServiceRegistrationKey::new(
-            arkret_wire::ServiceKind::PushGateway,
-            CanonicalServiceUrl::new(endpoint.as_str()).unwrap()
-        )
-        .is_err()
-    );
 }

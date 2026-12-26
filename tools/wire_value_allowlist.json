@@ -2154,12 +2154,13 @@
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
-      "authority": "Vec<Value>",
+      "authority": "service-identity-bundle.schema.json#/properties/webvh_history_entries",
       "owner_repository": "arkret-rust-sdk",
       "fingerprint": "sha256:5dd58b103963b77df602d8c9d005992e58af5f7689e13d14c31e31aea0eb5368",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "action": "Verify each entry under the WebVH method and compare the history head to the bundled identity.",
       "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+      "reason": "These are signed native entries. DidCoreIdentityBundle::validate verifies the complete history, the portable DID projection, the head state, version and digest before the storage backend returns it.",
+      "owner": "arkret-identity"
     },
     {
       "finding": "crates/models-applet/src/artifacts_applet.rs::PlannedEventWire.payload",
@@ -2571,32 +2572,34 @@
       "reason": "Profile fields are a bounded map of named values and x_ extension keys validated by validate_public_fields; arbitrary extra keys are rejected."
     },
     {
-      "finding": "crates/models-identity/src/identity.rs::DidOperationSubmitRequestBody.operation",
+      "finding": "crates/models-identity/src/identity.rs::WebvhRegistrationOperation.operation",
       "category": "public_value_field",
       "classification": "open_json",
       "lifecycle": "retained_boundary",
       "decision": "open",
-      "authority": "service-operation-dtos.schema.json#/$defs/DidOperationSubmitRequestBody/properties/operation",
-      "spec_pointer": "service-operation-dtos.schema.json#/$defs/DidOperationSubmitRequestBody/properties/operation",
+      "authority": "principal-registration-anchor.schema.json#/$defs/webvh_registration_operation/properties/operation",
+      "spec_pointer": "principal-registration-anchor.schema.json#/$defs/webvh_registration_operation/properties/operation",
       "owner_repository": "arkret-rust-sdk",
       "fingerprint": "sha256:d3fcfcb1d7c4f460364c32b00b48a64bcfb2e8297451c955f2c53585dcf81372",
       "action": "Retain only at the exact schema-declared open JSON boundary.",
       "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape."
+      "reason": "The registration anchor carries an open method-native WebVH entry. Verify its canonical equality to the terminal signed log entry and verify that history under the WebVH profile.",
+      "owner": "arkret-models-identity"
     },
     {
-      "finding": "crates/models-identity/src/identity.rs::IdentityLogListResponseBody.entries",
+      "finding": "crates/models-identity/src/identity.rs::WebvhHistory.entries",
       "category": "public_value_field",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
-      "authority": "DID method selected by IdentityLogListResponseBody.method plus the method-native history validator (for did:webvh, arkret_signatures::webvh::validate_webvh_history_at)",
+      "authority": "arkret_signatures::webvh::validate_webvh_history_at",
       "owner_repository": "arkret-rust-sdk",
       "fingerprint": "sha256:5dd58b103963b77df602d8c9d005992e58af5f7689e13d14c31e31aea0eb5368",
-      "action": "Retain method-native entries without a synthetic common envelope; dispatch on the resolved DID method and validate the complete native history before using any entry for historical key selection.",
+      "action": "Verify the complete WebVH log for the exact DID before historical key selection.",
       "test": "python tools/wire_value_audit.py --check",
-      "reason": "Identity history is deliberately method-native rather than wrapped in a synthetic generic log envelope. The list outcome carries the DID method explicitly, and receipt verification may consume entries only through that method's complete-history validator.",
-      "adjudication": "manual"
+      "reason": "The resolver supplies the original entries for offline signature verification. Re-encoding into a common synthetic history type would change the signed material.",
+      "adjudication": "manual",
+      "owner": "arkret-models-identity"
     },
     {
       "finding": "crates/models-identity/src/principal_registration_anchor.rs::PrincipalRegistrationAnchor.WebvhRegistration.log_entries",
@@ -3654,19 +3657,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "json_authoring:coauth/crates/backend/src/handlers/admin/v1/account_dids.rs::add_account_did:b126137c2923a984",
-      "category": "json_authoring",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "external provider/identity protocol owned by this adapter",
-      "owner_repository": "coauth",
-      "fingerprint": "sha256:e3b45e107b3c8cca5f9b31a8b6dc415941bd7d0743b9342e02bd12cae0ac1581",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact JSON construction is an external provider/identity adapter payload, not an Arkret closed union; it remains confined to the named adapter boundary."
-    },
-    {
       "finding": "json_authoring:coland/crates/domain/src/reducer/apply_realm_organization.rs::apply_realm_organization:c818986e13b3c951",
       "category": "json_authoring",
       "classification": "polymorphic_boundary",
@@ -4240,7 +4230,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_material.rs::read:4feafe111a2040fe",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_material.rs::current_manager:4feafe111a2040fe",
       "category": "json_authoring",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -4595,19 +4585,6 @@
       "authority": "arkret protocol schema owning content",
       "owner_repository": "bridges",
       "fingerprint": "sha256:7a0bc74930348647cf359a5a48d3bdbcedb4dfae7d06b420a563bc7e595e4bd6",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
-    },
-    {
-      "finding": "json_path_mutation:coauth/crates/backend/src/handlers/arkret/account_register/intent.rs::from_request:eac407c0d18717fa",
-      "category": "json_path_mutation",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning signature",
-      "owner_repository": "coauth",
-      "fingerprint": "sha256:fa10ee95144cd9eaba847f33116fb3573d54af32a6ddc3d8f492a91ae6c4a011",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."

@@ -14,7 +14,6 @@ mod key_backup;
 mod media;
 mod mimi;
 mod mls;
-mod organization_registration;
 mod peer;
 mod push;
 mod realm_join;

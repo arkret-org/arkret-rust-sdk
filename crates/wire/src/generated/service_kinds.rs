@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/service-kind-registry.json
-// Entries: active=8
+// Entries: active=7
 
 use serde::{Deserialize, Serialize};
 
@@ -16,9 +16,6 @@ pub enum ServiceKind {
     BlobNode,
     /// Discovery ingest/query with anti-enumeration and takedown audit.
     DirectoryService,
-    /// Standalone did:webvh registry: DID documents, key logs, receipts, watcher/mirror.
-    /// Self-hosts its own service DID through its local store.
-    IdentityRegistry,
     /// Media upload / transform / delivery surface.
     MediaService,
     /// MIMI interop provider facade. Deliberately NOT valid_in service_describe: it names a
@@ -46,7 +43,6 @@ impl ServiceKind {
         Self::AppletService,
         Self::BlobNode,
         Self::DirectoryService,
-        Self::IdentityRegistry,
         Self::MediaService,
         Self::MimiProviderFacade,
         Self::PushGateway,
@@ -58,7 +54,6 @@ impl ServiceKind {
             Self::AppletService => "applet_service",
             Self::BlobNode => "blob_node",
             Self::DirectoryService => "directory_service",
-            Self::IdentityRegistry => "identity_registry",
             Self::MediaService => "media_service",
             Self::MimiProviderFacade => "mimi_provider_facade",
             Self::PushGateway => "push_gateway",
@@ -89,14 +84,6 @@ pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
         valid_in: &["service_describe", "plaintext_visible_services"],
     },
     ServiceKindDescriptor {
-        service_kind: ServiceKind::IdentityRegistry,
-        valid_in: &[
-            "service_describe",
-            "service_registration_key",
-            "plaintext_visible_services",
-        ],
-    },
-    ServiceKindDescriptor {
         service_kind: ServiceKind::MediaService,
         valid_in: &["service_describe", "plaintext_visible_services"],
     },
@@ -113,7 +100,7 @@ pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
         valid_in: &[
             "service_describe",
             "realm_join_candidate",
-            "service_registration_key",
+            "service_did_endpoint",
             "plaintext_visible_services",
         ],
     },

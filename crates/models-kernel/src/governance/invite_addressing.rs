@@ -679,6 +679,7 @@ impl InviteDeliveryRequestBody {
         authority_locator_hints: Vec<RealmJoinCandidate>,
         invite_address: InviteAddress,
         introduction_evidence: InviteDeliveryEvidence,
+        endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
     ) -> Result<Self> {
         let request = Self {
             schema: SchemaId::INVITE_DELIVERY_REQUEST_V1.to_owned(),
@@ -688,6 +689,7 @@ impl InviteDeliveryRequestBody {
             authority_locator_hints,
             invite_address,
             introduction_evidence,
+            endpoint_auth_bundles,
         };
         request.validate_for_submission()?;
         Ok(request)
@@ -697,6 +699,7 @@ impl InviteDeliveryRequestBody {
     /// This does not verify the Event signature or authenticate governance authority.
     pub fn validate_for_submission(&self) -> Result<()> {
         self.validate_minimal()?;
+        self.inviter_endpoint_bundle()?;
         if self.invite_event.kind != arkret_wire::EventKind::InviteCreate {
             return Err(WireError::Protocol(
                 "invite delivery requires the original Invite create Event".into(),
@@ -724,6 +727,22 @@ impl InviteDeliveryRequestBody {
             Some(&self.producer_signer_fact),
             suite,
         )
+    }
+
+    /// Directed delivery always carries the sole original, even on a cache hit.
+    pub fn inviter_endpoint_bundle(&self) -> Result<&arkret_wire::EndpointAuthBundleEntry> {
+        let [entry] = self.endpoint_auth_bundles.as_slice() else {
+            return Err(WireError::Protocol(
+                "invite delivery requires one original endpoint bundle".into(),
+            ));
+        };
+        if entry.endpoint_bundle_ref != self.producer_signer_fact.endpoint_bundle_ref {
+            return Err(WireError::Protocol(
+                "invite endpoint bundle does not match the signer fact".into(),
+            ));
+        }
+        entry.validate_content_address()?;
+        Ok(entry)
     }
 
     /// Wire-local checks that need no key material: the schema discriminator,

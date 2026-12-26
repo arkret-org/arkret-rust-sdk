@@ -1470,10 +1470,6 @@
       "schema": "current-state.schema.json#/$defs/current_calendar_schedule_source"
     },
     {
-      "rust_type": "crates/models-identity/src/identity.rs::IdentityDocumentView",
-      "schema": "service-operation-dtos.schema.json#/$defs/IdentityDocumentView"
-    },
-    {
       "rust_type": "crates/models-applet/src/applet/ghost.rs::GhostExternalTuple",
       "schema": "realm-ghost.schema.json#/$defs/ghost_external_tuple"
     },
@@ -2554,10 +2550,6 @@
       "schema": "agent-authority-evidence.schema.json#/$defs/controller_account_gate_attestation_issue_response_body"
     },
     {
-      "rust_type": "crates/models-identity/src/artifacts_device_identity.rs::IdentityReceipt",
-      "schema": "identity-receipt.schema.json"
-    },
-    {
       "rust_type": "crates/models-identity/src/handle_claim.rs::HandleClaimCore",
       "schema": "handle-claim.schema.json#/$defs/handle_claim_core"
     },
@@ -2574,28 +2566,8 @@
       "schema": "service-operation-dtos.schema.json#/$defs/AccountLogoutResponseBody"
     },
     {
-      "rust_type": "crates/models-identity/src/identity.rs::IdentityResolveRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/IdentityResolveRequestBody"
-    },
-    {
-      "rust_type": "crates/models-identity/src/identity.rs::IdentityResolveResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/IdentityResolveResponseBody"
-    },
-    {
-      "rust_type": "crates/models-identity/src/identity.rs::DidOperationSubmitRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/DidOperationSubmitRequestBody"
-    },
-    {
-      "rust_type": "crates/models-identity/src/identity.rs::DidOperationSubmitResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/DidOperationSubmitResponseBody"
-    },
-    {
-      "rust_type": "crates/models-identity/src/identity.rs::IdentityReceiptListResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/IdentityReceiptListResponseBody"
-    },
-    {
-      "rust_type": "crates/models-identity/src/identity.rs::IdentityLogListResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/IdentityLogListResponseBody"
+      "rust_type": "crates/models-identity/src/identity.rs::WebvhRegistrationOperation",
+      "schema": "principal-registration-anchor.schema.json#/$defs/webvh_registration_operation"
     },
     {
       "rust_type": "crates/models-identity/src/identity_resolution.rs::ResolutionCommitment",
@@ -2646,68 +2618,8 @@
       "schema": "event-payload.schema.json#/$defs/member_identity_update_payload"
     },
     {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationControlProof",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationControlProof"
-    },
-    {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationRegistrationChallengeRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationRegistrationChallengeRequestBody"
-    },
-    {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationRegistrationChallenge",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationRegistrationChallenge"
-    },
-    {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationRegistrationEnsureRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationRegistrationEnsureRequestBody"
-    },
-    {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationRegistrationRevokeRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationRegistrationRevokeRequestBody"
-    },
-    {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationRegistrationReceipt",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationRegistrationReceipt"
-    },
-    {
-      "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationRegistrationResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/OrganizationRegistrationResponseBody"
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceRegistrationKey",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceRegistrationResolveRequestBody"
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceDidVerificationMethod",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceDidVerificationMethod"
-    },
-    {
       "rust_type": "crates/models-identity/src/service_identity.rs::ServiceDidEndpoint",
       "schema": "service-operation-dtos.schema.json#/$defs/ServiceDidEndpoint"
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceDidDocument",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceDidDocument"
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceWebvhDataIntegrityProof",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceWebvhDataIntegrityProof"
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceWebvhInceptionOperation",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceWebvhInceptionOperation"
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceRegistrationReceipt",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceRegistrationReceipt"
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceRegistrationEnsureRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceRegistrationEnsureRequestBody"
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceRegistrationResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceRegistrationResponseBody"
     },
     {
       "rust_type": "crates/models-identity/src/signer_key_operations.rs::CurrentDeviceSigningKey",
@@ -2974,11 +2886,7 @@
     },
     {
       "rust_type": "crates/wire/src/event_envelope/registration.rs::RegistrationDidEvidence",
-      "schema": "registration-did-evidence.schema.json",
-      "wire_branches": {
-        "crates/wire/src/event_envelope/registration.rs::AcceptedRegistrationDidEvidence": "registration-did-evidence.schema.json#/$defs/registration_did_evidence",
-        "crates/wire/src/event_envelope/registration.rs::PublishedRegistrationDidEvidence": "registration-did-evidence.schema.json#/$defs/published_registration_did_evidence"
-      }
+      "schema": "registration-did-evidence.schema.json#/$defs/registration_did_evidence"
     },
     {
       "rust_type": "crates/wire/src/primitives.rs::AccountId",
@@ -3103,14 +3011,6 @@
       "schema": "account-operations.schema.json#/$defs/account_request_erasure_response_body"
     },
     {
-      "rust_type": "crates/models-identity/src/account/creation.rs::AccountRegistrationControlProof",
-      "schema": "account-operations.schema.json#/$defs/account_registration_control_proof"
-    },
-    {
-      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceWebvhInceptionParameters",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceWebvhInceptionParameters"
-    },
-    {
       "rust_type": "crates/identity/src/binding_digest.rs::ResolverPolicySnapshot",
       "schema": "did-binding-contracts.schema.json#/$defs/resolver_policy_snapshot"
     },
@@ -3162,10 +3062,6 @@
       "schema": "key-backup-unlock-proof.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "Named core members are checked here; the registered flattened variant or open extension map supplies the remaining canonical members."
-    },
-    {
-      "rust_type": "crates/models-identity/src/account/genesis.rs::PublishedIdentityRegistration",
-      "schema": "account-operations.schema.json#/$defs/published_identity_registration"
     },
     {
       "rust_type": "crates/models-identity/src/identity_resolution.rs::PrincipalResolutionAuditEvidence",
@@ -3755,20 +3651,8 @@
       "schema": "agent-operations.schema.json#/$defs/agent_controller_view"
     },
     {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentIssuerEvaluatedAuthorization",
-      "schema": "agent-operations.schema.json#/$defs/agent_issuer_evaluated_authorization"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentIssuerView",
-      "schema": "agent-operations.schema.json#/$defs/agent_issuer_view"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeSelfView",
       "schema": "agent-operations.schema.json#/$defs/agent_runtime_self_view"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentVerifiedBirth",
-      "schema": "agent-operations.schema.json#/$defs/agent_verified_birth"
     },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/agent.rs::AgentParticipationSetPayload",
@@ -3921,10 +3805,6 @@
     {
       "rust_type": "crates/wire/src/authority_commit/reads.rs::EffectiveGrantsRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/EffectiveGrantsRequestBody"
-    },
-    {
-      "rust_type": "crates/wire/src/authority_commit/reads.rs::ServiceRegistrationResolveRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/ServiceRegistrationResolveRequestBody"
     },
     {
       "rust_type": "crates/wire/src/relation.rs::RelationStateValue",
@@ -4095,10 +3975,6 @@
     {
       "rust_type": "crates/identity/src/service_identity.rs::LocalDidCoreIdentity",
       "schema": "service-identity-bundle.schema.json#/properties/identity/properties/identity"
-    },
-    {
-      "rust_type": "crates/identity/src/service_identity.rs::DidCoreIdentityProviderRef",
-      "schema": "service-identity-bundle.schema.json#/properties/identity/properties/identity/properties/provider"
     },
     {
       "rust_type": "crates/models-identity/src/account/creation.rs::ErasureApplication",
@@ -4324,6 +4200,10 @@
     {
       "rust_type": "crates/models-collaboration/src/synthesis_collab_signal.rs::SynthesisIncrementalUpdate",
       "reason": "Internally tagged variant payload of SynthesisCollabSignalPlaintext: the required kind discriminator is emitted by the enclosing enum."
+    },
+    {
+      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceDidDocument",
+      "reason": "This is a native WebVH Station state under service-identity-bundle.identity.did_document. It is verified against the exact signed history head. The similarly named Applet epoch service_did_document is a digest projection with no W3C document members."
     }
   ]
 }

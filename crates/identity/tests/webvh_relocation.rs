@@ -23,7 +23,6 @@ fn portable_relocation_preserves_scid_and_requires_direct_predecessor_link() {
     let next_key = public_key(&next_seed);
     let endpoint = "https://old.example.com/".parse().unwrap();
     let inception = prepare_portable_principal_inception(&PrincipalInceptionInput {
-        provider_endpoint: &endpoint,
         principal_endpoint: &endpoint,
         local_id: "alice",
         also_known_as: &[],
@@ -109,7 +108,6 @@ fn predecessor_effective_portability_is_shared_and_survives_restart() {
     let next_seed = [43u8; 32];
     let endpoint = "https://old-transition.example/".parse().unwrap();
     let inception = prepare_principal_inception(&PrincipalInceptionInput {
-        provider_endpoint: &endpoint,
         principal_endpoint: &endpoint,
         local_id: "alice",
         also_known_as: &[],
@@ -177,7 +175,6 @@ fn predecessor_effective_portability_is_shared_and_survives_restart() {
     let disable_seed = [52u8; 32];
     let disabled_relocation_seed = [53u8; 32];
     let portable_inception = prepare_portable_principal_inception(&PrincipalInceptionInput {
-        provider_endpoint: &endpoint,
         principal_endpoint: &endpoint,
         local_id: "bob",
         also_known_as: &[],

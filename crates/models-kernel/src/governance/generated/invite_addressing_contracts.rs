@@ -2,6 +2,7 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/authority-commit-operations.schema.json
 // Input: schemas/common-ids.schema.json
+// Input: schemas/endpoint-auth-bundle.schema.json
 // Input: schemas/event-envelope.schema.json
 // Input: schemas/invite-delivery-request.schema.json
 // Input: schemas/invite-delivery.schema.json
@@ -68,4 +69,5 @@ pub struct InviteDeliveryRequestBody {
     pub authority_locator_hints: Vec<RealmJoinCandidate>,
     pub invite_address: InviteAddress,
     pub introduction_evidence: InviteDeliveryEvidence,
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
 }

@@ -32,7 +32,7 @@ pub struct PreparedServiceRotation {
     pub previous_version_id: String,
     pub version_id: String,
     pub log_entry: Value,
-    pub submit_body: DidOperationSubmitRequestBody,
+    pub webvh_operation: WebvhRegistrationOperation,
     pub current_update_public_key_multibase: String,
     pub current_update_verification_method: String,
     pub next_update_public_key_multibase: String,
@@ -41,18 +41,9 @@ pub struct PreparedServiceRotation {
 
 /// Build one service-DID successor after validating the complete preceding log.
 ///
-/// The service, not its Provider, controls its own DID: `identity-did.md` Â§3.7
-/// makes inception, rotation, endpoint update and registration-key migration
-/// all signed by update keys the service holds, and a Provider that hosts the
-/// log must never possess them. This builder is the rotation half of that rule;
-/// `prepare_service_registration_inception*` is the inception half.
-///
-/// Two invariants come straight from Â§3.7 I-4 and are enforced here rather than
-/// deferred to the Provider: the entry is signed by exactly the key the previous
-/// entry pre-committed, and the key it pre-commits for its own successor has
-/// never been an active update key in this log. A Provider re-checks the first
-/// on receipt, but a builder able to emit an entry that fails either would be
-/// producing material that only fails after publication.
+/// The self-hosted service signs with exactly the update key committed by
+/// its previous entry. The next commitment must refer to a key that has
+/// never been active in this history, including during endpoint migration.
 pub fn prepare_service_rotation(
     input: &ServiceRotationInput<'_>,
 ) -> Result<PreparedServiceRotation, WebvhInceptionError> {
@@ -186,17 +177,7 @@ pub fn prepare_service_rotation(
         properties.insert("proof".to_owned(), Value::Array(vec![proof]));
     }
     verify_constructed_webvh_proof(&log_entry).map_err(WebvhInceptionError::InvalidProof)?;
-    let previous_event_digest = Hash::new(
-        arkret_canonical::canonical::canonical_sha256(previous_entry)
-            .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?,
-    )
-    .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
-    let submit_body = did_submit_body(
-        input.did,
-        sequence,
-        Some(previous_event_digest),
-        log_entry.clone(),
-    )?;
+    let webvh_operation = did_webvh_operation(input.did, sequence, log_entry.clone())?;
 
     Ok(PreparedServiceRotation {
         did: input.did.to_owned(),
@@ -204,7 +185,7 @@ pub fn prepare_service_rotation(
         previous_version_id: previous_version_id.to_owned(),
         version_id,
         log_entry,
-        submit_body,
+        webvh_operation,
         current_update_public_key_multibase,
         current_update_verification_method,
         next_update_public_key_multibase: input.next_update_public_key_multibase.to_owned(),
@@ -357,17 +338,7 @@ pub fn prepare_webvh_relocation(
         properties.insert("proof".to_owned(), Value::Array(vec![proof]));
     }
     verify_constructed_webvh_proof(&log_entry).map_err(WebvhInceptionError::InvalidProof)?;
-    let previous_event_digest = Hash::new(
-        arkret_canonical::canonical::canonical_sha256(previous_entry)
-            .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?,
-    )
-    .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
-    let submit_body = did_submit_body(
-        input.target_did,
-        sequence,
-        Some(previous_event_digest),
-        log_entry.clone(),
-    )?;
+    let webvh_operation = did_webvh_operation(input.target_did, sequence, log_entry.clone())?;
     let current_update_verification_method =
         did_key_verification_method(&current_update_public_key_multibase);
     Ok(PreparedWebvhRelocation {
@@ -377,7 +348,7 @@ pub fn prepare_webvh_relocation(
         previous_version_id: previous_version_id.to_owned(),
         version_id,
         log_entry,
-        submit_body,
+        webvh_operation,
         current_update_public_key_multibase,
         current_update_verification_method,
         next_update_public_key_multibase: input.next_update_public_key_multibase.to_owned(),

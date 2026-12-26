@@ -16,10 +16,13 @@ openapi = ["dep:salvo-oapi", "arkret-identifiers/openapi", "arkret-models-kernel
 [dependencies]
 arkret-canonical.workspace = true
 arkret-identifiers.workspace = true
+arkret-models-collaboration.workspace = true
+arkret-models-identity.workspace = true
 arkret-models-kernel.workspace = true
 arkret-wire.workspace = true
 salvo-oapi = { workspace = true, optional = true }
 serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
 
 [lints]
 workspace = true

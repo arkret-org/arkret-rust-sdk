@@ -1,8 +1,6 @@
 //! Embedded `did:webvh` inception builder, shared by clients and servers.
 //!
-//! Coland accepts WebVH inception as a protocol DID operation at
-//! `/_arkret/root/identity/submit-did-operation`. Coland's embedded WebVH
-//! profile requires the client to:
+//! The self-hosted WebVH profile requires the principal to:
 //!
 //! 1. derive the cold root keypair and its next-generation pre-rotation commitment,
 //! 2. construct the inception webvh log entry with `{SCID}` placeholders (`versionId` is the bare
@@ -31,10 +29,9 @@ use std::collections::BTreeSet;
 use arkret_canonical::Timestamp;
 use arkret_canonical::base64url::base64url_encode;
 use arkret_canonical::multibase::decode_ed25519_multibase;
-use arkret_models_identity::identity::DidOperationSubmitRequestBody;
+use arkret_models_identity::identity::WebvhRegistrationOperation;
 use arkret_models_identity::service_identity::{
-    CanonicalServiceUrl, ServiceDidEndpoint, ServiceRegistrationKey,
-    ServiceWebvhInceptionOperation, service_registration_local_id,
+    CanonicalServiceUrl, ServiceDidEndpoint, ServiceWebvhInceptionOperation,
 };
 use arkret_models_identity::{
     IdentityCreationControlProof, UnsignedIdentityCreationControlProof,
@@ -87,7 +84,7 @@ pub enum WebvhInceptionError {
     HistoryDeactivated,
     #[error("webvh history has no entry effective at the requested time")]
     HistoryNoVersionAtTime,
-    #[error("service registration input is invalid: {0}")]
+    #[error("self-hosted service input is invalid: {0}")]
     InvalidRegistration(String),
 }
 
@@ -125,9 +122,9 @@ pub struct PreparedInception {
     /// attached.
     #[zeroize(skip)]
     pub log_entry: Value,
-    /// Typed request body for `ak.root.identity.did_operation.command.submit.v1`.
+    /// The native operation bound by the principal registration anchor.
     #[zeroize(skip)]
-    pub submit_body: DidOperationSubmitRequestBody,
+    pub webvh_operation: WebvhRegistrationOperation,
     /// Multibase ed25519 **public** key for the DID's verification method.
     #[zeroize(skip)]
     pub did_public_key_multibase: String,
@@ -146,9 +143,6 @@ pub struct PreparedInception {
     /// DID + update-key fragment, e.g. `did:webvh:...#update-key-1`.
     #[zeroize(skip)]
     pub update_key_id: String,
-    /// Protocol document read URL.
-    #[zeroize(skip)]
-    pub document_url: String,
     /// Protocol log read URL.
     #[zeroize(skip)]
     pub log_url: String,
@@ -171,12 +165,11 @@ pub struct PreparedPrincipalInception {
     pub version_created_at: String,
     pub version_id: String,
     pub log_entry: Value,
-    pub submit_body: DidOperationSubmitRequestBody,
+    pub webvh_operation: WebvhRegistrationOperation,
     pub root_public_key_multibase: String,
     pub root_verification_method: String,
     pub next_root_public_key_multibase: String,
     pub next_root_key_hash: String,
-    pub document_url: String,
     pub log_url: String,
 }
 
@@ -300,14 +293,13 @@ pub fn validate_webvh_history_at(
 /// profile, and root-key separation. It never resolves an already-published
 /// DID and never selects authority from a DID Document verification method.
 pub fn validate_principal_inception_operation(
-    request: &DidOperationSubmitRequestBody,
+    request: &WebvhRegistrationOperation,
 ) -> Result<ValidatedPrincipalInception, WebvhInceptionError> {
     request
         .validate()
         .map_err(|error| WebvhInceptionError::InvalidProof(error.to_string()))?;
     if request.did_method != arkret_models_identity::DidMethodName::Webvh
         || request.sequence != Some(1)
-        || request.previous_event_digest.is_some()
     {
         return Err(WebvhInceptionError::InvalidProof(
             "identity creation requires a did:webvh entry-0 operation with sequence=1 and no predecessor"

@@ -7,7 +7,7 @@ use url::Url;
 
 use crate::{Result, WireError};
 
-/// Canonical public base URL used as one half of a service registration key.
+/// Canonical public base URL of a self-hosted service.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct CanonicalServiceUrl(String);

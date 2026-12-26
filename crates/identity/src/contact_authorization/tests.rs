@@ -1,5 +1,5 @@
 use arkret_models_collaboration::contact_operations::{ContactLineage, ContactScopeUpdatePayload};
-use arkret_models_identity::IdentityLogListResponseBody;
+use arkret_models_identity::WebvhHistory;
 use arkret_signatures::webvh::{ServiceInceptionInput, prepare_service_inception};
 use arkret_wire::{AccountId, Base64UrlString, Did, DidUrl};
 use ed25519_dalek::SigningKey;
@@ -12,7 +12,7 @@ use crate::AuthorityHistoryUnavailable;
 
 struct Fixture {
     key: SigningKey,
-    history: IdentityLogListResponseBody,
+    history: WebvhHistory,
     signature: DetachedObjectSignature,
     issuer: ContactPeer,
     peer: ContactPeer,
@@ -22,7 +22,7 @@ impl AuthorityDidHistoryResolver for Fixture {
     fn resolve_complete_history(
         &self,
         _did: &Did,
-    ) -> std::result::Result<IdentityLogListResponseBody, AuthorityHistoryUnavailable> {
+    ) -> std::result::Result<WebvhHistory, AuthorityHistoryUnavailable> {
         Ok(self.history.clone())
     }
 }
@@ -46,13 +46,9 @@ impl Fixture {
         let station = arkret_wire::project_did_to_core_id(&did).unwrap();
         Self {
             key: SigningKey::from_bytes(&inception.did_key_seed),
-            history: IdentityLogListResponseBody {
+            history: WebvhHistory {
                 did,
-                method: DidMethodUri::Webvh,
-                native_history: Some(true),
                 entries: vec![inception.log_entry.clone()],
-                next_cursor: None,
-                has_more: false,
             },
             signature: DetachedObjectSignature {
                 verification_method: DidUrl::new(inception.did_key_id.clone()).unwrap(),
@@ -733,7 +729,7 @@ impl AuthorityDidHistoryResolver for Ceremony {
     fn resolve_complete_history(
         &self,
         did: &Did,
-    ) -> std::result::Result<IdentityLogListResponseBody, AuthorityHistoryUnavailable> {
+    ) -> std::result::Result<WebvhHistory, AuthorityHistoryUnavailable> {
         for source in [&self.a, &self.b] {
             if &source.history.did == did {
                 return Ok(source.history.clone());
@@ -924,9 +920,6 @@ fn source_signature_and_original_holder_signature_are_independent() {
 fn current_source_history_must_be_complete_and_historical_assertion_authorized() {
     let mut fixture = Ceremony::new();
     let material = fixture.material(0);
-    fixture.a.history.has_more = true;
-    assert!(fixture.verify(&material).is_err());
-    fixture.a.history.has_more = false;
     fixture.a.history.entries.clear();
     assert!(fixture.verify(&material).is_err());
 }

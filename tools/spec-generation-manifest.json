@@ -1032,6 +1032,7 @@
       ],
       "transitive_artifacts": [
         "schemas/common-ids.schema.json",
+        "schemas/endpoint-auth-bundle.schema.json",
         "schemas/event-envelope.schema.json",
         "schemas/stream-commit.schema.json",
         "schemas/time.schema.json"

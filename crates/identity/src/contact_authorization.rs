@@ -13,7 +13,7 @@ use arkret_models_collaboration::contact_operations::{
     ContactScope, PeerContactSubmitRequestBody, RequestAcceptanceReceipt,
 };
 use arkret_models_collaboration::events_payloads::contact::ContactRequestedPayload;
-use arkret_models_identity::{DidMethodUri, W3cDidDocument};
+use arkret_models_identity::W3cDidDocument;
 use arkret_wire::{DetachedObjectSignature, DidCoreId, Event, EventId, EventKind, Hash};
 
 use crate::{AuthorityDidHistoryResolver, DidVerificationRelationship};

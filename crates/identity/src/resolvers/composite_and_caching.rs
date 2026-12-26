@@ -7,50 +7,6 @@ use super::policy::*;
 use crate::helpers::*;
 use crate::*;
 
-/// Limited `did:keri` resolver backed by explicitly registered documents.
-#[derive(Clone, Debug, Default)]
-pub struct DidKeriResolver {
-    documents: BTreeMap<Did, W3cDidDocument>,
-}
-
-impl DidKeriResolver {
-    /// Create an empty `did:keri` resolver.
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Register a `did:keri` document.
-    pub fn insert(&mut self, document: W3cDidDocument) -> Result<()> {
-        if document.id.method() != "keri" {
-            return Err(IdentityError::Protocol(
-                "did:keri resolver only accepts did:keri".to_owned(),
-            ));
-        }
-        document.validate()?;
-        self.documents.insert(document.id.clone(), document);
-        Ok(())
-    }
-}
-
-impl DidResolver for DidKeriResolver {
-    fn supports(&self, did: &Did) -> bool {
-        did.method() == "keri"
-    }
-
-    fn resolve_did(&self, did: &Did) -> Result<ResolvedDid> {
-        if !self.supports(did) {
-            return Err(IdentityError::Protocol(
-                "unsupported DID method for did:keri resolver".to_owned(),
-            ));
-        }
-        self.documents
-            .get(did)
-            .cloned()
-            .map(ResolvedDid::proofless)
-            .ok_or_else(|| IdentityError::Protocol("did:keri document not found".to_owned()))
-    }
-}
-
 /// Resolver for `did:key` identifiers with base58btc multicodec validation.
 #[derive(Clone, Debug, Default)]
 pub struct DidKeyResolver;

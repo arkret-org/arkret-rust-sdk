@@ -33,14 +33,14 @@ fn applet_ping_value() -> Value {
     })
 }
 
-fn identity_service_describe_value() -> Value {
+fn directory_service_describe_value() -> Value {
     serde_json::to_value(ServiceDescribe::development(
-        Did::new("did:webvh:z6mkfixture:identity.example").unwrap(),
+        Did::new("did:webvh:z6mkfixture:directory.example").unwrap(),
         TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
-        ServiceKind::IdentityRegistry,
+        ServiceKind::DirectoryService,
         Vec::new(),
         vec![arkret_models_discovery::TransportBinding::HttpJson {
-            base_url: "https://identity.example".to_owned(),
+            base_url: "https://directory.example".to_owned(),
             extension_profile_required: (),
         }],
     ))
@@ -49,7 +49,7 @@ fn identity_service_describe_value() -> Value {
 
 fn classify_decode(carrier: &str, value: Value) -> &'static str {
     let result = match carrier {
-        "service_describe" | "identity_service_describe" => {
+        "service_describe" | "directory_service_describe" => {
             serde_json::from_value::<ServiceDescribe>(value).map(|_| ())
         }
         "applet_ping" => serde_json::from_value::<AppletPingResponseBody>(value).map(|_| ()),
@@ -82,10 +82,10 @@ fn ak_sdk_024_runs_all_bootstrap_vector_cases_before_side_effects() {
         "describe_non_canonical",
         "describe_supported",
         "describe_unsupported",
-        "identity_service_describe_missing",
-        "identity_service_describe_non_canonical",
-        "identity_service_describe_supported",
-        "identity_service_describe_unsupported",
+        "directory_service_describe_missing",
+        "directory_service_describe_non_canonical",
+        "directory_service_describe_supported",
+        "directory_service_describe_unsupported",
     ]
     .into_iter()
     .collect();
@@ -96,7 +96,7 @@ fn ak_sdk_024_runs_all_bootstrap_vector_cases_before_side_effects() {
         let mut value = match carrier {
             "service_describe" => service_describe_value(),
             "applet_ping" => applet_ping_value(),
-            "identity_service_describe" => identity_service_describe_value(),
+            "directory_service_describe" => directory_service_describe_value(),
             other => panic!("unknown carrier {other}"),
         };
         let object = value.as_object_mut().unwrap();

@@ -1,8 +1,8 @@
 use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountDeviceRevocationGateRecord, DetachedSignatureAlgorithm, DeviceId, Did, DidCoreId,
-    DidUrl, EventId, Hash, PcrGenesisUnit, RealmId, RequestId, Result, ServiceOperationId,
-    TrustDomainId, WebOrigin, WireError, canonical, project_did_to_core_id,
+    EventId, Hash, PcrGenesisUnit, RealmId, RequestId, Result, ServiceOperationId, TrustDomainId,
+    WebOrigin, WireError, canonical, project_did_to_core_id,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -301,8 +301,6 @@ impl AccountDeviceSummary {
 }
 
 pub const IDENTITY_CREATION_CONTROL_PROOF_DOMAIN: &str = "ak.identity_creation_control_proof.v1\n";
-pub const ACCOUNT_REGISTRATION_CONTROL_PROOF_DOMAIN: &str =
-    "ak.account_registration_control_proof.v1\n";
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -403,7 +401,6 @@ pub const ACCOUNT_HANDOFF_ALLOWED_OPERATIONS: [AccountHandoffAllowedOperation; 7
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReservedIdentityCreation {
-    pub binding_kind: AccountBindingKind,
     pub principal_id: DidCoreId,
     pub did: Did,
     pub registration_anchor_digest: Hash,
@@ -417,7 +414,6 @@ impl ReservedIdentityCreation {
         let principal_id = project_did_to_core_id(&did)?;
         let registration_anchor_digest = principal_registration_anchor.canonical_digest()?;
         Ok(Self {
-            binding_kind: AccountBindingKind::IdentityCreation,
             principal_id,
             did,
             registration_anchor_digest,
@@ -434,7 +430,6 @@ pub enum IdentityCreationLeaseState {
     Active,
     Reserved,
     DidPublished,
-    DidValidated,
     PcrAccepted,
     AccountBound,
     Completed,
@@ -446,7 +441,6 @@ impl IdentityCreationLeaseState {
             Self::Active => "active",
             Self::Reserved => "reserved",
             Self::DidPublished => "did_published",
-            Self::DidValidated => "did_validated",
             Self::PcrAccepted => "pcr_accepted",
             Self::AccountBound => "account_bound",
             Self::Completed => "completed",
@@ -457,7 +451,7 @@ impl IdentityCreationLeaseState {
         match self {
             Self::Active => 0,
             Self::Reserved => 1,
-            Self::DidPublished | Self::DidValidated => 2,
+            Self::DidPublished => 2,
             Self::PcrAccepted => 3,
             Self::AccountBound => 4,
             Self::Completed => 5,
@@ -477,7 +471,6 @@ impl TryFrom<&str> for IdentityCreationLeaseState {
             "active" => Ok(Self::Active),
             "reserved" => Ok(Self::Reserved),
             "did_published" => Ok(Self::DidPublished),
-            "did_validated" => Ok(Self::DidValidated),
             "pcr_accepted" => Ok(Self::PcrAccepted),
             "account_bound" => Ok(Self::AccountBound),
             "completed" => Ok(Self::Completed),

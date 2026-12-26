@@ -1,7 +1,7 @@
 use super::*;
 
 /// Client-authored registration evidence before the Account Authority assigns
-/// the registry acceptance time.
+/// the time of durable Station acceptance.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -56,25 +56,16 @@ impl RegistrationDidEvidenceDraft {
         Ok(bytes)
     }
 
-    /// Attach the registry's own original acceptance time. That instant and
+    /// Attach the original time of durable Station acceptance. That instant and
     /// `control_proof.created_at` come from independent Authority clocks, so
     /// their order is never compared.
     pub fn accept(self, accepted_at: Timestamp) -> Result<RegistrationDidEvidence> {
         self.validate_shape()?;
-        self.finish(RegistrationTime::Accepted(accepted_at))
-    }
-
-    /// Freeze the time the owning verifier first durably accepted an existing DID.
-    pub fn finalize_published(self, validated_at: Timestamp) -> Result<RegistrationDidEvidence> {
-        self.finish(RegistrationTime::Validated(validated_at))
-    }
-
-    pub(super) fn finish(self, time: RegistrationTime) -> Result<RegistrationDidEvidence> {
         let evidence = RegistrationDidEvidence {
             principal_id: self.principal_id,
             did: self.did,
             adapter_version: self.adapter_version,
-            time,
+            accepted_at,
             method_history_head: self.method_history_head,
             version_id: self.version_id,
             control_key_digest: self.control_key_digest,
@@ -86,33 +77,13 @@ impl RegistrationDidEvidenceDraft {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum RegistrationTime {
-    Accepted(Timestamp),
-    Validated(Timestamp),
-}
-
 /// Frozen DID evidence captured when this PCR registration was accepted.
 /// It is historical input: verifiers must never replace it with a current DID
 /// document or current method head.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(try_from = "RegistrationEvidenceWire")]
-pub struct RegistrationDidEvidence {
-    pub principal_id: DidCoreId,
-    pub did: Did,
-    pub adapter_version: String,
-    pub(super) time: RegistrationTime,
-    pub method_history_head: String,
-    pub version_id: String,
-    pub control_key_digest: Hash,
-    pub method_evidence: DidBindingEvidenceReceipt,
-    pub control_proof: crate::ProtocolSignature,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(remote = "Self", deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub(super) struct AcceptedRegistrationDidEvidence {
+pub struct RegistrationDidEvidence {
     pub principal_id: DidCoreId,
     pub did: Did,
     pub adapter_version: String,
@@ -125,121 +96,27 @@ pub(super) struct AcceptedRegistrationDidEvidence {
     pub control_proof: crate::ProtocolSignature,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub(super) struct PublishedRegistrationDidEvidence {
-    pub principal_id: DidCoreId,
-    pub did: Did,
-    pub adapter_version: String,
-    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub validated_at: Timestamp,
-    pub method_history_head: String,
-    pub version_id: String,
-    pub control_key_digest: Hash,
-    pub method_evidence: DidBindingEvidenceReceipt,
-    pub control_proof: crate::ProtocolSignature,
-}
-
-#[derive(Serialize, Deserialize)]
-#[serde(untagged)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub(super) enum RegistrationEvidenceWire {
-    Accepted(AcceptedRegistrationDidEvidence),
-    Published(PublishedRegistrationDidEvidence),
-}
-
-#[cfg(feature = "openapi")]
-impl salvo_oapi::ToSchema for RegistrationDidEvidence {
-    fn to_schema(
-        components: &mut salvo_oapi::Components,
-    ) -> salvo_oapi::RefOr<salvo_oapi::schema::Schema> {
-        RegistrationEvidenceWire::to_schema(components)
-    }
-}
-
-impl TryFrom<RegistrationEvidenceWire> for RegistrationDidEvidence {
-    type Error = WireError;
-    fn try_from(wire: RegistrationEvidenceWire) -> Result<Self> {
-        let evidence = match wire {
-            RegistrationEvidenceWire::Accepted(value) => Self {
-                principal_id: value.principal_id,
-                did: value.did,
-                adapter_version: value.adapter_version,
-                method_history_head: value.method_history_head,
-                version_id: value.version_id,
-                control_key_digest: value.control_key_digest,
-                method_evidence: value.method_evidence,
-                control_proof: value.control_proof,
-                time: RegistrationTime::Accepted(value.accepted_at),
-            },
-            RegistrationEvidenceWire::Published(value) => Self {
-                principal_id: value.principal_id,
-                did: value.did,
-                adapter_version: value.adapter_version,
-                method_history_head: value.method_history_head,
-                version_id: value.version_id,
-                control_key_digest: value.control_key_digest,
-                method_evidence: value.method_evidence,
-                control_proof: value.control_proof,
-                time: RegistrationTime::Validated(value.validated_at),
-            },
-        };
-        evidence.validate_shape()?;
+impl<'de> Deserialize<'de> for RegistrationDidEvidence {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let evidence = Self::deserialize(deserializer)?;
+        evidence
+            .validate_shape()
+            .map_err(serde::de::Error::custom)?;
         Ok(evidence)
     }
 }
-
 impl Serialize for RegistrationDidEvidence {
     fn serialize<S: serde::Serializer>(
         &self,
         serializer: S,
     ) -> std::result::Result<S::Ok, S::Error> {
         self.validate_shape().map_err(serde::ser::Error::custom)?;
-        match self.time {
-            RegistrationTime::Accepted(accepted_at) => AcceptedRegistrationDidEvidence {
-                accepted_at,
-                principal_id: self.principal_id.clone(),
-                did: self.did.clone(),
-                adapter_version: self.adapter_version.clone(),
-                method_history_head: self.method_history_head.clone(),
-                version_id: self.version_id.clone(),
-                control_key_digest: self.control_key_digest.clone(),
-                method_evidence: self.method_evidence.clone(),
-                control_proof: self.control_proof.clone(),
-            }
-            .serialize(serializer),
-            RegistrationTime::Validated(validated_at) => PublishedRegistrationDidEvidence {
-                validated_at,
-                principal_id: self.principal_id.clone(),
-                did: self.did.clone(),
-                adapter_version: self.adapter_version.clone(),
-                method_history_head: self.method_history_head.clone(),
-                version_id: self.version_id.clone(),
-                control_key_digest: self.control_key_digest.clone(),
-                method_evidence: self.method_evidence.clone(),
-                control_proof: self.control_proof.clone(),
-            }
-            .serialize(serializer),
-        }
+        Self::serialize(self, serializer)
     }
 }
-
 impl RegistrationDidEvidence {
-    pub fn accepted_at(&self) -> Option<Timestamp> {
-        match self.time {
-            RegistrationTime::Accepted(at) => Some(at),
-            RegistrationTime::Validated(_) => None,
-        }
-    }
-
-    pub fn validated_at(&self) -> Option<Timestamp> {
-        match self.time {
-            RegistrationTime::Validated(at) => Some(at),
-            RegistrationTime::Accepted(_) => None,
-        }
-    }
-
     pub fn validate_shape(&self) -> Result<()> {
         validate_registration_did_evidence_fields(
             &self.principal_id,

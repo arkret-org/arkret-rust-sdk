@@ -358,10 +358,8 @@ mod tests {
     use std::collections::BTreeMap;
     use std::sync::{Arc, Mutex};
 
-    use arkret_models_identity::service_identity::{CanonicalServiceUrl, ServiceRegistrationKey};
-    use arkret_signatures::webvh::{
-        ServiceRegistrationInceptionInput, prepare_service_registration_inception,
-    };
+    use arkret_models_identity::service_identity::CanonicalServiceUrl;
+    use arkret_signatures::webvh::{ServiceInceptionInput, prepare_service_inception};
     use rand_core::SeedableRng as _;
 
     use super::*;
@@ -369,18 +367,13 @@ mod tests {
     type Materials = BTreeMap<String, (String, Vec<u8>)>;
 
     fn fixture() -> (Did, Materials) {
-        let provider = Url::parse("https://identity.example/").unwrap();
-        let registration = ServiceRegistrationKey::new(
-            ServiceKind::Station,
-            CanonicalServiceUrl::new("https://station.example/").unwrap(),
-        )
-        .unwrap();
+        let registration = CanonicalServiceUrl::new("https://station.example/").unwrap();
         let mut rng = rand_chacha::ChaCha20Rng::seed_from_u64(1725);
-        let prepared = prepare_service_registration_inception(
+        let prepared = prepare_service_inception(
             &mut rng,
-            &ServiceRegistrationInceptionInput {
-                provider_endpoint: &provider,
-                registration_key: &registration,
+            &ServiceInceptionInput {
+                principal_endpoint: &registration.as_url(),
+                local_id: "service",
                 also_known_as: &[],
                 version_created_at: arkret_canonical::Timestamp::now()
                     - jiff::SignedDuration::from_mins(1),
@@ -409,7 +402,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn remote_station_route_comes_from_signed_method_not_its_hosting_origin() {
+    async fn self_hosted_station_route_comes_from_verified_native_history() {
         let (did, materials) = fixture();
         let seen = Arc::new(Mutex::new(Vec::new()));
         let requests = seen.clone();
@@ -431,7 +424,7 @@ mod tests {
         assert_eq!(seen.len(), 2);
         assert!(
             seen.iter()
-                .all(|url| Url::parse(url).unwrap().host_str() == Some("identity.example"))
+                .all(|url| Url::parse(url).unwrap().host_str() == Some("station.example"))
         );
         assert_eq!(seen[0], DidWebvhResolver::log_url(&did).unwrap());
         assert_eq!(seen[1], DidWebvhResolver::document_url(&did).unwrap());

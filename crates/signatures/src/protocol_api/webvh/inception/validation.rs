@@ -203,12 +203,12 @@ pub fn webvh_next_key_hash(public_key_multibase: &str) -> Result<String, WebvhIn
     Ok(webvh_next_key_hash_value(public_key_multibase))
 }
 
-pub(super) fn did_submit_body(
+pub(super) fn did_webvh_operation(
     did: &str,
     sequence: u64,
-    previous_event_digest: Option<Hash>,
+
     operation: Value,
-) -> Result<DidOperationSubmitRequestBody, WebvhInceptionError> {
+) -> Result<WebvhRegistrationOperation, WebvhInceptionError> {
     let typed_did = Did::new(did.to_owned())
         .map_err(|error| WebvhInceptionError::InvalidDid(error.to_string()))?;
     let Value::Object(operation) = operation else {
@@ -216,31 +216,22 @@ pub(super) fn did_submit_body(
             "did:webvh operation must be a JSON object".to_owned(),
         ));
     };
-    Ok(DidOperationSubmitRequestBody {
+    Ok(WebvhRegistrationOperation {
         did: typed_did,
         did_method: arkret_models_identity::DidMethodName::Webvh,
         sequence: Some(sequence),
-        previous_event_digest,
+
         operation: operation.into_iter().collect(),
     })
 }
 
-pub(super) fn identity_document_url(
+pub(super) fn identity_log_url(
     endpoint: &Url,
-    did: &str,
+    local_id: &str,
 ) -> Result<String, WebvhInceptionError> {
-    let mut url = endpoint
-        .join("/_arkret/root/identity/document")
+    let url = endpoint
+        .join(&format!("/webvh/{local_id}/did.jsonl"))
         .map_err(WebvhInceptionError::InvalidEndpoint)?;
-    url.query_pairs_mut().append_pair("did", did);
-    Ok(url.to_string())
-}
-
-pub(super) fn identity_log_url(endpoint: &Url, did: &str) -> Result<String, WebvhInceptionError> {
-    let mut url = endpoint
-        .join("/_arkret/root/identity/log")
-        .map_err(WebvhInceptionError::InvalidEndpoint)?;
-    url.query_pairs_mut().append_pair("did", did);
     Ok(url.to_string())
 }
 
@@ -323,7 +314,7 @@ pub(super) fn encode_ed25519_pubkey_multibase(public_key: &[u8; 32]) -> String {
     arkret_canonical::ed25519_pubkey_to_did_key_multibase(public_key)
 }
 
-/// Derive the embedded provider authority. Returns (method_authority,
+/// Derive the self-hosted authority. Returns (method_authority,
 /// https_authority) â€” the first uses `%3A` for ports (DID-syntax safe), the
 /// second uses a literal colon (URL-syntax safe).
 pub(super) fn authority_pair(endpoint: &Url) -> Result<(String, String), WebvhInceptionError> {
@@ -339,7 +330,7 @@ pub(super) fn authority_pair(endpoint: &Url) -> Result<(String, String), WebvhIn
     ))
 }
 
-/// Apply the embedded-provider local-id profile so the local_id we send is
+/// Apply the self-hosted local-id profile so the local_id we send is
 /// guaranteed accepted on the wire.
 pub(super) fn normalize_local_id(value: &str) -> Option<String> {
     let normalized = value.trim().trim_start_matches('@').to_ascii_lowercase();

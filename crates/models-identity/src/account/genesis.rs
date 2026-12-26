@@ -1,36 +1,5 @@
 use super::*;
 
-impl AccountRegistrationControlProof {
-    pub fn validate_shape(&self) -> Result<()> {
-        if self.identity_creation_lease_handle.is_empty()
-            || self.lease_fence == 0
-            || self.genesis_unit_kinds != PCR_GENESIS_UNIT_KINDS
-            || self.signature_algorithm != DetachedSignatureAlgorithm::Ed25519
-            || self.did_version_id.is_empty()
-            || self.dpop_jkt.is_empty()
-            || self.signature.is_empty()
-            || project_did_to_core_id(&self.did)?.as_str() != self.principal_id.as_str()
-            || !self.verification_method.as_str().starts_with("did:key:")
-        {
-            return Err(WireError::Protocol(
-                "published DID registration control proof violates its closed transcript"
-                    .to_owned(),
-            ));
-        }
-        Ok(())
-    }
-
-    pub fn canonical_signing_bytes(&self) -> Result<Vec<u8>> {
-        self.validate_shape()?;
-        let value = canonical::unsigned_value(self, &["signature"])?;
-        let mut bytes = ACCOUNT_REGISTRATION_CONTROL_PROOF_DOMAIN
-            .as_bytes()
-            .to_vec();
-        bytes.extend(canonical::canonical_json_bytes(&value)?);
-        Ok(bytes)
-    }
-}
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum PcrGenesisUnitKind {
@@ -412,94 +381,6 @@ impl IdentityCreationRegistration {
     }
 }
 
-/// Complete account initialization material for an already-published DID.
-/// The outer control proof and the Account Authority's live lease checks remain
-/// separate obligations; this object never publishes or hosts a DID operation.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PublishedIdentityRegistration {
-    pub identity_creation_lease_handle: String,
-    pub lease_fence: u64,
-    pub principal_registration_anchor: PrincipalRegistrationAnchor,
-    pub registration_did_evidence_draft: arkret_wire::RegistrationDidEvidenceDraft,
-    pub pcr_genesis_unit: PcrGenesisUnit,
-    pub initial_session: InitialSessionGrantIntent,
-}
-
-impl PublishedIdentityRegistration {
-    pub fn validate_against(&self, proof: &AccountRegistrationControlProof) -> Result<()> {
-        proof.validate_shape()?;
-        self.principal_registration_anchor.validate()?;
-        self.registration_did_evidence_draft.validate_shape()?;
-        self.pcr_genesis_unit.validate_ordered_envelopes()?;
-        self.initial_session.validate()?;
-        if self.initial_session.canonical_request_digest()? != proof.initial_session_request_digest
-            || self
-                .initial_session
-                .session_public_key
-                .thumbprint_sha256()?
-                != proof.dpop_jkt
-            || self.identity_creation_lease_handle != proof.identity_creation_lease_handle
-            || self.lease_fence != proof.lease_fence
-            || &proof.did != self.principal_registration_anchor.did()
-            || self.registration_did_evidence_draft.principal_id != proof.principal_id
-            || self.registration_did_evidence_draft.did != proof.did
-            || self.registration_did_evidence_draft.version_id != proof.did_version_id
-            || self.registration_did_evidence_draft.method_history_head
-                != self
-                    .principal_registration_anchor
-                    .declared_method_history_head()?
-                    .as_str()
-            || self.registration_did_evidence_draft.control_key_digest != proof.control_key_digest
-            || project_did_to_core_id(&proof.did)?.as_str() != proof.principal_id.as_str()
-            || self.principal_registration_anchor.canonical_digest()?
-                != proof.registration_anchor_digest
-            || self
-                .pcr_genesis_unit
-                .create()
-                .actor_id
-                .signing_principal_id()
-                != Some(&proof.principal_id)
-            || self.pcr_genesis_unit.create().require_realm_id()? != proof.pcr_realm_id
-            || Hash::new(canonical::canonical_sha256(
-                &self.pcr_genesis_unit.create().payload,
-            )?)? != proof.realm_create_payload_digest
-            || Hash::new(canonical::canonical_sha256(
-                &self.pcr_genesis_unit.founding_authorize().payload,
-            )?)? != proof.founding_authorize_payload_digest
-        {
-            return Err(WireError::Protocol(
-                "published account initialization does not match its control proof".to_owned(),
-            ));
-        }
-        let descriptor_device_id = self
-            .pcr_genesis_unit
-            .create()
-            .payload
-            .get("object")
-            .and_then(Value::as_object)
-            .and_then(|object| object.get("founding_device_descriptor"))
-            .and_then(Value::as_object)
-            .and_then(|descriptor| descriptor.get("device_id"))
-            .and_then(Value::as_str);
-        if descriptor_device_id != Some(self.initial_session.device_id.as_str()) {
-            return Err(WireError::Protocol(
-                "initial session device_id does not match founding device descriptor".to_owned(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AccountBindingKind {
-    PublishedDid,
-    IdentityCreation,
-}
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -512,7 +393,6 @@ pub enum IdentityCreationOperationStatus {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AccountBindingReceipt {
-    pub binding_kind: AccountBindingKind,
     pub account_authority_id: DidCoreId,
     pub account_subject: Hash,
     pub principal_id: DidCoreId,
@@ -536,8 +416,6 @@ impl AccountBindingReceipt {
             || self.lease_fence == 0
             || self.did_version_id.is_empty()
             || project_did_to_core_id(&self.did)? != self.principal_id
-            || (self.binding_kind == AccountBindingKind::PublishedDid
-                && self.operation_status != IdentityCreationOperationStatus::Accepted)
         {
             return Err(WireError::Protocol(
                 "invalid registration binding metadata".into(),

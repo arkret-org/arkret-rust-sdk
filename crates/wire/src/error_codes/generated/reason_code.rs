@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=411, reserved_not_emitted=5
+// Entries: reason_codes=399, reserved_not_emitted=5
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -469,23 +469,14 @@ pub enum ReasonCode {
     /// while omitting its required Event/generation binding is an internal projection-integrity
     /// failure, not this ordinary authorization outcome.
     DeviceUnauthorized,
-    /// A DID operation attempted to create or register a DID that already exists under the
-    /// registry's uniqueness rules.
-    DidAlreadyExists,
     /// The proposed current resolution is not a valid method-native same-core successor. A valid
     /// PCR author proof alone cannot advance it.
     DidMethodSuccessorInvalid,
-    /// The requested DID cannot be found under the active identity registry and anti-enumeration
-    /// policy.
-    DidNotFound,
     /// An explicitly selected DID-root authentication factor or sensitive account-control
     /// transition requires its operation-specific fresh DID proof. Soft logout does not use this
     /// code as a refresh challenge: it requires full reauthentication to a fresh AccountHandoff
     /// or an explicit account-control action.
     DidProofRequired,
-    /// The requested DID exists in historical registry state but has been deactivated, revoked,
-    /// or superseded.
-    DidRevoked,
     /// A declared digest does not match the transferred content.
     DigestMismatch,
     /// The ak.self.events.command.submit.v1 Direct Conversation binding-integrity stage rejected
@@ -1035,38 +1026,6 @@ pub enum ReasonCode {
     /// artifacts/schemas/recovery-session.schema.json; completion ownership is defined in
     /// zh/identity/security-transactions.md §2.
     OperatorRejected,
-    /// The referenced organization registration challenge is unknown, expired, already consumed
-    /// without an exact successful-replay ledger match, or its purpose / audience / origin /
-    /// trust_domain / local_admin_subject / requested_scopes binding does not match the
-    /// submitted request. On first success the registry atomically records (challenge_id,
-    /// canonical_request_digest, outcome): a byte-identical retry returns that outcome, while
-    /// the same challenge with a different digest fails here rather than authorising a second
-    /// intent.
-    OrganizationRegistrationChallengeInvalid,
-    /// The method-native control proof fails verification, was produced under a different
-    /// signing context, does not bind the submitted challenge / organization / version_id, or
-    /// its signer is not in the organization DID's control relationship at the pinned version.
-    /// Resolvability of the DID is never accepted in place of this proof.
-    OrganizationRegistrationControlProofInvalid,
-    /// proof_kind=governance_quorum but fewer than min_signature_count distinct valid governance
-    /// signatures were supplied, or two signatures resolve to the same verification method. JSON
-    /// Schema cannot compare the array length against the declared threshold, so the receiver
-    /// enforces it and fails closed rather than accepting a partial quorum.
-    OrganizationRegistrationQuorumNotMet,
-    /// The local organization binding generation is revoked, which is terminal. This also covers
-    /// an older generation atomically terminated with reason
-    /// organization_registration_superseded when a new current generation was opened. Refresh
-    /// MUST NOT revive it, and a receipt from it MUST NOT authorize after the current-generation
-    /// pointer advances: a binding withdrawn locally, superseded by changed admin/scopes, or
-    /// forced to revoked because the external DID was deactivated can only be replaced by a
-    /// fresh registration with a new challenge and proof.
-    OrganizationRegistrationRevoked,
-    /// The organization binding is stale â€” the pinned version no longer reflects current
-    /// control after a controller rotation, or the receipt has passed expires_at â€” and
-    /// the attempted operation is on a high-risk path. Low-risk reads may still proceed;
-    /// high-risk paths MUST fail closed until a successful refresh, so that one first-time proof
-    /// cannot authorise the relationship indefinitely.
-    OrganizationRegistrationStale,
     /// A higher-priority outgoing contact request is active.
     OutgoingHigherPriorityRequestActive,
     /// A parameter value is syntactically or semantically invalid.
@@ -1569,23 +1528,12 @@ pub enum ReasonCode {
     /// or whose genesis envelope sets series_sequence != 0. See
     /// zh/crypto-media/device-trust-and-recovery.md §4.1.
     SeriesSeqNotMonotonic,
-    /// The service registration key or declared public base is already bound to a different DID,
-    /// inception operation, or control root. Providers MUST return this error instead of minting
-    /// a fork.
-    ServiceIdentityConflict,
-    /// The configured Service Identity Provider is temporarily unreachable or unavailable.
-    /// Callers may retry without changing the registration request.
-    ServiceIdentityProviderUnavailable,
     /// Service is not in the Realm's plaintext_visible_services policy; plaintext-bound
     /// operation refused.
     ServiceNotPlaintextVisible,
     /// A service did:webvh inception or rotation omitted the sole next-key commitment, supplied
-    /// more than one update/next key, or failed to open the previous nextKeyHashes commitment.
-    /// Providers and resolvers MUST fail closed as service_registration_denied.
+    /// more than one update/next key, or failed the predecessor nextKeyHashes commitment check.
     ServicePrerotationInvalid,
-    /// A service-registration request is well formed but its signed inception, service type,
-    /// canonical public base, or control proof violates the Provider profile.
-    ServiceRegistrationDenied,
     /// The method-native service evidence conflicts with the durable accepted DID history prefix.
     ServiceRouteFork,
     /// The service or a required upstream dependency is unavailable; callers MAY retry according
@@ -1830,8 +1778,8 @@ pub enum ReasonCode {
     /// JSON bindings MUST reject the request before reading or decompressing the body; see
     /// zh/conformance/scalability-constraints.md section 2.1.4.
     UnsupportedContentEncoding,
-    /// The DID method is syntactically valid but not supported by the active identity registry
-    /// or resolver policy.
+    /// The DID method is syntactically valid but not supported by the active Arkret DID method
+    /// adapter or registration policy.
     UnsupportedDidMethod,
     /// Per-item algorithm-agility failure: a critical digest prefix is not an active
     /// digest-suite registry row. Receiver MUST fail closed.
@@ -1855,10 +1803,6 @@ pub enum ReasonCode {
     /// The WebSocket open frame names an unknown operation_id or an operation not advertised for
     /// the WebSocket binding.
     UnsupportedOperationVersion,
-    /// A requested delegated scope is outside the closed organization registration scope set, or
-    /// this deployment does not offer it. The scope vocabulary is closed so that a deployment
-    /// cannot mint administrative authority the organization never consented to.
-    UnsupportedOrganizationRegistrationScope,
     /// The target device has not opted into the selected notification profile. Return this
     /// rejection only in the per-device notify outcome.
     UnsupportedProfile,
@@ -2055,11 +1999,8 @@ impl ReasonCode {
         "device_reanchor_authorize_mismatch";
     pub const DEVICE_REVOKED: &'static str = "device_revoked";
     pub const DEVICE_UNAUTHORIZED: &'static str = "device_unauthorized";
-    pub const DID_ALREADY_EXISTS: &'static str = "did_already_exists";
     pub const DID_METHOD_SUCCESSOR_INVALID: &'static str = "did_method_successor_invalid";
-    pub const DID_NOT_FOUND: &'static str = "did_not_found";
     pub const DID_PROOF_REQUIRED: &'static str = "did_proof_required";
-    pub const DID_REVOKED: &'static str = "did_revoked";
     pub const DIGEST_MISMATCH: &'static str = "digest_mismatch";
     pub const DIRECT_CONVERSATION_BINDING_INVALID: &'static str =
         "direct_conversation_binding_invalid";
@@ -2192,14 +2133,6 @@ impl ReasonCode {
     pub const OK: &'static str = "ok";
     pub const OPERATION_SELECTOR_REQUIRED: &'static str = "operation_selector_required";
     pub const OPERATOR_REJECTED: &'static str = "operator_rejected";
-    pub const ORGANIZATION_REGISTRATION_CHALLENGE_INVALID: &'static str =
-        "organization_registration_challenge_invalid";
-    pub const ORGANIZATION_REGISTRATION_CONTROL_PROOF_INVALID: &'static str =
-        "organization_registration_control_proof_invalid";
-    pub const ORGANIZATION_REGISTRATION_QUORUM_NOT_MET: &'static str =
-        "organization_registration_quorum_not_met";
-    pub const ORGANIZATION_REGISTRATION_REVOKED: &'static str = "organization_registration_revoked";
-    pub const ORGANIZATION_REGISTRATION_STALE: &'static str = "organization_registration_stale";
     pub const OUTGOING_HIGHER_PRIORITY_REQUEST_ACTIVE: &'static str =
         "outgoing_higher_priority_request_active";
     pub const PARAM_INVALID: &'static str = "param_invalid";
@@ -2331,12 +2264,8 @@ impl ReasonCode {
     pub const SERIES_CHAIN_BROKEN: &'static str = "series_chain_broken";
     pub const SERIES_PREDECESSOR_NOT_FOUND: &'static str = "series_predecessor_not_found";
     pub const SERIES_SEQ_NOT_MONOTONIC: &'static str = "series_seq_not_monotonic";
-    pub const SERVICE_IDENTITY_CONFLICT: &'static str = "service_identity_conflict";
-    pub const SERVICE_IDENTITY_PROVIDER_UNAVAILABLE: &'static str =
-        "service_identity_provider_unavailable";
     pub const SERVICE_NOT_PLAINTEXT_VISIBLE: &'static str = "service_not_plaintext_visible";
     pub const SERVICE_PREROTATION_INVALID: &'static str = "service_prerotation_invalid";
-    pub const SERVICE_REGISTRATION_DENIED: &'static str = "service_registration_denied";
     pub const SERVICE_ROUTE_FORK: &'static str = "service_route_fork";
     pub const SERVICE_UNAVAILABLE: &'static str = "service_unavailable";
     pub const SESSION_FOCUS_ALREADY_COMMITTED: &'static str = "session_focus_already_committed";
@@ -2401,8 +2330,6 @@ impl ReasonCode {
     pub const UNSUPPORTED_HPKE_SUITE: &'static str = "unsupported_hpke_suite";
     pub const UNSUPPORTED_MEDIA_POLICY: &'static str = "unsupported_media_policy";
     pub const UNSUPPORTED_OPERATION_VERSION: &'static str = "unsupported_operation_version";
-    pub const UNSUPPORTED_ORGANIZATION_REGISTRATION_SCOPE: &'static str =
-        "unsupported_organization_registration_scope";
     pub const UNSUPPORTED_PROFILE: &'static str = "unsupported_profile";
     pub const UNSUPPORTED_PROFILE_PATCH_PATH: &'static str = "unsupported_profile_patch_path";
     pub const UNSUPPORTED_PROTOCOL_VERSION: &'static str = "unsupported_protocol_version";
@@ -2531,11 +2458,8 @@ impl ReasonCode {
             Self::DeviceReanchorAuthorizeMismatch => Self::DEVICE_REANCHOR_AUTHORIZE_MISMATCH,
             Self::DeviceRevoked => Self::DEVICE_REVOKED,
             Self::DeviceUnauthorized => Self::DEVICE_UNAUTHORIZED,
-            Self::DidAlreadyExists => Self::DID_ALREADY_EXISTS,
             Self::DidMethodSuccessorInvalid => Self::DID_METHOD_SUCCESSOR_INVALID,
-            Self::DidNotFound => Self::DID_NOT_FOUND,
             Self::DidProofRequired => Self::DID_PROOF_REQUIRED,
-            Self::DidRevoked => Self::DID_REVOKED,
             Self::DigestMismatch => Self::DIGEST_MISMATCH,
             Self::DirectConversationBindingInvalid => Self::DIRECT_CONVERSATION_BINDING_INVALID,
             Self::DirectConversationFoundingUnitInvalid => {
@@ -2671,17 +2595,6 @@ impl ReasonCode {
             Self::Ok => Self::OK,
             Self::OperationSelectorRequired => Self::OPERATION_SELECTOR_REQUIRED,
             Self::OperatorRejected => Self::OPERATOR_REJECTED,
-            Self::OrganizationRegistrationChallengeInvalid => {
-                Self::ORGANIZATION_REGISTRATION_CHALLENGE_INVALID
-            }
-            Self::OrganizationRegistrationControlProofInvalid => {
-                Self::ORGANIZATION_REGISTRATION_CONTROL_PROOF_INVALID
-            }
-            Self::OrganizationRegistrationQuorumNotMet => {
-                Self::ORGANIZATION_REGISTRATION_QUORUM_NOT_MET
-            }
-            Self::OrganizationRegistrationRevoked => Self::ORGANIZATION_REGISTRATION_REVOKED,
-            Self::OrganizationRegistrationStale => Self::ORGANIZATION_REGISTRATION_STALE,
             Self::OutgoingHigherPriorityRequestActive => {
                 Self::OUTGOING_HIGHER_PRIORITY_REQUEST_ACTIVE
             }
@@ -2813,11 +2726,8 @@ impl ReasonCode {
             Self::SeriesChainBroken => Self::SERIES_CHAIN_BROKEN,
             Self::SeriesPredecessorNotFound => Self::SERIES_PREDECESSOR_NOT_FOUND,
             Self::SeriesSeqNotMonotonic => Self::SERIES_SEQ_NOT_MONOTONIC,
-            Self::ServiceIdentityConflict => Self::SERVICE_IDENTITY_CONFLICT,
-            Self::ServiceIdentityProviderUnavailable => Self::SERVICE_IDENTITY_PROVIDER_UNAVAILABLE,
             Self::ServiceNotPlaintextVisible => Self::SERVICE_NOT_PLAINTEXT_VISIBLE,
             Self::ServicePrerotationInvalid => Self::SERVICE_PREROTATION_INVALID,
-            Self::ServiceRegistrationDenied => Self::SERVICE_REGISTRATION_DENIED,
             Self::ServiceRouteFork => Self::SERVICE_ROUTE_FORK,
             Self::ServiceUnavailable => Self::SERVICE_UNAVAILABLE,
             Self::SessionFocusAlreadyCommitted => Self::SESSION_FOCUS_ALREADY_COMMITTED,
@@ -2882,9 +2792,6 @@ impl ReasonCode {
             Self::UnsupportedHpkeSuite => Self::UNSUPPORTED_HPKE_SUITE,
             Self::UnsupportedMediaPolicy => Self::UNSUPPORTED_MEDIA_POLICY,
             Self::UnsupportedOperationVersion => Self::UNSUPPORTED_OPERATION_VERSION,
-            Self::UnsupportedOrganizationRegistrationScope => {
-                Self::UNSUPPORTED_ORGANIZATION_REGISTRATION_SCOPE
-            }
             Self::UnsupportedProfile => Self::UNSUPPORTED_PROFILE,
             Self::UnsupportedProfilePatchPath => Self::UNSUPPORTED_PROFILE_PATCH_PATH,
             Self::UnsupportedProtocolVersion => Self::UNSUPPORTED_PROTOCOL_VERSION,
@@ -3018,11 +2925,8 @@ impl ReasonCode {
             Self::DEVICE_REANCHOR_AUTHORIZE_MISMATCH => Self::DeviceReanchorAuthorizeMismatch,
             Self::DEVICE_REVOKED => Self::DeviceRevoked,
             Self::DEVICE_UNAUTHORIZED => Self::DeviceUnauthorized,
-            Self::DID_ALREADY_EXISTS => Self::DidAlreadyExists,
             Self::DID_METHOD_SUCCESSOR_INVALID => Self::DidMethodSuccessorInvalid,
-            Self::DID_NOT_FOUND => Self::DidNotFound,
             Self::DID_PROOF_REQUIRED => Self::DidProofRequired,
-            Self::DID_REVOKED => Self::DidRevoked,
             Self::DIGEST_MISMATCH => Self::DigestMismatch,
             Self::DIRECT_CONVERSATION_BINDING_INVALID => Self::DirectConversationBindingInvalid,
             Self::DIRECT_CONVERSATION_FOUNDING_UNIT_INVALID => {
@@ -3158,17 +3062,6 @@ impl ReasonCode {
             Self::OK => Self::Ok,
             Self::OPERATION_SELECTOR_REQUIRED => Self::OperationSelectorRequired,
             Self::OPERATOR_REJECTED => Self::OperatorRejected,
-            Self::ORGANIZATION_REGISTRATION_CHALLENGE_INVALID => {
-                Self::OrganizationRegistrationChallengeInvalid
-            }
-            Self::ORGANIZATION_REGISTRATION_CONTROL_PROOF_INVALID => {
-                Self::OrganizationRegistrationControlProofInvalid
-            }
-            Self::ORGANIZATION_REGISTRATION_QUORUM_NOT_MET => {
-                Self::OrganizationRegistrationQuorumNotMet
-            }
-            Self::ORGANIZATION_REGISTRATION_REVOKED => Self::OrganizationRegistrationRevoked,
-            Self::ORGANIZATION_REGISTRATION_STALE => Self::OrganizationRegistrationStale,
             Self::OUTGOING_HIGHER_PRIORITY_REQUEST_ACTIVE => {
                 Self::OutgoingHigherPriorityRequestActive
             }
@@ -3300,11 +3193,8 @@ impl ReasonCode {
             Self::SERIES_CHAIN_BROKEN => Self::SeriesChainBroken,
             Self::SERIES_PREDECESSOR_NOT_FOUND => Self::SeriesPredecessorNotFound,
             Self::SERIES_SEQ_NOT_MONOTONIC => Self::SeriesSeqNotMonotonic,
-            Self::SERVICE_IDENTITY_CONFLICT => Self::ServiceIdentityConflict,
-            Self::SERVICE_IDENTITY_PROVIDER_UNAVAILABLE => Self::ServiceIdentityProviderUnavailable,
             Self::SERVICE_NOT_PLAINTEXT_VISIBLE => Self::ServiceNotPlaintextVisible,
             Self::SERVICE_PREROTATION_INVALID => Self::ServicePrerotationInvalid,
-            Self::SERVICE_REGISTRATION_DENIED => Self::ServiceRegistrationDenied,
             Self::SERVICE_ROUTE_FORK => Self::ServiceRouteFork,
             Self::SERVICE_UNAVAILABLE => Self::ServiceUnavailable,
             Self::SESSION_FOCUS_ALREADY_COMMITTED => Self::SessionFocusAlreadyCommitted,
@@ -3369,9 +3259,6 @@ impl ReasonCode {
             Self::UNSUPPORTED_HPKE_SUITE => Self::UnsupportedHpkeSuite,
             Self::UNSUPPORTED_MEDIA_POLICY => Self::UnsupportedMediaPolicy,
             Self::UNSUPPORTED_OPERATION_VERSION => Self::UnsupportedOperationVersion,
-            Self::UNSUPPORTED_ORGANIZATION_REGISTRATION_SCOPE => {
-                Self::UnsupportedOrganizationRegistrationScope
-            }
             Self::UNSUPPORTED_PROFILE => Self::UnsupportedProfile,
             Self::UNSUPPORTED_PROFILE_PATCH_PATH => Self::UnsupportedProfilePatchPath,
             Self::UNSUPPORTED_PROTOCOL_VERSION => Self::UnsupportedProtocolVersion,
@@ -3862,23 +3749,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         applies_to: &["http"],
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::DID_ALREADY_EXISTS,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::DID_METHOD_SUCCESSOR_INVALID,
         applies_to: &["http"],
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::DID_NOT_FOUND,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::DID_PROOF_REQUIRED,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::DID_REVOKED,
         applies_to: &["http"],
     },
     ReasonCodeDescriptor {
@@ -4353,26 +4228,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         applies_to: &["device_recovery"],
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::ORGANIZATION_REGISTRATION_CHALLENGE_INVALID,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::ORGANIZATION_REGISTRATION_CONTROL_PROOF_INVALID,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::ORGANIZATION_REGISTRATION_QUORUM_NOT_MET,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::ORGANIZATION_REGISTRATION_REVOKED,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::ORGANIZATION_REGISTRATION_STALE,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::OUTGOING_HIGHER_PRIORITY_REQUEST_ACTIVE,
         applies_to: &["http"],
     },
@@ -4843,24 +4698,12 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         applies_to: &["schema_validation", "state_resolution", "http"],
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::SERVICE_IDENTITY_CONFLICT,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::SERVICE_IDENTITY_PROVIDER_UNAVAILABLE,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::SERVICE_NOT_PLAINTEXT_VISIBLE,
         applies_to: &["service_call", "auth_decision", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERVICE_PREROTATION_INVALID,
-        applies_to: &["identity_resolution", "service_call", "http"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::SERVICE_REGISTRATION_DENIED,
-        applies_to: &["http"],
+        applies_to: &["identity_resolution"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERVICE_ROUTE_FORK,
@@ -5100,7 +4943,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_DID_METHOD,
-        applies_to: &["http"],
+        applies_to: &["identity_resolution", "http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_DIGEST_ALGORITHM,
@@ -5124,10 +4967,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_OPERATION_VERSION,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::UNSUPPORTED_ORGANIZATION_REGISTRATION_SCOPE,
         applies_to: &["http"],
     },
     ReasonCodeDescriptor {
@@ -5160,7 +4999,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WEBVH_CACHE_TOO_STALE,
-        applies_to: &["auth_decision", "service_call", "http"],
+        applies_to: &["identity_resolution"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED,

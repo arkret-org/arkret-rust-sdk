@@ -8,13 +8,8 @@ use arkret_models_discovery::{
 use arkret_models_identity::actor_profile_operations::{
     ActorProfileResolveRequestBody, ActorProfileResolveResponseBody,
 };
-use arkret_models_identity::service_identity::{
-    ServiceRegistrationEnsureRequestBody, ServiceRegistrationKey, ServiceRegistrationResponseBody,
-};
 use arkret_models_identity::{
-    AuthenticatedServiceResolution, DidOperationSubmitRequestBody, DidOperationSubmitResponseBody,
-    IdentityDocumentView, IdentityLogListResponseBody, IdentityReceiptListResponseBody,
-    IdentityResolveRequestBody, IdentityResolveResponseBody, PrincipalResolutionAuditEvidence,
+    AuthenticatedServiceResolution, PrincipalResolutionAuditEvidence,
     PrincipalResolutionAuditRequestBody, PublicPrincipalResolution,
 };
 use arkret_wire::{DidCoreId, ServiceKind, ServiceOperationId as Operation};
@@ -23,6 +18,73 @@ use crate::request::bind;
 use crate::{Client, Error, Result};
 
 impl Client {
+    /// Reconstruct a Human PCR founding anchor from this Station's public
+    /// method history. The committed DID selects a SCID, never an HTTP origin.
+    /// The historical cut is independently checked against the original event.
+    pub async fn hosted_registration_anchor(
+        &self,
+        target: &arkret_models_identity::ResolutionCommitment,
+    ) -> Result<arkret_models_identity::PrincipalRegistrationAnchor> {
+        let (scid, ..) = arkret_identity::did_webvh_parts(&target.did)
+            .ok_or_else(|| Error::Protocol("expected a webvh registration DID".into()))?;
+        if scid.is_empty() || !scid.bytes().all(|b| b.is_ascii_alphanumeric()) {
+            return Err(Error::Protocol("invalid webvh SCID".into()));
+        }
+        let log = self.hosted_method_file(&scid, "did.jsonl").await?;
+        let history = arkret_identity::verify_did_webvh_v1_log_bytes(&target.did, &log)
+            .map_err(|e| Error::Protocol(e.to_string()))?;
+        let witnesses = if history
+            .requires_witnesses()
+            .map_err(|e| Error::Protocol(e.to_string()))?
+        {
+            let bytes = self.hosted_method_file(&scid, "did-witness.json").await?;
+            let value = arkret_canonical::parse_json_rejecting_duplicate_keys_within(
+                &bytes,
+                arkret_identity::DID_WEB_MAX_DOCUMENT_BYTES * 32,
+            )
+            .map_err(|e| Error::Protocol(e.to_string()))?;
+            let serde_json::Value::Array(records) = value else {
+                return Err(Error::Protocol("expected webvh witness records".into()));
+            };
+            records
+        } else {
+            Vec::new()
+        };
+        arkret_identity::recover_principal_registration_anchor(
+            target,
+            &history.raw_entries,
+            &witnesses,
+        )
+        .map_err(|e| Error::Protocol(e.to_string()))
+    }
+
+    async fn hosted_method_file(&self, scid: &str, file: &str) -> Result<Vec<u8>> {
+        let mut url = self.base_url.clone();
+        url.set_path(&format!("/u/{scid}/{file}"));
+        url.set_query(None);
+        url.set_fragment(None);
+        self.validate_egress_url(&url)?;
+        // Method files are not Arkret operations. Never apply a session
+        // grant, DPoP proof or service signer to their requests.
+        let request = self.http.get(url.clone());
+        #[cfg(not(target_arch = "wasm32"))]
+        let request = request.timeout(crate::SERVICE_RESOLUTION_FETCH_TIMEOUT);
+        let response = request
+            .send()
+            .await
+            .map_err(crate::client_internals::transport_error)?;
+        if response.status() != reqwest::StatusCode::OK || response.url() != &url {
+            return Err(Error::Protocol(
+                "Station method file unavailable or redirected".into(),
+            ));
+        }
+        crate::client_internals::read_body_limited(
+            response,
+            arkret_identity::DID_WEB_MAX_DOCUMENT_BYTES * 32,
+        )
+        .await
+    }
+
     /// Read this authenticated Account's current principal projection and unique PCR.
     pub async fn current_principal(
         &self,
@@ -172,140 +234,6 @@ impl Client {
             .service_kind(service_kind)
             .verify(&description)?;
         Ok(description)
-    }
-
-    pub async fn identity_describe(&self) -> Result<ServiceDescribe> {
-        let description: ServiceDescribe = self
-            .get_operation(Operation::RootIdentityReadDescribeV1)
-            .await?;
-        description.validate()?;
-        ServiceRequirements::new()
-            .service_kind(ServiceKind::IdentityRegistry)
-            .verify(&description)?;
-        Ok(description)
-    }
-
-    pub async fn identity_resolve(
-        &self,
-        request: &IdentityResolveRequestBody,
-    ) -> Result<IdentityResolveResponseBody> {
-        self.send_operation(Operation::RootIdentityReadResolveV1, request)
-            .await
-    }
-
-    pub async fn identity_document(
-        &self,
-        did: &str,
-        version: Option<&str>,
-    ) -> Result<IdentityDocumentView> {
-        let mut builder = self
-            .operation_request(Operation::RootIdentityDocumentReadResolveV1)?
-            .query(&[("did", did)]);
-        if let Some(version) = version {
-            builder = builder.query(&[("version", version)]);
-        }
-        self.send_json(builder).await
-    }
-
-    pub async fn identity_log(
-        &self,
-        did: &str,
-        cursor: Option<&str>,
-        limit: Option<u32>,
-    ) -> Result<IdentityLogListResponseBody> {
-        let mut builder = self
-            .operation_request(Operation::RootIdentityLogReadListV1)?
-            .query(&[("did", did)]);
-        if let Some(cursor) = cursor {
-            builder = builder.query(&[("cursor", cursor)]);
-        }
-        if let Some(limit) = limit {
-            builder = builder.query(&[("limit", limit)]);
-        }
-        self.send_json(builder).await
-    }
-
-    pub async fn identity_submit_did_operation(
-        &self,
-        request: &DidOperationSubmitRequestBody,
-    ) -> Result<DidOperationSubmitResponseBody> {
-        request.validate()?;
-        let outcome: DidOperationSubmitResponseBody = self
-            .send_operation(Operation::RootIdentityDidOperationCommandSubmitV1, request)
-            .await?;
-        outcome.validate_for_request(request)?;
-        Ok(outcome)
-    }
-
-    /// Idempotently return or create the service identity bound to the signed
-    /// registration request. The returned receipt and DID-document binding are
-    /// validated before the outcome reaches the caller.
-    pub async fn service_registration_ensure(
-        &self,
-        request: &ServiceRegistrationEnsureRequestBody,
-    ) -> Result<ServiceRegistrationResponseBody> {
-        request.validate()?;
-        let outcome: ServiceRegistrationResponseBody = self
-            .send_operation(
-                Operation::RootIdentityServiceRegistrationCommandEnsureV1,
-                request,
-            )
-            .await?;
-        outcome.validate_ensure_response(request)?;
-        Ok(outcome)
-    }
-
-    /// Read an existing service registration without creating identity state.
-    /// The returned registration key, DID document, and receipt are validated.
-    pub async fn service_registration_get(
-        &self,
-        key: &ServiceRegistrationKey,
-    ) -> Result<ServiceRegistrationResponseBody> {
-        let outcome: ServiceRegistrationResponseBody = self
-            .send_operation(
-                Operation::RootIdentityServiceRegistrationReadResolveV1,
-                &arkret_wire::ServiceRegistrationResolveRequestBody {
-                    service_kind: *key.service_kind(),
-                    public_base_url: key.public_base_url().as_str().to_owned(),
-                },
-            )
-            .await?;
-        outcome.validate_for(key)?;
-        if outcome.created {
-            return Err(Error::Protocol(
-                "service-registration resolve response must set created=false".to_owned(),
-            ));
-        }
-        Ok(outcome)
-    }
-
-    pub async fn identity_receipts(
-        &self,
-        did: &str,
-        head: &str,
-    ) -> Result<IdentityReceiptListResponseBody> {
-        self.identity_receipts_page(did, Some(head), None, None)
-            .await
-    }
-
-    /// Read one witness-receipt page for a DID and optional method version.
-    pub async fn identity_receipts_page(
-        &self,
-        did: &str,
-        version_id: Option<&str>,
-        cursor: Option<&str>,
-        limit: Option<u32>,
-    ) -> Result<IdentityReceiptListResponseBody> {
-        let builder = self
-            .public_request(Operation::RootIdentityReceiptReadListV1)?
-            .query(&[("did", Some(did)), ("version_id", version_id)])
-            .query(&[("cursor", cursor)])
-            .query(&[("limit", limit)]);
-        let outcome: IdentityReceiptListResponseBody = self.send_json(builder).await?;
-        for receipt in &outcome.receipts {
-            receipt.validate_proof_binding()?;
-        }
-        Ok(outcome)
     }
 
     pub async fn directory_describe(&self) -> Result<ServiceDescribe> {

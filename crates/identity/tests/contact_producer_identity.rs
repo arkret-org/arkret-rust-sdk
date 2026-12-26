@@ -165,10 +165,8 @@ impl arkret_identity::AuthorityDidHistoryResolver for NoPublicHistory {
     fn resolve_complete_history(
         &self,
         did: &Did,
-    ) -> Result<
-        arkret_models_identity::IdentityLogListResponseBody,
-        arkret_identity::AuthorityHistoryUnavailable,
-    > {
+    ) -> Result<arkret_models_identity::WebvhHistory, arkret_identity::AuthorityHistoryUnavailable>
+    {
         panic!("Contact Agent must never resolve public history for {did}")
     }
 }

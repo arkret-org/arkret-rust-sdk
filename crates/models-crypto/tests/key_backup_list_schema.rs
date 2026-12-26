@@ -469,3 +469,71 @@ fn signed_inventory_covers_all_retained_predecessors_and_never_trims() {
         );
     }
 }
+
+#[test]
+fn account_backup_kind_round_trips_and_never_mixes_with_sidecar() {
+    use arkret_models_crypto::{KeyBackupsListQuery, KeysBackupsListParameters};
+    for kind in ["secret_storage", "content_epoch_root_deposit"] {
+        let pairs = [("backup_kind", kind), ("limit", "200")];
+        let parsed = KeysBackupsListParameters::from_query_pairs(pairs).unwrap();
+        assert_eq!(
+            parsed.to_query_pairs().unwrap(),
+            pairs.map(|(k, v)| (k.to_string(), v.to_string()))
+        );
+        assert!(
+            KeysBackupsListParameters::from_query_pairs([
+                ("backup_kind", kind),
+                ("backup_kind", kind)
+            ])
+            .is_err()
+        );
+        let event =
+            arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [12; 32]);
+        let realm = arkret_wire::RealmId::from_event_id(&event);
+        assert!(
+            KeysBackupsListParameters::from_query_pairs([
+                ("realm_id", realm.as_str()),
+                ("backup_kind", kind)
+            ])
+            .is_err()
+        );
+    }
+    assert!(KeysBackupsListParameters::from_query_pairs([("backup_kind", "other")]).is_err());
+    for wrong in [
+        serde_json::json!({"limit":0}),
+        serde_json::json!({"limit":201}),
+        serde_json::json!({"backup_kind":null}),
+    ] {
+        assert!(serde_json::from_value::<KeyBackupsListQuery>(wrong).is_err());
+    }
+}
+
+#[test]
+fn account_inventory_respects_filters_order_and_page_bounds() {
+    use arkret_models_crypto::{BackupKind, KeyBackupsListQuery};
+    let mut page: KeysBackupsPage = serde_json::from_value(list(absent())).unwrap();
+    let mut query = KeyBackupsListQuery {
+        backup_kind: Some(BackupKind::ContentEpochRootDeposit),
+        ..Default::default()
+    };
+    page.validate_for_query(&query).unwrap();
+    page.backups
+        .push(serde_json::from_value(minimal_metadata()).unwrap());
+    assert!(page.validate_for_query(&query).is_err());
+    query.backup_kind = Some(BackupKind::SecretStorage);
+    page.validate_for_query(&query).unwrap();
+    page.has_more = true;
+    assert!(page.validate_for_query(&query).is_err());
+    page.has_more = false;
+    let mut next = page.backups[0].clone();
+    next.backup_id =
+        arkret_wire::BackupId::new("ak:backup:01964137-2000-7000-8000-000000000002").unwrap();
+    next.series_sequence = 1;
+    page.backups.push(next);
+    page.validate_for_query(&query).unwrap();
+    page.backups.reverse();
+    assert!(page.validate_for_query(&query).is_err());
+    page.backups.reverse();
+    query.limit = Some(1);
+    assert!(page.validate_for_query(&query).is_err());
+}

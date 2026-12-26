@@ -12,6 +12,8 @@
 
 use arkret_schema_conformance::spec_json_artifact;
 use arkret_server::cursor::Cursor;
+use arkret_server::{CursorAuthority, CursorAuthorityError};
+use arkret_wire::{ErrorCode, Problem, ReasonCode, RecoveryClass, WireError};
 
 const FIXTURE_PATH: &str = "fixtures/cursor-negative-fixture.json";
 const VECTOR_ID: &str = "ak.vector.encoding.reject_invalid_cursor.core.v1";
@@ -39,23 +41,51 @@ fn cursor_negative_fixture_cases_all_reject() {
             .as_str()
             .expect("case expected_reason_code");
 
-        let err = Cursor::decode(token)
-            .expect_err(&format!("case {name}: decoder must reject this token"));
-
-        // The fixture keeps two rejection classes apart: `cursor_expired`
-        // (structurally valid, past its `expires_at`) versus everything else
-        // (`cursor_invalid`, surfaced under top-level `param_invalid`).
-        if reason == "cursor_expired" {
+        // Check the generic decoder first so a stream-only purpose check
+        // cannot mask a broken TTL check in the barrier vector.
+        let (selector, code, status, recovery) = match Cursor::decode(token) {
+            Err(WireError::Protocol(_)) => (
+                ReasonCode::CURSOR_INVALID,
+                ErrorCode::InvalidRequest,
+                400,
+                RecoveryClass::FailTerminalNoRetry,
+            ),
+            Err(WireError::ProtocolCode {
+                code: ErrorCode::StreamResyncRequired,
+                ..
+            }) => (
+                ReasonCode::CURSOR_EXPIRED,
+                ErrorCode::StreamResyncRequired,
+                409,
+                RecoveryClass::ResyncStateAndRebase,
+            ),
+            other => panic!("case {name}: unexpected cursor decode result {other:?}"),
+        };
+        assert_eq!(selector, reason, "case {name}");
+        if name != "barrier_ttl_exceeds_cap" {
+            let authority = CursorAuthority::decode_stream(token);
             assert!(
-                err.to_string().contains("expired"),
-                "case {name}: expiry must reject as the expiry class, got: {err}"
-            );
-        } else {
-            assert_eq!(
-                reason, "cursor_invalid",
-                "case {name}: unexpected reason_code in fixture"
+                matches!(
+                    (reason, &authority),
+                    (
+                        ReasonCode::CURSOR_INVALID,
+                        Err(CursorAuthorityError::ParamInvalid(_))
+                    ) | (
+                        ReasonCode::CURSOR_EXPIRED,
+                        Err(CursorAuthorityError::Expired)
+                    )
+                ),
+                "case {name}: unexpected stream authority result {authority:?}"
             );
         }
+        let problem = Problem::from_code(selector, "cursor rejected");
+        problem
+            .validate()
+            .unwrap_or_else(|err| panic!("case {name}: {err}"));
+        assert_eq!(problem.diagnostic_code(), reason, "case {name}");
+        assert_eq!(problem.error_code(), Some(code), "case {name}");
+        assert_eq!(problem.status, status, "case {name}");
+        assert_eq!(problem.recovery_class, recovery, "case {name}");
     }
 }
 

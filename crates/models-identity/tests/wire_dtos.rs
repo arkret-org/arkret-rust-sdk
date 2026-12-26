@@ -1,5 +1,4 @@
 use arkret_models_identity::ActorProfile;
-use arkret_models_identity::service_identity::ServiceRegistrationReceipt;
 use arkret_wire::{ActorKind, SchemaId};
 use serde_json::json;
 
@@ -43,48 +42,6 @@ fn actor_profile_rejects_unknown_fields_and_the_retired_status_member() {
         "managed_by_applet": "ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb"
     });
     assert!(serde_json::from_value::<ActorProfile>(bad).is_err());
-}
-
-#[test]
-fn service_registration_receipt_uses_the_spec_field_and_typed_id() {
-    let valid_receipt_id =
-        arkret_wire::ServiceRegistrationReceiptId::from_digest([0xaa; 32]).to_string();
-    let receipt = json!({
-        "registration_receipt_id": valid_receipt_id,
-        "registration_key": {
-            "service_kind": "station",
-            "public_base_url": "https://station.example/"
-        },
-        "service_id": "ak:did_core:webvh:z6mkfixtureauth",
-        "did": "did:webvh:z6mkfixtureauth:auth.example",
-        "version_id": "1-zVersion",
-        "log_head_digest": format!("sha256:{}", "b".repeat(64)),
-        "control_key_digest": format!("sha256:{}", "c".repeat(64)),
-        "issued_at": "2026-08-01T00:00:00.000Z",
-        "provider_id": "ak:did_core:webvh:z6mkfixtureprovider",
-        "proof": {
-            "verification_method": "did:webvh:z6mkfixtureprovider:provider.example#key-1",
-            "payload_digest": format!("sha256:{}", "d".repeat(64)),
-            "created_at": "2026-08-01T00:00:00.000Z",
-            "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-        }
-    });
-
-    let parsed = serde_json::from_value::<ServiceRegistrationReceipt>(receipt.clone());
-    assert!(parsed.is_ok(), "{parsed:?}");
-
-    let mut old_field = receipt.clone();
-    let object = old_field.as_object_mut().unwrap();
-    let id = object.remove("registration_receipt_id").unwrap();
-    object.insert("receipt_id".to_owned(), id);
-    assert!(serde_json::from_value::<ServiceRegistrationReceipt>(old_field).is_err());
-
-    let mut invalid_id = receipt;
-    invalid_id["registration_receipt_id"] = json!(format!(
-        "ak:service_registration_receipt:{}",
-        "A".repeat(64)
-    ));
-    assert!(serde_json::from_value::<ServiceRegistrationReceipt>(invalid_id).is_err());
 }
 
 #[test]

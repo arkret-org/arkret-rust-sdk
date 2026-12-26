@@ -123,10 +123,9 @@ pub use arkret_identity::keypackage_claim_receipt::{
 #[cfg(feature = "extension-realm-actor")]
 pub use arkret_identity::managed_actor_authoring::author_realm_actor_create;
 pub use arkret_identity::service_identity::{
-    DidCoreIdentityBundle, DidCoreIdentityDiagnostic, DidCoreIdentityKeyRef,
-    DidCoreIdentityProviderRef, DidCoreIdentityState, FileIdentityBundleBackend,
-    IdentityBundleBackend, IdentityBundleBackendAvailability, KeyStoreIdentityBundleBackend,
-    LocalDidCoreIdentity, ResolvedService, StoredDidCoreIdentity,
+    DidCoreIdentityBundle, DidCoreIdentityDiagnostic, DidCoreIdentityKeyRef, DidCoreIdentityState,
+    FileIdentityBundleBackend, IdentityBundleBackend, IdentityBundleBackendAvailability,
+    KeyStoreIdentityBundleBackend, LocalDidCoreIdentity, ResolvedService, StoredDidCoreIdentity,
 };
 pub use arkret_identity::{
     ProducerVerificationContext, PublicationRequest, VerifiedProducerEvent, VerifiedStreamCommit,
@@ -307,7 +306,6 @@ pub use arkret_models_identity::admin_grant::{
 pub use arkret_models_identity::agent_signer_evidence::*;
 pub use arkret_models_identity::agent_signer_state::*;
 pub use arkret_models_identity::artifacts_account::*;
-pub use arkret_models_identity::artifacts_device_identity::*;
 pub use arkret_models_identity::authenticated_signer_resolution_evidence::*;
 pub use arkret_models_identity::claim_presentation::{
     AgentSelectorClaimValue, agent_selector_matches_known_account, validate_agent_slug,
@@ -320,7 +318,6 @@ pub use arkret_models_identity::http_bodies::*;
 pub use arkret_models_identity::identity::*;
 pub use arkret_models_identity::identity_resolution::*;
 pub use arkret_models_identity::member_identity::*;
-pub use arkret_models_identity::organization_registration::*;
 pub use arkret_models_identity::primary_handle::*;
 pub use arkret_models_identity::principal_registration_anchor::*;
 pub use arkret_models_identity::service_binding_results::*;
@@ -456,9 +453,7 @@ pub use arkret_signatures::push_registration_receipt::verify_push_registration_i
 // at the SDK root so clients (codmin / inkson) and servers (coland / coauth)
 // reach one implementation: `arkret_sdk::webvh::prepare_principal_inception`,
 // `arkret_sdk::realm_organization_statement_sign`.
-pub use arkret_signatures::{
-    realm_organization, realm_organization_statement_sign, service_identity, webvh,
-};
+pub use arkret_signatures::{realm_organization, realm_organization_statement_sign, webvh};
 pub use arkret_wire::accepted_device_possession::*;
 pub use arkret_wire::applet_revoke_mode::{AppletFenceRef, AppletFenceScope, AppletRevokeMode};
 pub use arkret_wire::authored_event::AuthoredEvent;
@@ -597,10 +592,9 @@ pub use http_did_resolver::{
 pub use identity::{
     AsyncAuthorityDidHistoryResolver, AsyncDidResolver, AuthorityDidHistoryResolver,
     AuthorityHistoryUnavailable, CompositeDidResolver, DID_WEB_MAX_DOCUMENT_BYTES,
-    DidBindingEvidenceReceiptExt, DidDocumentVerificationMethodResolver, DidKeriResolver,
-    DidKeyResolver, DidResolver, DidWebDocumentHttpResponse, DidWebResolver, HandleAttestation,
-    IdentityReceiptExt, IdentityReceiptWitnessRole, NormalizedDidDocument, ResolvedDid,
-    ResolvedVerificationMethodKey, W3cDidDocument,
+    DidBindingEvidenceReceiptExt, DidDocumentVerificationMethodResolver, DidKeyResolver,
+    DidResolver, DidWebDocumentHttpResponse, DidWebResolver, HandleAttestation,
+    NormalizedDidDocument, ResolvedDid, ResolvedVerificationMethodKey, W3cDidDocument,
     event_proof_verification_context_with_digest_suite, resolve_verification_method_key,
     resolve_verification_method_key_from_document, verification_method_did,
     verify_canonical_proof_with_did_resolver, verify_event_proof_with_did_resolver,

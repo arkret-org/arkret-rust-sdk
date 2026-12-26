@@ -38,14 +38,7 @@ impl IceConfig {
 }
 
 fn validate_ice_server_credential_privacy(server: &MediaIceServer) -> Result<()> {
-    const FORBIDDEN_PREFIXES: &[&str] = &[
-        "did:web:",
-        "did:plc:",
-        "did:key:",
-        "did:webvh:",
-        "did:webs:",
-        "did:keri:",
-    ];
+    const FORBIDDEN_PREFIXES: &[&str] = &["did:web:", "did:key:", "did:webvh:", "did:webs:"];
     for value in [&server.username, &server.credential].into_iter().flatten() {
         if FORBIDDEN_PREFIXES
             .iter()

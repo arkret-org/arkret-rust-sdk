@@ -41,39 +41,6 @@ pub fn verify_identity_creation_control_proof(
     Ok(())
 }
 
-pub fn verify_account_registration_control_proof(
-    anchor: &ValidatedRegistrationAnchor,
-    proof: &arkret_models_identity::AccountRegistrationControlProof,
-) -> Result<(), WebvhInceptionError> {
-    if proof.verification_method != anchor.root_verification_method
-        || proof.principal_id != anchor.principal_id
-        || proof.did != anchor.did
-        || proof.registration_anchor_digest != anchor.registration_anchor_digest
-        || proof.did_version_id != anchor.did_version_id
-        || proof.control_key_digest != anchor.control_key_digest
-    {
-        return Err(WebvhInceptionError::InvalidProof(
-            "account-registration proof does not match the reserved registration anchor".to_owned(),
-        ));
-    }
-    let signing_bytes = proof
-        .canonical_signing_bytes()
-        .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
-    let public_key = crate::proof::PublicKeyMaterial::Ed25519Multibase {
-        value: anchor.root_public_key_multibase.clone(),
-    };
-    if !crate::proof::verify_detached_ed25519_signature(
-        &public_key,
-        &signing_bytes,
-        &proof.signature,
-    ) {
-        return Err(WebvhInceptionError::InvalidProof(
-            "account-registration control signature is invalid".to_owned(),
-        ));
-    }
-    Ok(())
-}
-
 /// Verify the independent evidence signature against the validated terminal key.
 pub fn verify_registration_did_evidence_draft(
     validated: &ValidatedRegistrationAnchor,
@@ -116,7 +83,7 @@ pub fn verify_registration_did_evidence_draft(
 /// Verify the dedicated frozen registration-evidence proof against the exact
 /// method-native inception operation. This never performs current resolution.
 pub(super) fn verify_inception_evidence_draft(
-    request: &DidOperationSubmitRequestBody,
+    request: &WebvhRegistrationOperation,
     draft: &RegistrationDidEvidenceDraft,
 ) -> Result<ValidatedPrincipalInception, WebvhInceptionError> {
     draft
@@ -210,9 +177,9 @@ pub fn sign_verified_registration_did_evidence_draft(
 
 /// Build and sign the dedicated historical registration-evidence draft from
 /// the exact inception operation. The returned object deliberately has no
-/// `accepted_at`; the Account Authority assigns that after registry acceptance.
+/// `accepted_at`; the Account Authority assigns that after durable Station acceptance.
 pub fn sign_registration_did_evidence_draft(
-    request: &DidOperationSubmitRequestBody,
+    request: &WebvhRegistrationOperation,
     created_at: Timestamp,
     root_seed: &[u8; SECRET_KEY_LENGTH],
 ) -> Result<RegistrationDidEvidenceDraft, WebvhInceptionError> {
@@ -315,7 +282,7 @@ pub struct PreparedPrincipalRotation {
     pub previous_version_id: String,
     pub version_id: String,
     pub log_entry: Value,
-    pub submit_body: DidOperationSubmitRequestBody,
+    pub webvh_operation: WebvhRegistrationOperation,
     pub current_root_public_key_multibase: String,
     pub current_root_verification_method: String,
     pub next_root_public_key_multibase: String,
@@ -346,7 +313,7 @@ pub struct PreparedWebvhRelocation {
     pub previous_version_id: String,
     pub version_id: String,
     pub log_entry: Value,
-    pub submit_body: DidOperationSubmitRequestBody,
+    pub webvh_operation: WebvhRegistrationOperation,
     pub current_update_public_key_multibase: String,
     pub current_update_verification_method: String,
     pub next_update_public_key_multibase: String,
@@ -363,7 +330,7 @@ impl std::fmt::Debug for PreparedInception {
             .field("version_created_at", &self.version_created_at)
             .field("version_id", &self.version_id)
             .field("log_entry", &self.log_entry)
-            .field("submit_body", &self.submit_body)
+            .field("webvh_operation", &self.webvh_operation)
             .field("did_public_key_multibase", &self.did_public_key_multibase)
             .field(
                 "update_public_key_multibase",
@@ -376,7 +343,6 @@ impl std::fmt::Debug for PreparedInception {
             .field("next_update_key_hash", &self.next_update_key_hash)
             .field("did_key_id", &self.did_key_id)
             .field("update_key_id", &self.update_key_id)
-            .field("document_url", &self.document_url)
             .field("log_url", &self.log_url)
             .field("did_key_seed", &"<redacted>")
             .field("update_key_seed", &"<redacted>")
@@ -386,15 +352,12 @@ impl std::fmt::Debug for PreparedInception {
 }
 
 impl PreparedInception {
-    /// Convert the prepared log entry into the closed service-registration
-    /// wire type. This is the only supported bridge from the WebVH builder's
-    /// internal JSON construction to the Provider contract.
-    pub fn service_registration_operation(
+    pub fn service_inception_operation(
         &self,
     ) -> Result<ServiceWebvhInceptionOperation, WebvhInceptionError> {
         serde_json::from_value(self.log_entry.clone()).map_err(|error| {
             WebvhInceptionError::InvalidRegistration(format!(
-                "prepared WebVH entry does not match the service-registration schema: {error}"
+                "prepared WebVH entry does not match the self-hosted service model: {error}"
             ))
         })
     }
@@ -404,14 +367,11 @@ impl PreparedInception {
 /// `root_seed` and `next_root_public_key_multibase` from the same confirmed
 /// recovery secret before publishing the result.
 pub struct PrincipalInceptionInput<'a> {
-    /// WebVH Provider base endpoint. Drives the DID method authority and may
-    /// differ from the Station published in the DID document.
-    pub provider_endpoint: &'a Url,
     /// Coland's public base endpoint. Drives the in-document
     /// `serviceEndpoint` and the `also_known_as` reverse-link surface.
     pub principal_endpoint: &'a Url,
     /// Stable per-user identifier â€” typically the user's ULID lower-cased.
-    /// Validated against the canonical embedded-provider local-id profile.
+    /// Validated against the canonical self-hosted local-id profile.
     pub local_id: &'a str,
     /// Optional `alsoKnownAs` entries (e.g. the user's `@handle@host`).
     pub also_known_as: &'a [String],
@@ -426,7 +386,7 @@ pub struct PrincipalInceptionInput<'a> {
 /// Separate publication ceremony for an externally controlled organization.
 /// This prepares method history only; it grants no local registration or Realm authority.
 pub struct OrganizationInceptionInput<'a> {
-    pub provider_endpoint: &'a Url,
+    pub principal_endpoint: &'a Url,
     pub local_id: &'a str,
     pub version_created_at: Timestamp,
     pub root_seed: &'a [u8; SECRET_KEY_LENGTH],

@@ -364,3 +364,13 @@ fn frozen_signer_slots_reject_swapped_device_originals_and_preserve_unavailable(
     };
     assert!(wrong.bind(&request).is_err());
 }
+
+#[test]
+fn genesis_event_has_no_public_blob_dependencies() {
+    let fixture = originals("2026-10-14T00:00:00.000Z".parse().unwrap());
+    assert!(
+        arkret_event_draft::pcr_public_blob_dependencies(&fixture.unit.events[0])
+            .unwrap()
+            .is_empty()
+    );
+}
