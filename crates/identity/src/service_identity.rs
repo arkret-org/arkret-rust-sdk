@@ -1,11 +1,4 @@
-//! Service identity runtime state and bundle persistence.
-//!
-//! The registration wire contract (canonical URLs, registration keys, DID
-//! documents, WebVH inception operations, receipts, ensure request/outcome
-//! DTOs) is owned by `arkret_models_identity::service_identity`; this module
-//! keeps the runtime side: local identity state, identity bundles, and their
-//! file / KeyStore persistence backends. The `arkret` umbrella re-exports both
-//! halves as one public service-identity surface.
+//! Local Station WebVH identity, durable key references and disaster recovery.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,7 +7,7 @@ use std::sync::Arc;
 use arkret_canonical::Timestamp;
 use arkret_keystore::KeyStore;
 use arkret_models_identity::service_identity::{
-    CanonicalServiceUrl, ServiceDidDocument, ServiceRegistrationKey, ServiceRegistrationReceipt,
+    CanonicalServiceUrl, ServiceDidDocument, ServiceRegistrationKey,
     ServiceWebvhInceptionOperation, service_registration_key_digest,
 };
 use arkret_wire::{Did, DidCoreId, ServiceKind, project_did_to_core_id};
@@ -45,24 +38,12 @@ impl DidCoreIdentityKeyRef {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct DidCoreIdentityProviderRef {
-    pub name: String,
-    #[serde(rename = "public_base_url")]
-    pub endpoint: CanonicalServiceUrl,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct LocalDidCoreIdentity {
     pub service_id: DidCoreId,
     pub did: Did,
+    #[serde(flatten)]
     pub registration_key: ServiceRegistrationKey,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub provider: Option<DidCoreIdentityProviderRef>,
+    pub log_head_digest: String,
     pub signing_key_refs: Vec<DidCoreIdentityKeyRef>,
     pub active_signing_key_ref: DidCoreIdentityKeyRef,
     pub control_key_ref: DidCoreIdentityKeyRef,
@@ -88,10 +69,16 @@ impl LocalDidCoreIdentity {
                 .enumerate()
                 .any(|(index, key)| self.signing_key_refs[..index].contains(key))
             || self.version_id.is_empty()
-            || self
-                .provider
-                .as_ref()
-                .is_some_and(|provider| provider.name.trim().is_empty())
+            || self.version_id.starts_with("ak:")
+            || !self
+                .log_head_digest
+                .strip_prefix("sha256:")
+                .is_some_and(|hex| {
+                    hex.len() == 64
+                        && hex
+                            .bytes()
+                            .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+                })
         {
             return Err(IdentityError::Protocol(
                 "local service identity key references or version are inconsistent".to_owned(),
@@ -114,7 +101,6 @@ impl LocalDidCoreIdentity {
 pub struct StoredDidCoreIdentity {
     pub identity: LocalDidCoreIdentity,
     pub did_document: ServiceDidDocument,
-    pub registration_receipt: ServiceRegistrationReceipt,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub stored_at: Timestamp,
 }
@@ -123,20 +109,13 @@ impl StoredDidCoreIdentity {
     pub fn validate(&self) -> Result<()> {
         self.identity.validate()?;
         self.did_document
-            .validate_service_kind(self.identity.registration_key.service_kind())?;
-        if self.did_document.id != self.identity.did
-            || self.registration_receipt.version_id != self.identity.version_id
-        {
+            .validate_for(&self.identity.registration_key)?;
+        if self.did_document.id != self.identity.did {
             return Err(IdentityError::Protocol(
-                "stored service identity document or receipt does not match the runtime identity"
-                    .to_owned(),
+                "stored service document does not match the runtime identity".to_owned(),
             ));
         }
-        Ok(self.registration_receipt.validate_for(
-            &self.identity.registration_key,
-            &self.identity.service_id,
-            &self.identity.did,
-        )?)
+        Ok(())
     }
 }
 
@@ -155,13 +134,6 @@ pub struct DidCoreIdentityBundle {
     /// implementation limit, and it left a rotated DID with no representable
     /// bundle at all.
     pub webvh_history_entries: Vec<Value>,
-    /// Receipts for this DID, oldest first, ending with the one
-    /// [`Self::identity`] carries.
-    ///
-    /// A restore replays the log from its inception, and the inception commit
-    /// is checked against the receipt issued for it, so the chain has to keep
-    /// the earlier receipts rather than only the current one.
-    pub receipt_chains: Vec<ServiceRegistrationReceipt>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub exported_at: Timestamp,
 }
@@ -170,12 +142,9 @@ impl DidCoreIdentityBundle {
     pub const SCHEMA: &'static str = arkret_wire::SchemaId::SERVICE_IDENTITY_BUNDLE_V1;
 
     pub fn validate(&self) -> Result<()> {
-        if self.schema != Self::SCHEMA
-            || self.webvh_history_entries.is_empty()
-            || self.receipt_chains.is_empty()
-        {
+        if self.schema != Self::SCHEMA || self.webvh_history_entries.is_empty() {
             return Err(IdentityError::Protocol(
-                "identity bundle schema, WebVH history, or receipt chain is incomplete".to_owned(),
+                "identity bundle schema or WebVH history is incomplete".to_owned(),
             ));
         }
         self.identity.validate()?;
@@ -190,7 +159,19 @@ impl DidCoreIdentityBundle {
         .map_err(|error| {
             IdentityError::Protocol(format!("identity bundle inception is malformed: {error}"))
         })?;
-        inception.validate_for(&self.receipt_chains[0].registration_key)?;
+        // A portable DID may have moved since inception. Check the original
+        // endpoint against its own signed document and the current one against
+        // the independently stored Station configuration.
+        let origin = inception
+            .state
+            .service
+            .iter()
+            .find(|endpoint| endpoint.service_kind == ServiceKind::Station)
+            .ok_or_else(|| IdentityError::Protocol("missing initial Station endpoint".into()))?;
+        inception.validate_for(&ServiceRegistrationKey::new(
+            ServiceKind::Station,
+            origin.service_endpoint.clone(),
+        )?)?;
         if project_did_to_core_id(&inception.state.id)? != self.identity.identity.service_id {
             return Err(IdentityError::Protocol(
                 "identity bundle history belongs to a different service DID".to_owned(),
@@ -228,59 +209,10 @@ impl DidCoreIdentityBundle {
                 "identity bundle history head does not match the bundled DID document".to_owned(),
             ));
         }
-        if self.receipt_chains.len() != self.webvh_history_entries.len() {
+        if arkret_canonical::canonical_sha256(head)? != self.identity.identity.log_head_digest {
             return Err(IdentityError::Protocol(
-                "identity bundle must carry exactly one receipt for every WebVH entry".to_owned(),
+                "identity bundle log head digest does not match its verified history".to_owned(),
             ));
-        }
-        if self
-            .receipt_chains
-            .last()
-            .is_none_or(|receipt| receipt != &self.identity.registration_receipt)
-        {
-            return Err(IdentityError::Protocol(
-                "identity bundle receipt chain does not end at the bundled identity version"
-                    .to_owned(),
-            ));
-        }
-        for (entry, receipt) in self.webvh_history_entries.iter().zip(&self.receipt_chains) {
-            let entry_did: Did =
-                serde_json::from_value(entry.pointer("/state/id").cloned().ok_or_else(|| {
-                    IdentityError::Protocol("identity bundle entry omits its DID".to_owned())
-                })?)?;
-            receipt.validate_for(
-                &receipt.registration_key,
-                &self.identity.identity.service_id,
-                &entry_did,
-            )?;
-            let document: ServiceDidDocument = serde_json::from_value(entry["state"].clone())?;
-            document.validate_for(&receipt.registration_key)?;
-            let version_id = entry
-                .get("versionId")
-                .and_then(Value::as_str)
-                .ok_or_else(|| {
-                    IdentityError::Protocol(
-                        "identity bundle WebVH entry has no versionId".to_owned(),
-                    )
-                })?;
-            let update_key = entry
-                .pointer("/parameters/updateKeys/0")
-                .and_then(Value::as_str)
-                .ok_or_else(|| {
-                    IdentityError::Protocol(
-                        "identity bundle WebVH entry has no active update key".to_owned(),
-                    )
-                })?;
-            let event_digest = arkret_canonical::canonical_sha256(entry)?;
-            let control_key_digest = arkret_canonical::sha256_digest(update_key.as_bytes());
-            if receipt.version_id != version_id
-                || receipt.log_head_digest != event_digest
-                || receipt.control_key_digest != control_key_digest
-            {
-                return Err(IdentityError::Protocol(
-                    "identity bundle receipt does not bind its WebVH entry".to_owned(),
-                ));
-            }
         }
         Ok(())
     }
@@ -289,13 +221,10 @@ impl DidCoreIdentityBundle {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DidCoreIdentityDiagnostic {
-    ProviderAmbiguous,
-    ProviderNotConfigured,
     KeyMismatch,
     RestoreFailed,
     FirstProvisioningRequired,
     RegistrationKeyDrift,
-    Conflict,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -310,19 +239,10 @@ pub enum DidCoreIdentityState {
         retry_at: Timestamp,
         last_error: String,
     },
-    WaitingProvider {
-        registration_key: ServiceRegistrationKey,
-        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        retry_at: Timestamp,
-    },
     RegistrationKeyDrift {
         identity: LocalDidCoreIdentity,
         stored_key: ServiceRegistrationKey,
         computed_key: ServiceRegistrationKey,
-    },
-    Conflict {
-        stored_service_id: DidCoreId,
-        provider_id: DidCoreId,
     },
     Faulted {
         diagnostic: DidCoreIdentityDiagnostic,
@@ -336,7 +256,7 @@ impl DidCoreIdentityState {
             Self::Ready { identity }
             | Self::DegradedStored { identity, .. }
             | Self::RegistrationKeyDrift { identity, .. } => Some(identity),
-            Self::WaitingProvider { .. } | Self::Conflict { .. } | Self::Faulted { .. } => None,
+            Self::Faulted { .. } => None,
         }
     }
 
@@ -373,15 +293,6 @@ impl DidCoreIdentityState {
                             .to_owned(),
                     ));
                 }
-            }
-            Self::Conflict {
-                stored_service_id,
-                provider_id,
-            } if stored_service_id == provider_id => {
-                return Err(IdentityError::Protocol(
-                    "service identity conflict requires distinct stored and Provider DIDs"
-                        .to_owned(),
-                ));
             }
             Self::Faulted { next_action, .. } if next_action.trim().is_empty() => {
                 return Err(IdentityError::Protocol(
@@ -557,64 +468,6 @@ fn bundle_key_digest(key: &ServiceRegistrationKey) -> Result<String> {
 
 fn io_protocol_error(action: &str, path: &Path, error: std::io::Error) -> IdentityError {
     IdentityError::Protocol(format!("failed to {action} {}: {error}", path.display()))
-}
-
-/// Verify the Provider proof of a service-registration receipt exactly as
-/// `identity/identity-did.md` §3.7 receipt transcript step 4 requires of every
-/// consumer, including the offline identity-bundle restore path.
-///
-/// `provider_did` MUST have been obtained independently of the receipt —
-/// from the Provider's own resolution surface or an operator pin — and
-/// `provider_log_bytes` MUST be the `did.jsonl` published for it. The complete
-/// method-native history is verified here (SCID derivation from entry 0, the
-/// entry hash chain, every entry proof and the update-key rotation
-/// authorization), so no part of this decision rests on the transport that
-/// delivered either input.
-///
-/// The steps follow the normative order: method-native history verification,
-/// `project(provider_did) == provider_id` together with the bare
-/// controller DID of `verificationMethod`, `assertionMethod` membership in the
-/// DID Document that was effective at `issued_at`, then the Ed25519 detached
-/// JWS itself. The verified history is returned so callers can additionally
-/// pin the head against a separately obtained resolution commitment.
-pub fn verify_registration_receipt_provider_proof(
-    receipt: &ServiceRegistrationReceipt,
-    provider_did: &Did,
-    provider_log_bytes: &[u8],
-) -> Result<crate::VerifiedDidWebvhLog> {
-    let verified =
-        crate::verify_did_webvh_v1_chain_and_witness_bytes(provider_did, provider_log_bytes, None)
-            .map_err(|e| IdentityError::Protocol(e.to_string()))?
-            .log;
-    receipt.validate_provider_did(provider_did)?;
-    let mut previous_version_time: Option<Timestamp> = None;
-    for entry in &verified.entries {
-        if previous_version_time.is_some_and(|previous| entry.version_created_at <= previous) {
-            return Err(IdentityError::Protocol(
-                "provider did:webvh history versionTime is not strictly increasing".to_owned(),
-            ));
-        }
-        previous_version_time = Some(entry.version_created_at);
-    }
-    let effective = verified
-        .entries
-        .iter()
-        .rev()
-        .find(|entry| entry.version_created_at <= receipt.issued_at)
-        .ok_or_else(|| {
-            IdentityError::Protocol(
-                "provider did:webvh history has no version effective when the receipt was issued"
-                    .to_owned(),
-            )
-        })?;
-    let document: ServiceDidDocument = serde_json::from_value(effective.state.clone())?;
-    if document.id != *provider_did {
-        return Err(IdentityError::Protocol(
-            "provider did:webvh state at issuance is not the resolved provider DID".to_owned(),
-        ));
-    }
-    arkret_signatures::service_identity::verify_registration_receipt_proof(receipt, &document)?;
-    Ok(verified)
 }
 
 #[cfg(test)]

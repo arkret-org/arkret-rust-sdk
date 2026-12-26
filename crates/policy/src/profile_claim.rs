@@ -291,9 +291,6 @@ impl ProfileValidator {
             ServiceKind::DirectoryService => {
                 vec![ProfileRole::Directory]
             }
-            ServiceKind::IdentityRegistry => {
-                vec![ProfileRole::Directory, ProfileRole::Server]
-            }
             ServiceKind::PushGateway | ServiceKind::BlobNode | ServiceKind::MediaService => {
                 vec![ProfileRole::Gateway]
             }

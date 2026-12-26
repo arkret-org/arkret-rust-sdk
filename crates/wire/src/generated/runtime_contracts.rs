@@ -4,7 +4,7 @@
 // Input: registry/contract-registry.json
 // Input: deployment-probes.json
 // Entries: capability_sets=3, layers=3, feature_additions=2, bootstrap_profiles=2,
-// operation_surface_groups=31
+// operation_surface_groups=30
 
 use crate::{ServiceOperationId, event_kind_str};
 
@@ -369,25 +369,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         surface_class: "core",
         profile: None,
         operations: &[ServiceOperationId::ServerReadDescribeV1],
-    },
-    OperationSurfaceGroupDescriptor {
-        surface: "identity_registry",
-        surface_class: "core",
-        profile: None,
-        operations: &[
-            ServiceOperationId::RootIdentityReadDescribeV1,
-            ServiceOperationId::RootIdentityReadResolveV1,
-            ServiceOperationId::RootIdentityDocumentReadResolveV1,
-            ServiceOperationId::RootIdentityLogReadListV1,
-            ServiceOperationId::RootIdentityReceiptReadListV1,
-            ServiceOperationId::RootIdentityDidOperationCommandSubmitV1,
-            ServiceOperationId::RootIdentityServiceRegistrationCommandEnsureV1,
-            ServiceOperationId::RootIdentityServiceRegistrationReadResolveV1,
-            ServiceOperationId::RootIdentityOrganizationRegistrationCommandPrepareV1,
-            ServiceOperationId::RootIdentityOrganizationRegistrationCommandEnsureV1,
-            ServiceOperationId::RootIdentityOrganizationRegistrationResourceGetV1,
-            ServiceOperationId::RootIdentityOrganizationRegistrationCommandRevokeV1,
-        ],
     },
     OperationSurfaceGroupDescriptor {
         surface: "security_transactions",

@@ -18,7 +18,6 @@ pub mod agent_participation;
 pub mod agent_signer_evidence;
 pub mod agent_signer_state;
 pub mod artifacts_account;
-pub mod artifacts_device_identity;
 pub mod authenticated_signer_resolution_evidence;
 pub mod claim_presentation;
 pub mod device_push_route;
@@ -31,7 +30,6 @@ pub mod identity;
 pub mod identity_resolution;
 pub mod member_identity;
 pub mod organization_governance;
-pub mod organization_registration;
 /// §3.2.1 deterministic primary-handle selection, `claim_digest`, and
 /// §3.8.2 mention/subject rendering. wasm-safe, dependency-free helpers
 /// shared by inkson / codmin / coland / cotest (SOD-05-001 / SPEC-CR-019).
@@ -56,7 +54,6 @@ pub use agent_participation::{
 };
 pub use agent_signer_state::*;
 pub use artifacts_account::*;
-pub use artifacts_device_identity::*;
 pub use authenticated_signer_resolution_evidence::*;
 pub use claim_presentation::*;
 pub use device_push_route::*;
@@ -69,7 +66,6 @@ pub use identity::*;
 pub use identity_resolution::*;
 pub use member_identity::*;
 pub use organization_governance::*;
-pub use organization_registration::*;
 pub use principal_registration_anchor::*;
 pub use proof::*;
 pub use recovery_completion::*;

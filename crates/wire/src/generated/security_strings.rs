@@ -8,8 +8,8 @@
 // Input: registry/mls-ciphersuite-registry.json
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
-// Entries: proof_contexts=31, exporter_labels=10, digest_suites=3, signature_algorithms=1,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=83, aead_profiles=2
+// Entries: proof_contexts=27, exporter_labels=10, digest_suites=3, signature_algorithms=1,
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=82, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -27,22 +27,18 @@ pub enum ProofContextId {
     HandleClaimProofV1,
     HandleClaimRevocationV1,
     HandleClaimStatusV1,
-    IdentityReceiptProofV1,
     JoinGateProofV1,
     KeyBackupDeleteProofV1,
     MimiContentMappingReceiptProofV1,
     MimiProviderDirectoryProofV1,
     MimiRequestConsentRequestProofV1,
     MimiUpdateConsentRequestProofV1,
-    OrganizationRegistrationControlProofV1,
-    OrganizationRegistrationReceiptProofV1,
     PrincipalLocatorProofV1,
     PrincipalResolutionProjectionAttestationProofV1,
     PushRegistrationInstallationReceiptProofV1,
     RealmInviteLinkAcceptProofV1,
     RealmInviteLinkPreviewProofV1,
     RegistrationDidEvidenceControlProofV1,
-    ServiceRegistrationReceiptProofV1,
     SessionGrantAcceptedDevicePossessionProofV1,
     SignalProofV1,
 }
@@ -62,22 +58,18 @@ impl ProofContextId {
         Self::HandleClaimProofV1,
         Self::HandleClaimRevocationV1,
         Self::HandleClaimStatusV1,
-        Self::IdentityReceiptProofV1,
         Self::JoinGateProofV1,
         Self::KeyBackupDeleteProofV1,
         Self::MimiContentMappingReceiptProofV1,
         Self::MimiProviderDirectoryProofV1,
         Self::MimiRequestConsentRequestProofV1,
         Self::MimiUpdateConsentRequestProofV1,
-        Self::OrganizationRegistrationControlProofV1,
-        Self::OrganizationRegistrationReceiptProofV1,
         Self::PrincipalLocatorProofV1,
         Self::PrincipalResolutionProjectionAttestationProofV1,
         Self::PushRegistrationInstallationReceiptProofV1,
         Self::RealmInviteLinkAcceptProofV1,
         Self::RealmInviteLinkPreviewProofV1,
         Self::RegistrationDidEvidenceControlProofV1,
-        Self::ServiceRegistrationReceiptProofV1,
         Self::SessionGrantAcceptedDevicePossessionProofV1,
         Self::SignalProofV1,
     ];
@@ -100,7 +92,6 @@ impl ProofContextId {
     pub const HANDLE_CLAIM_PROOF_V1: &'static str = "ak.handle_claim_proof.v1";
     pub const HANDLE_CLAIM_REVOCATION_V1: &'static str = "ak.handle_claim_revocation.v1";
     pub const HANDLE_CLAIM_STATUS_V1: &'static str = "ak.handle_claim_status.v1";
-    pub const IDENTITY_RECEIPT_PROOF_V1: &'static str = "ak.identity_receipt_proof.v1";
     pub const JOIN_GATE_PROOF_V1: &'static str = "ak.join_gate_proof.v1";
     pub const KEY_BACKUP_DELETE_PROOF_V1: &'static str = "ak.key_backup_delete_proof.v1";
     pub const MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1: &'static str =
@@ -111,10 +102,6 @@ impl ProofContextId {
         "ak.mimi_request_consent_request_proof.v1";
     pub const MIMI_UPDATE_CONSENT_REQUEST_PROOF_V1: &'static str =
         "ak.mimi_update_consent_request_proof.v1";
-    pub const ORGANIZATION_REGISTRATION_CONTROL_PROOF_V1: &'static str =
-        "ak.organization_registration_control_proof.v1";
-    pub const ORGANIZATION_REGISTRATION_RECEIPT_PROOF_V1: &'static str =
-        "ak.organization_registration_receipt_proof.v1";
     pub const PRINCIPAL_LOCATOR_PROOF_V1: &'static str = "ak.principal_locator_proof.v1";
     pub const PRINCIPAL_RESOLUTION_PROJECTION_ATTESTATION_PROOF_V1: &'static str =
         "ak.principal_resolution_projection_attestation_proof.v1";
@@ -126,8 +113,6 @@ impl ProofContextId {
         "ak.realm_invite_link.preview_proof.v1";
     pub const REGISTRATION_DID_EVIDENCE_CONTROL_PROOF_V1: &'static str =
         "ak.registration_did_evidence_control_proof.v1";
-    pub const SERVICE_REGISTRATION_RECEIPT_PROOF_V1: &'static str =
-        "ak.service_registration_receipt_proof.v1";
     pub const SESSION_GRANT_ACCEPTED_DEVICE_POSSESSION_PROOF_V1: &'static str =
         "ak.session_grant_accepted_device_possession_proof.v1";
     pub const SIGNAL_PROOF_V1: &'static str = "ak.signal_proof.v1";
@@ -149,19 +134,12 @@ impl ProofContextId {
             Self::HandleClaimProofV1 => Self::HANDLE_CLAIM_PROOF_V1,
             Self::HandleClaimRevocationV1 => Self::HANDLE_CLAIM_REVOCATION_V1,
             Self::HandleClaimStatusV1 => Self::HANDLE_CLAIM_STATUS_V1,
-            Self::IdentityReceiptProofV1 => Self::IDENTITY_RECEIPT_PROOF_V1,
             Self::JoinGateProofV1 => Self::JOIN_GATE_PROOF_V1,
             Self::KeyBackupDeleteProofV1 => Self::KEY_BACKUP_DELETE_PROOF_V1,
             Self::MimiContentMappingReceiptProofV1 => Self::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1,
             Self::MimiProviderDirectoryProofV1 => Self::MIMI_PROVIDER_DIRECTORY_PROOF_V1,
             Self::MimiRequestConsentRequestProofV1 => Self::MIMI_REQUEST_CONSENT_REQUEST_PROOF_V1,
             Self::MimiUpdateConsentRequestProofV1 => Self::MIMI_UPDATE_CONSENT_REQUEST_PROOF_V1,
-            Self::OrganizationRegistrationControlProofV1 => {
-                Self::ORGANIZATION_REGISTRATION_CONTROL_PROOF_V1
-            }
-            Self::OrganizationRegistrationReceiptProofV1 => {
-                Self::ORGANIZATION_REGISTRATION_RECEIPT_PROOF_V1
-            }
             Self::PrincipalLocatorProofV1 => Self::PRINCIPAL_LOCATOR_PROOF_V1,
             Self::PrincipalResolutionProjectionAttestationProofV1 => {
                 Self::PRINCIPAL_RESOLUTION_PROJECTION_ATTESTATION_PROOF_V1
@@ -174,7 +152,6 @@ impl ProofContextId {
             Self::RegistrationDidEvidenceControlProofV1 => {
                 Self::REGISTRATION_DID_EVIDENCE_CONTROL_PROOF_V1
             }
-            Self::ServiceRegistrationReceiptProofV1 => Self::SERVICE_REGISTRATION_RECEIPT_PROOF_V1,
             Self::SessionGrantAcceptedDevicePossessionProofV1 => {
                 Self::SESSION_GRANT_ACCEPTED_DEVICE_POSSESSION_PROOF_V1
             }
@@ -203,7 +180,6 @@ impl ProofContextId {
             Self::HANDLE_CLAIM_PROOF_V1 => Some(Self::HandleClaimProofV1),
             Self::HANDLE_CLAIM_REVOCATION_V1 => Some(Self::HandleClaimRevocationV1),
             Self::HANDLE_CLAIM_STATUS_V1 => Some(Self::HandleClaimStatusV1),
-            Self::IDENTITY_RECEIPT_PROOF_V1 => Some(Self::IdentityReceiptProofV1),
             Self::JOIN_GATE_PROOF_V1 => Some(Self::JoinGateProofV1),
             Self::KEY_BACKUP_DELETE_PROOF_V1 => Some(Self::KeyBackupDeleteProofV1),
             Self::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1 => {
@@ -216,12 +192,6 @@ impl ProofContextId {
             Self::MIMI_UPDATE_CONSENT_REQUEST_PROOF_V1 => {
                 Some(Self::MimiUpdateConsentRequestProofV1)
             }
-            Self::ORGANIZATION_REGISTRATION_CONTROL_PROOF_V1 => {
-                Some(Self::OrganizationRegistrationControlProofV1)
-            }
-            Self::ORGANIZATION_REGISTRATION_RECEIPT_PROOF_V1 => {
-                Some(Self::OrganizationRegistrationReceiptProofV1)
-            }
             Self::PRINCIPAL_LOCATOR_PROOF_V1 => Some(Self::PrincipalLocatorProofV1),
             Self::PRINCIPAL_RESOLUTION_PROJECTION_ATTESTATION_PROOF_V1 => {
                 Some(Self::PrincipalResolutionProjectionAttestationProofV1)
@@ -233,9 +203,6 @@ impl ProofContextId {
             Self::REALM_INVITE_LINK_PREVIEW_PROOF_V1 => Some(Self::RealmInviteLinkPreviewProofV1),
             Self::REGISTRATION_DID_EVIDENCE_CONTROL_PROOF_V1 => {
                 Some(Self::RegistrationDidEvidenceControlProofV1)
-            }
-            Self::SERVICE_REGISTRATION_RECEIPT_PROOF_V1 => {
-                Some(Self::ServiceRegistrationReceiptProofV1)
             }
             Self::SESSION_GRANT_ACCEPTED_DEVICE_POSSESSION_PROOF_V1 => {
                 Some(Self::SessionGrantAcceptedDevicePossessionProofV1)
@@ -250,7 +217,6 @@ impl ProofContextId {
 #[repr(usize)]
 pub enum DomainSeparationId {
     AccountSubjectV1,
-    AccountRegistrationControlProofV1,
     AccountabilityGrantPayloadV1,
     AccountabilityScopeSetV1,
     AgentBirthAnchorBindingV1,
@@ -337,7 +303,6 @@ pub enum DomainSeparationId {
 impl DomainSeparationId {
     pub const ALL: &'static [Self] = &[
         Self::AccountSubjectV1,
-        Self::AccountRegistrationControlProofV1,
         Self::AccountabilityGrantPayloadV1,
         Self::AccountabilityScopeSetV1,
         Self::AgentBirthAnchorBindingV1,
@@ -422,8 +387,6 @@ impl DomainSeparationId {
     ];
 
     pub const ACCOUNT_SUBJECT_V1: &'static str = "ak.account.subject.v1";
-    pub const ACCOUNT_REGISTRATION_CONTROL_PROOF_V1: &'static str =
-        "ak.account_registration_control_proof.v1";
     pub const ACCOUNTABILITY_GRANT_PAYLOAD_V1: &'static str = "ak.accountability_grant.payload.v1";
     pub const ACCOUNTABILITY_SCOPE_SET_V1: &'static str = "ak.accountability_scope_set.v1";
     pub const AGENT_BIRTH_ANCHOR_BINDING_V1: &'static str = "ak.agent.birth_anchor_binding.v1";
@@ -554,7 +517,6 @@ impl DomainSeparationId {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::AccountSubjectV1 => Self::ACCOUNT_SUBJECT_V1,
-            Self::AccountRegistrationControlProofV1 => Self::ACCOUNT_REGISTRATION_CONTROL_PROOF_V1,
             Self::AccountabilityGrantPayloadV1 => Self::ACCOUNTABILITY_GRANT_PAYLOAD_V1,
             Self::AccountabilityScopeSetV1 => Self::ACCOUNTABILITY_SCOPE_SET_V1,
             Self::AgentBirthAnchorBindingV1 => Self::AGENT_BIRTH_ANCHOR_BINDING_V1,
@@ -678,9 +640,6 @@ impl DomainSeparationId {
     pub fn from_wire(value: &str) -> Option<Self> {
         match value {
             Self::ACCOUNT_SUBJECT_V1 => Some(Self::AccountSubjectV1),
-            Self::ACCOUNT_REGISTRATION_CONTROL_PROOF_V1 => {
-                Some(Self::AccountRegistrationControlProofV1)
-            }
             Self::ACCOUNTABILITY_GRANT_PAYLOAD_V1 => Some(Self::AccountabilityGrantPayloadV1),
             Self::ACCOUNTABILITY_SCOPE_SET_V1 => Some(Self::AccountabilityScopeSetV1),
             Self::AGENT_BIRTH_ANCHOR_BINDING_V1 => Some(Self::AgentBirthAnchorBindingV1),
@@ -1295,22 +1254,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         schema_ref: "schemas/handle-claim.schema.json#/$defs/handle_claim_status_view",
     },
     ProofContextDescriptor {
-        id: ProofContextId::IdentityReceiptProofV1,
-        context: "ak.identity_receipt_proof.v1",
-        object_family: "identity_receipt",
-        consumer_operation: None,
-        binding_fields: &[
-            "payload_digest",
-            "registry_id",
-            "subject_did",
-            "verification_method",
-            "created_at",
-            "domain?",
-            "audience?",
-        ],
-        schema_ref: "schemas/identity-receipt.schema.json",
-    },
-    ProofContextDescriptor {
         id: ProofContextId::JoinGateProofV1,
         context: "ak.join_gate_proof.v1",
         object_family: "join_gate_proof",
@@ -1429,41 +1372,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         schema_ref: "schemas/mimi-operations.schema.json#/$defs/mimi_update_consent_request_body",
     },
     ProofContextDescriptor {
-        id: ProofContextId::OrganizationRegistrationControlProofV1,
-        context: "ak.organization_registration_control_proof.v1",
-        object_family: "organization_registration_control_proof",
-        consumer_operation: None,
-        binding_fields: &[
-            "challenge_id",
-            "organization_id",
-            "organization_did",
-            "local_admin_subject_id",
-            "version_id",
-            "log_head_digest",
-            "verification_method",
-            "created_at",
-        ],
-        schema_ref: "schemas/service-operation-dtos.schema.json#/$defs/OrganizationControlProof",
-    },
-    ProofContextDescriptor {
-        id: ProofContextId::OrganizationRegistrationReceiptProofV1,
-        context: "ak.organization_registration_receipt_proof.v1",
-        object_family: "organization_registration_receipt",
-        consumer_operation: None,
-        binding_fields: &[
-            "payload_digest",
-            "issuer_id",
-            "registration_receipt_id",
-            "organization_id",
-            "organization_did",
-            "verification_method",
-            "created_at",
-            "domain?",
-            "audience?",
-        ],
-        schema_ref: "schemas/service-operation-dtos.schema.json#/$defs/OrganizationRegistrationReceipt",
-    },
-    ProofContextDescriptor {
         id: ProofContextId::PrincipalLocatorProofV1,
         context: "ak.principal_locator_proof.v1",
         object_family: "principal_locator",
@@ -1559,22 +1467,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "created_at",
         ],
         schema_ref: "schemas/registration-did-evidence.schema.json#/$defs/registration_did_evidence_draft",
-    },
-    ProofContextDescriptor {
-        id: ProofContextId::ServiceRegistrationReceiptProofV1,
-        context: "ak.service_registration_receipt_proof.v1",
-        object_family: "service_registration_receipt",
-        consumer_operation: None,
-        binding_fields: &[
-            "payload_digest",
-            "provider_id",
-            "registration_receipt_id",
-            "verification_method",
-            "created_at",
-            "domain?",
-            "audience?",
-        ],
-        schema_ref: "schemas/service-operation-dtos.schema.json#/$defs/ServiceRegistrationReceipt",
     },
     ProofContextDescriptor {
         id: ProofContextId::SessionGrantAcceptedDevicePossessionProofV1,

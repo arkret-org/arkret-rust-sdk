@@ -726,8 +726,4 @@ impl RealmAuthorityBundleRequestBody {
     }
 }
 
-crate::wire_enum_subset!(
-    registered_service,
-    crate::ServiceKind,
-    Station | IdentityRegistry
-);
+crate::wire_enum_subset!(registered_service, crate::ServiceKind, Station);

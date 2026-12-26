@@ -1,4 +1,4 @@
-//! Native HTTP routing and credential isolation for public Directory reads.
+//! Native HTTP routing and credential isolation for public service reads.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::io::{Read, Write};
@@ -112,7 +112,7 @@ fn serve(response: impl serde::Serialize) -> (url::Url, JoinHandle<String>) {
 fn client(base: url::Url, credential: &str) -> Client {
     let auth = if credential == "dpop" {
         Auth::Dpop(DpopAuth::with_dpop_token("account-secret", |_| {
-            panic!("public Directory read must not request DPoP")
+            panic!("public read must not request DPoP")
         }))
     } else {
         Auth::Bearer("account-secret".to_owned())
@@ -162,7 +162,7 @@ fn assert_no_credentials(request: &str) {
     ] {
         assert!(
             !headers.lines().any(|line| line.starts_with(header)),
-            "public Directory read leaked {header}: {headers}"
+            "public read leaked {header}"
         );
     }
 }

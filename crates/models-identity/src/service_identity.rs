@@ -1,22 +1,8 @@
-//! Service identity registration wire contract.
-//!
-//! These types implement the wire contract in
-//! `service-operation-dtos.schema.json` and the lifecycle rules in
-//! `identity-did.md` section 3.7. Services and providers use these types
-//! directly; product crates must not define parallel request/response DTOs.
-//! Runtime state (local identity bundles and KeyStore/file persistence) is
-//! owned by `arkret-identity`.
+//! Station-owned WebVH service documents and inception material.
 
-use arkret_canonical::{Timestamp, canonical};
-use arkret_wire::{
-    Did, DidCoreId, DidUrl, Hash, PayloadProof, Result, ServiceKind, ServiceRegistrationReceiptId,
-    WireError, project_did_to_core_id,
-};
+use arkret_canonical::canonical;
+use arkret_wire::{Did, DidCoreId, DidUrl, Result, ServiceKind, WireError};
 use serde::{Deserialize, Deserializer, Serialize};
-
-pub const SERVICE_REGISTRATION_ENSURE_PATH: &str =
-    "/_arkret/root/identity/service-registrations/ensure";
-pub const SERVICE_REGISTRATION_GET_PATH: &str = "/_arkret/root/identity/service-registrations";
 
 /// Verification-method fragment under which a Station's own DID document
 /// authorizes its Account Authority to sign as the Station.
@@ -32,8 +18,7 @@ pub const ACCOUNT_AUTHORITY_ASSERTION_METHOD_FRAGMENT: &str = "account-authority
 
 pub use arkret_wire::CanonicalServiceUrl;
 
-/// Stable provider lookup key. Only the two service-identity-owning roles
-/// registered for `service_registration_key` are accepted.
+/// Local key for the Station service document.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -44,10 +29,7 @@ pub struct ServiceRegistrationKey {
 
 impl ServiceRegistrationKey {
     pub fn new(service_kind: ServiceKind, public_base_url: CanonicalServiceUrl) -> Result<Self> {
-        if !matches!(
-            service_kind,
-            ServiceKind::Station | ServiceKind::IdentityRegistry
-        ) {
+        if !matches!(service_kind, ServiceKind::Station) {
             return Err(WireError::Protocol(format!(
                 "service_kind {} is not valid in a service registration key",
                 service_kind.as_str()
@@ -199,10 +181,7 @@ impl ServiceDidDocument {
         for endpoint in &self.service {
             if endpoint.endpoint_type != "ArkretService"
                 || !endpoint.id.starts_with(&format!("{}#", self.id))
-                || !matches!(
-                    endpoint.service_kind,
-                    ServiceKind::Station | ServiceKind::IdentityRegistry
-                )
+                || !matches!(endpoint.service_kind, ServiceKind::Station)
             {
                 return Err(WireError::Protocol(
                     "service DID endpoints must use the closed ArkretService registration profile"
@@ -373,319 +352,6 @@ impl ServiceWebvhInceptionOperation {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ServiceRegistrationReceipt {
-    pub registration_receipt_id: ServiceRegistrationReceiptId,
-    pub registration_key: ServiceRegistrationKey,
-    pub service_id: DidCoreId,
-    pub did: Did,
-    pub version_id: String,
-    pub log_head_digest: String,
-    pub control_key_digest: String,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: Timestamp,
-    pub provider_id: DidCoreId,
-    pub proof: PayloadProof,
-}
-
-impl ServiceRegistrationReceipt {
-    /// Recompute the stable receipt identifier from the canonical claims that
-    /// exclude both `registration_receipt_id` and `proof`.
-    pub fn expected_registration_receipt_id(&self) -> Result<ServiceRegistrationReceiptId> {
-        let claims = serde_json::json!({
-            "registration_key": &self.registration_key,
-            "service_id": &self.service_id,
-            "did": &self.did,
-            "version_id": &self.version_id,
-            "log_head_digest": &self.log_head_digest,
-            "control_key_digest": &self.control_key_digest,
-            "issued_at": canonical::format_timestamp_canonical(self.issued_at),
-            "provider_id": &self.provider_id,
-        });
-        let bytes = canonical::canonical_json_bytes(&claims)?;
-        let digest = arkret_canonical::sha256_bytes(&bytes);
-        Ok(ServiceRegistrationReceiptId::from_digest(digest))
-    }
-
-    /// Recompute `payload_digest` over the complete receipt with `proof`
-    /// omitted, including the already-derived registration receipt id.
-    pub fn expected_payload_digest(&self) -> Result<Hash> {
-        let mut document = serde_json::to_value(self)?;
-        document
-            .as_object_mut()
-            .ok_or_else(|| {
-                WireError::Protocol("service registration receipt must be an object".to_owned())
-            })?
-            .remove("proof");
-        Ok(Hash::new(canonical::canonical_sha256(&document)?)?)
-    }
-
-    /// Build the exact detached-JWS transcript registered for service
-    /// registration receipts.
-    pub fn proof_binding_bytes(&self) -> Result<Vec<u8>> {
-        #[derive(Serialize)]
-        struct Transcript<'a> {
-            context: &'static str,
-            payload_digest: &'a Hash,
-            provider_id: &'a DidCoreId,
-            registration_receipt_id: &'a ServiceRegistrationReceiptId,
-            verification_method: &'a DidUrl,
-            #[serde(
-                serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp"
-            )]
-            created_at: Timestamp,
-            #[serde(skip_serializing_if = "Option::is_none")]
-            domain: &'a Option<String>,
-            #[serde(skip_serializing_if = "Option::is_none")]
-            audience: &'a Option<arkret_wire::Audience>,
-        }
-        let expected_digest = self.expected_payload_digest()?;
-        Ok(arkret_wire::native_signing_bytes(
-            arkret_wire::ProofContextId::SERVICE_REGISTRATION_RECEIPT_PROOF_V1,
-            &Transcript {
-                context: arkret_wire::ProofContextId::SERVICE_REGISTRATION_RECEIPT_PROOF_V1,
-                payload_digest: self
-                    .proof
-                    .payload_digest
-                    .as_ref()
-                    .unwrap_or(&expected_digest),
-                provider_id: &self.provider_id,
-                registration_receipt_id: &self.registration_receipt_id,
-                verification_method: &self.proof.verification_method,
-                created_at: self.proof.created_at,
-                domain: &self.proof.domain,
-                audience: &self.proof.audience,
-            },
-        )?)
-    }
-
-    /// Validate all proof bindings that can be checked without resolving the
-    /// Provider DID verification method.
-    pub fn validate_proof_binding(&self) -> Result<()> {
-        self.proof.validate_production()?;
-        self.validate_unsigned_proof_binding()
-    }
-
-    /// Validate claims and unsigned proof metadata before producing a JWS.
-    pub fn validate_unsigned_proof_binding(&self) -> Result<()> {
-        self.proof.unsigned().validate_production()?;
-        let expected_digest = self.expected_payload_digest()?;
-        if self.registration_receipt_id != self.expected_registration_receipt_id()?
-            || self
-                .proof
-                .payload_digest
-                .as_ref()
-                .is_some_and(|digest| digest != &expected_digest)
-            || self.proof.created_at != self.issued_at
-            || self.proof.proof_purpose.is_some()
-        {
-            return Err(WireError::Protocol(
-                "service registration receipt id or detached proof binding does not match its canonical claims"
-                    .to_owned(),
-            ));
-        }
-        Ok(())
-    }
-
-    /// Validate the provider verification-method controller after independently
-    /// resolving the provider's current complete DID.
-    pub fn validate_provider_did(&self, provider_did: &Did) -> Result<()> {
-        let projected = project_did_to_core_id(provider_did)?;
-        let provider_prefix = format!("{}#", provider_did);
-        if projected != self.provider_id
-            || !self.proof.verification_method.starts_with(&provider_prefix)
-        {
-            return Err(WireError::Protocol(
-                "service registration proof verificationMethod is not controlled by the resolved provider service"
-                    .to_owned(),
-            ));
-        }
-        Ok(())
-    }
-
-    pub fn validate_for(
-        &self,
-        key: &ServiceRegistrationKey,
-        service_id: &DidCoreId,
-        did: &Did,
-    ) -> Result<()> {
-        if &self.registration_key != key
-            || &self.service_id != service_id
-            || &self.did != did
-            || project_did_to_core_id(did)? != *service_id
-        {
-            return Err(WireError::Protocol(
-                "service registration receipt key, stable service id, or complete DID mismatch"
-                    .to_owned(),
-            ));
-        }
-        if !is_sha256_digest(&self.log_head_digest) || !is_sha256_digest(&self.control_key_digest) {
-            return Err(WireError::Protocol(
-                "service registration receipt contains an invalid id or digest".to_owned(),
-            ));
-        }
-        self.validate_proof_binding()
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ServiceRegistrationEnsureRequestBody {
-    #[serde(with = "registered_service")]
-    pub service_kind: ServiceKind,
-    pub public_base_url: CanonicalServiceUrl,
-    pub did: Did,
-    pub inception_operation: ServiceWebvhInceptionOperation,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub previous_receipt: Option<ServiceRegistrationReceipt>,
-    /// Bounded opaque caller-chosen correlation string. It relates audit
-    /// records for one ensure attempt and nothing else: it is outside the `ak:`
-    /// typed-ID namespace, is never parsed by the typed-ID parser, and never
-    /// establishes an object identity. Registration identity is the canonical
-    /// `(service_kind, public_base_url)` key that provider persistence enforces
-    /// with `UNIQUE(service_kind, public_base_url)`; the single idempotency
-    /// authority for this operation is the operation registry's
-    /// `idempotency_mechanism=object_id`.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub client_audit_correlation: Option<String>,
-}
-
-/// Inclusive length bounds of `client_audit_correlation`
-/// (`principal-operations.schema.json#/$defs/opaque_id`).
-const SERVICE_REGISTRATION_CLIENT_AUDIT_CORRELATION_MAX_LEN: usize = 512;
-
-impl ServiceRegistrationEnsureRequestBody {
-    pub fn new(
-        key: ServiceRegistrationKey,
-        inception_operation: ServiceWebvhInceptionOperation,
-        client_audit_correlation: impl Into<String>,
-        previous_receipt: Option<ServiceRegistrationReceipt>,
-    ) -> Result<Self> {
-        inception_operation.validate_for(&key)?;
-        let did = inception_operation.state.id.clone();
-        let service_id = project_did_to_core_id(&did)?;
-        if let Some(receipt) = &previous_receipt {
-            receipt.validate_for(&key, &service_id, &did)?;
-        }
-        let client_audit_correlation = client_audit_correlation.into();
-        validate_service_registration_client_audit_correlation(&client_audit_correlation)?;
-        Ok(Self {
-            service_kind: key.service_kind,
-            public_base_url: key.public_base_url,
-            did,
-            inception_operation,
-            client_audit_correlation: Some(client_audit_correlation),
-            previous_receipt,
-        })
-    }
-
-    pub fn registration_key(&self) -> Result<ServiceRegistrationKey> {
-        ServiceRegistrationKey::new(self.service_kind, self.public_base_url.clone())
-    }
-
-    pub fn validate(&self) -> Result<()> {
-        let key = self.registration_key()?;
-        self.inception_operation.validate_for(&key)?;
-        if self.did != self.inception_operation.state.id {
-            return Err(WireError::Protocol(
-                "service registration did must equal the signed inception document id".to_owned(),
-            ));
-        }
-        let service_id = project_did_to_core_id(&self.did)?;
-        if let Some(correlation) = &self.client_audit_correlation {
-            validate_service_registration_client_audit_correlation(correlation)?;
-        }
-        if let Some(receipt) = &self.previous_receipt {
-            receipt.validate_for(&key, &service_id, &self.did)?;
-        }
-        Ok(())
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ServiceRegistrationResponseBody {
-    pub did_document: ServiceDidDocument,
-    pub registration_receipt: ServiceRegistrationReceipt,
-    pub created: bool,
-}
-
-impl ServiceRegistrationResponseBody {
-    pub fn validate_for(&self, key: &ServiceRegistrationKey) -> Result<()> {
-        if self.did_document.id != self.registration_receipt.did {
-            return Err(WireError::Protocol(
-                "service registration outcome stable service id or complete DID mismatch"
-                    .to_owned(),
-            ));
-        }
-        self.did_document.validate_for(key)?;
-        self.registration_receipt.validate_for(
-            key,
-            &self.registration_receipt.service_id,
-            &self.registration_receipt.did,
-        )
-    }
-
-    pub fn validate_ensure_response(
-        &self,
-        request: &ServiceRegistrationEnsureRequestBody,
-    ) -> Result<()> {
-        request.validate()?;
-        let key = request.registration_key()?;
-        self.validate_for(&key)?;
-        if self.registration_receipt.did != request.did {
-            return Err(WireError::Protocol(
-                "Provider returned a service DID different from the signed inception".to_owned(),
-            ));
-        }
-        if self.did_document != request.inception_operation.state {
-            return Err(WireError::Protocol(
-                "Provider returned a DID document different from the signed inception".to_owned(),
-            ));
-        }
-        Ok(())
-    }
-
-    #[must_use]
-    pub fn service_id(&self) -> &DidCoreId {
-        &self.registration_receipt.service_id
-    }
-
-    #[must_use]
-    pub fn did(&self) -> &Did {
-        &self.registration_receipt.did
-    }
-
-    #[must_use]
-    pub fn version_id(&self) -> &str {
-        &self.registration_receipt.version_id
-    }
-}
-
-fn validate_service_registration_client_audit_correlation(value: &str) -> Result<()> {
-    if value.is_empty()
-        || value.chars().count() > SERVICE_REGISTRATION_CLIENT_AUDIT_CORRELATION_MAX_LEN
-    {
-        return Err(WireError::Protocol(
-            "service registration client_audit_correlation must be a bounded non-empty opaque string"
-                .to_owned(),
-        ));
-    }
-    Ok(())
-}
-
 /// Deterministic WebVH local id for a registration key. The principal
 /// server's own long-standing `service` slot is retained; every other role is
 /// namespaced by the canonical registration-key digest.
@@ -713,14 +379,6 @@ fn sha256_bytes(bytes: &[u8]) -> String {
     canonical::sha256_digest(bytes)
 }
 
-fn is_sha256_digest(value: &str) -> bool {
-    value.len() == 71
-        && value.starts_with("sha256:")
-        && value[7..]
-            .bytes()
-            .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
-}
-
 fn is_base58btc_payload(value: &str) -> bool {
     !value.is_empty()
         && value.bytes().all(|byte| {
@@ -738,8 +396,4 @@ fn is_did_url(value: &str) -> bool {
         .is_some_and(|(did, fragment)| !fragment.is_empty() && Did::new(did.to_owned()).is_ok())
 }
 
-arkret_wire::wire_enum_subset!(
-    registered_service,
-    super::ServiceKind,
-    Station | IdentityRegistry
-);
+arkret_wire::wire_enum_subset!(registered_service, super::ServiceKind, Station);

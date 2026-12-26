@@ -353,8 +353,15 @@ fn sign_delivery_body(mut value: Value) -> Value {
     event = authored.into_event();
     commit.event_ref = event.event_id.clone();
     let producer = event.account_device_producer().unwrap().unwrap();
+    let bundle_entry = fixture_endpoint_auth_bundle_entry(
+        event.actual_signer().as_account_id().unwrap(),
+        &producer.device_id,
+        &controller,
+        &signing,
+        commit.committed_at,
+    );
     let fact = AccountDeviceHistoricalSignerFact {
-        endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]),
+        endpoint_bundle_ref: bundle_entry.endpoint_bundle_ref.clone(),
         event_id: event.event_id.clone(),
         actor: event.actual_signer().clone(),
         device_id: producer.device_id,
@@ -395,7 +402,40 @@ fn sign_delivery_body(mut value: Value) -> Value {
     value["invite_event"] = serde_json::to_value(event).unwrap();
     value["invite_commit"] = serde_json::to_value(commit).unwrap();
     value["producer_signer_fact"] = serde_json::to_value(fact).unwrap();
+    value["endpoint_auth_bundles"] = serde_json::to_value(vec![bundle_entry]).unwrap();
     value
+}
+
+fn fixture_endpoint_auth_bundle_entry(
+    account_id: &arkret_wire::AccountId,
+    device_id: &arkret_wire::DeviceId,
+    principal_did: &str,
+    signing: &ed25519_dalek::SigningKey,
+    issued_at: arkret_canonical::Timestamp,
+) -> arkret_wire::EndpointAuthBundleEntry {
+    let path = artifacts_dir()
+        .join("fixtures")
+        .join("agent-authority-evidence-fixture.json");
+    let fixture: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+    let mut entry: arkret_wire::EndpointAuthBundleEntry =
+        serde_json::from_value(fixture["controller_original"]["endpoint"].clone()).unwrap();
+    let key32 = arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode(
+        signing.verifying_key().as_bytes(),
+    ))
+    .unwrap();
+    entry.bundle.account_id = account_id.clone();
+    let cert = &mut entry.bundle.generation_entries[0].certificate;
+    cert.account_id = account_id.clone();
+    cert.anchor_device_id = device_id.clone();
+    cert.anchor_signing_key = key32;
+    cert.issued_at = issued_at;
+    cert.initial_recovery_policy.not_before = issued_at;
+    cert.authority_proof.signer_kids =
+        vec![arkret_wire::DidUrl::new(format!("{principal_did}#root-1")).unwrap()];
+    entry.bundle.capability_certificates.clear();
+    entry.endpoint_bundle_ref = entry.bundle.content_ref().unwrap();
+    entry.validate_content_address().unwrap();
+    entry
 }
 
 #[test]

@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=37, special_forms=14, actions=143, approval_carriers=4, schemas=235,
+// Entries: id_kinds=37, special_forms=11, actions=143, approval_carriers=4, schemas=234,
 // account_data_patterns=21
 
 use serde::{Deserialize, Serialize};
@@ -389,16 +389,6 @@ pub const REGISTERED_SPECIAL_FORM_ID_KINDS: &[SpecialFormIdKindDescriptor] = &[
         payload_pattern: "[a-z0-9_]+:[A-Za-z0-9._:-]+",
     },
     SpecialFormIdKindDescriptor {
-        kind: "organization_registration_challenge",
-        wire_form: "ak:organization_registration_challenge:<43-char-base64url-no-pad>",
-        payload_pattern: "[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]",
-    },
-    SpecialFormIdKindDescriptor {
-        kind: "organization_registration_receipt",
-        wire_form: "ak:organization_registration_receipt:<44-char-base64url-no-pad>",
-        payload_pattern: "[A-Za-z0-9_-]{44}",
-    },
-    SpecialFormIdKindDescriptor {
         kind: "pseudonym",
         wire_form: "ak:pseudonym:<scope_id>:<random>",
         payload_pattern: "[a-z0-9_]+:[A-Za-z0-9_-]+",
@@ -411,11 +401,6 @@ pub const REGISTERED_SPECIAL_FORM_ID_KINDS: &[SpecialFormIdKindDescriptor] = &[
     SpecialFormIdKindDescriptor {
         kind: "realm_snapshot",
         wire_form: "ak:realm_snapshot:<44-char-base64url-no-pad>",
-        payload_pattern: "[A-Za-z0-9_-]{44}",
-    },
-    SpecialFormIdKindDescriptor {
-        kind: "service_registration_receipt",
-        wire_form: "ak:service_registration_receipt:<44-char-base64url-no-pad>",
         payload_pattern: "[A-Za-z0-9_-]{44}",
     },
     SpecialFormIdKindDescriptor {
@@ -3445,10 +3430,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::HTTP_PROBLEM_DETAILS_V1,
         file: "schemas/http-problem-details.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::IDENTITY_RECEIPT_V1,
-        file: "schemas/identity-receipt.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::IDENTITY_RESOLUTION_V1,

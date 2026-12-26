@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: profiles/conformance-profiles.json
-// Entries: profile_ids=74
+// Entries: profile_ids=72
 
 use serde::{Deserialize, Serialize};
 
@@ -47,7 +47,6 @@ pub enum ProfileId {
     HashBlake3V1,
     HighSecurityOrganizationV1,
     HpkeP256V1,
-    IdentityRegistryV1,
     IsolatedSovereignNetworkV1,
     KanbanMvpV1,
     KemHybridXwingV1,
@@ -65,7 +64,6 @@ pub enum ProfileId {
     PersonalProductivityV1,
     PinnedItemsV1,
     PrincipalControlRealmV1,
-    PublicNetworkIdentityV1,
     PushGatewayBlindWakeupV1,
     PushGatewayV1,
     PushGatewayVisibleNotificationV1,
@@ -163,7 +161,6 @@ impl ProfileId {
         Self::HashBlake3V1,
         Self::HighSecurityOrganizationV1,
         Self::HpkeP256V1,
-        Self::IdentityRegistryV1,
         Self::IsolatedSovereignNetworkV1,
         Self::KanbanMvpV1,
         Self::KemHybridXwingV1,
@@ -181,7 +178,6 @@ impl ProfileId {
         Self::PersonalProductivityV1,
         Self::PinnedItemsV1,
         Self::PrincipalControlRealmV1,
-        Self::PublicNetworkIdentityV1,
         Self::PushGatewayBlindWakeupV1,
         Self::PushGatewayV1,
         Self::PushGatewayVisibleNotificationV1,
@@ -249,7 +245,6 @@ impl ProfileId {
     pub const HIGH_SECURITY_ORGANIZATION_V1: &'static str =
         "ak.profile.high_security_organization.v1";
     pub const HPKE_P256_V1: &'static str = "ak.profile.hpke.p256.v1";
-    pub const IDENTITY_REGISTRY_V1: &'static str = "ak.profile.identity_registry.v1";
     pub const ISOLATED_SOVEREIGN_NETWORK_V1: &'static str =
         "ak.profile.isolated_sovereign_network.v1";
     pub const KANBAN_MVP_V1: &'static str = "ak.profile.kanban_mvp.v1";
@@ -272,7 +267,6 @@ impl ProfileId {
     pub const PERSONAL_PRODUCTIVITY_V1: &'static str = "ak.profile.personal_productivity.v1";
     pub const PINNED_ITEMS_V1: &'static str = "ak.profile.pinned_items.v1";
     pub const PRINCIPAL_CONTROL_REALM_V1: &'static str = "ak.profile.principal_control_realm.v1";
-    pub const PUBLIC_NETWORK_IDENTITY_V1: &'static str = "ak.profile.public_network_identity.v1";
     pub const PUSH_GATEWAY_BLIND_WAKEUP_V1: &'static str =
         "ak.profile.push_gateway.blind_wakeup.v1";
     pub const PUSH_GATEWAY_V1: &'static str = "ak.profile.push_gateway.v1";
@@ -336,7 +330,6 @@ impl ProfileId {
             Self::HashBlake3V1 => Self::HASH_BLAKE3_V1,
             Self::HighSecurityOrganizationV1 => Self::HIGH_SECURITY_ORGANIZATION_V1,
             Self::HpkeP256V1 => Self::HPKE_P256_V1,
-            Self::IdentityRegistryV1 => Self::IDENTITY_REGISTRY_V1,
             Self::IsolatedSovereignNetworkV1 => Self::ISOLATED_SOVEREIGN_NETWORK_V1,
             Self::KanbanMvpV1 => Self::KANBAN_MVP_V1,
             Self::KemHybridXwingV1 => Self::KEM_HYBRID_XWING_V1,
@@ -356,7 +349,6 @@ impl ProfileId {
             Self::PersonalProductivityV1 => Self::PERSONAL_PRODUCTIVITY_V1,
             Self::PinnedItemsV1 => Self::PINNED_ITEMS_V1,
             Self::PrincipalControlRealmV1 => Self::PRINCIPAL_CONTROL_REALM_V1,
-            Self::PublicNetworkIdentityV1 => Self::PUBLIC_NETWORK_IDENTITY_V1,
             Self::PushGatewayBlindWakeupV1 => Self::PUSH_GATEWAY_BLIND_WAKEUP_V1,
             Self::PushGatewayV1 => Self::PUSH_GATEWAY_V1,
             Self::PushGatewayVisibleNotificationV1 => Self::PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1,
@@ -417,7 +409,6 @@ impl ProfileId {
             Self::HashBlake3V1 => ProfileRole::Interop,
             Self::HighSecurityOrganizationV1 => ProfileRole::Admin,
             Self::HpkeP256V1 => ProfileRole::Admin,
-            Self::IdentityRegistryV1 => ProfileRole::Directory,
             Self::IsolatedSovereignNetworkV1 => ProfileRole::Admin,
             Self::KanbanMvpV1 => ProfileRole::Client,
             Self::KemHybridXwingV1 => ProfileRole::Admin,
@@ -435,7 +426,6 @@ impl ProfileId {
             Self::PersonalProductivityV1 => ProfileRole::Client,
             Self::PinnedItemsV1 => ProfileRole::Client,
             Self::PrincipalControlRealmV1 => ProfileRole::Admin,
-            Self::PublicNetworkIdentityV1 => ProfileRole::Directory,
             Self::PushGatewayBlindWakeupV1 => ProfileRole::Gateway,
             Self::PushGatewayV1 => ProfileRole::Gateway,
             Self::PushGatewayVisibleNotificationV1 => ProfileRole::Gateway,
@@ -505,7 +495,6 @@ impl ProfileId {
             Self::HASH_BLAKE3_V1 => Some(Self::HashBlake3V1),
             Self::HIGH_SECURITY_ORGANIZATION_V1 => Some(Self::HighSecurityOrganizationV1),
             Self::HPKE_P256_V1 => Some(Self::HpkeP256V1),
-            Self::IDENTITY_REGISTRY_V1 => Some(Self::IdentityRegistryV1),
             Self::ISOLATED_SOVEREIGN_NETWORK_V1 => Some(Self::IsolatedSovereignNetworkV1),
             Self::KANBAN_MVP_V1 => Some(Self::KanbanMvpV1),
             Self::KEM_HYBRID_XWING_V1 => Some(Self::KemHybridXwingV1),
@@ -529,7 +518,6 @@ impl ProfileId {
             Self::PERSONAL_PRODUCTIVITY_V1 => Some(Self::PersonalProductivityV1),
             Self::PINNED_ITEMS_V1 => Some(Self::PinnedItemsV1),
             Self::PRINCIPAL_CONTROL_REALM_V1 => Some(Self::PrincipalControlRealmV1),
-            Self::PUBLIC_NETWORK_IDENTITY_V1 => Some(Self::PublicNetworkIdentityV1),
             Self::PUSH_GATEWAY_BLIND_WAKEUP_V1 => Some(Self::PushGatewayBlindWakeupV1),
             Self::PUSH_GATEWAY_V1 => Some(Self::PushGatewayV1),
             Self::PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1 => {

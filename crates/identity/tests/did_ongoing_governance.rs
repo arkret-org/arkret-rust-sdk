@@ -13,40 +13,37 @@ fn is_governance(row: &Value) -> bool {
 }
 
 #[test]
-fn only_registered_organization_and_service_commands_require_ongoing_governance() {
+fn no_public_operation_requires_ongoing_governance() {
     use ServiceOperationId as Op;
-    let expected = [
-        Op::RootIdentityOrganizationRegistrationCommandEnsureV1,
-        Op::RootIdentityOrganizationRegistrationCommandPrepareV1,
-        Op::RootIdentityOrganizationRegistrationCommandRevokeV1,
-        Op::RootIdentityServiceRegistrationCommandEnsureV1,
-    ]
-    .map(Op::as_str)
-    .into_iter()
-    .collect::<BTreeSet<_>>();
-
+    // did-usage-and-verification.md defines the profile, with an empty
+    // public operation set. Check both registries independently.
     let freshness = spec_json_artifact("registry/did-freshness-profile-registry.json").unwrap();
     let sites = freshness["call_sites"].as_array().unwrap();
+    assert!(!sites.is_empty());
     let mut registered = BTreeSet::new();
     for site in sites.iter().filter(|site| is_governance(site)) {
         assert_eq!(site["site_kind"], "operation");
         assert!(registered.insert(site["site_id"].as_str().unwrap()));
     }
-    assert_eq!(registered, expected);
+    assert!(
+        registered.is_empty(),
+        "unexpected DID call sites: {registered:?}"
+    );
 
     let catalog = spec_json_artifact("registry/contract-registry.json").unwrap();
     let mut operations = BTreeSet::new();
-    for operation in catalog["operation_registry"]["operations"]
+    let entries = catalog["operation_registry"]["operations"]
         .as_array()
-        .unwrap()
-    {
+        .unwrap();
+    assert!(!entries.is_empty());
+    for operation in entries {
         if is_governance(&operation["did_authority"]) {
             let id = operation["operation"].as_str().unwrap();
             assert_eq!(Op::from_wire(id).unwrap().as_str(), id);
             assert!(operations.insert(id));
         }
     }
-    assert_eq!(operations, expected);
+    assert_eq!(operations, registered);
 
     let historical = sites
         .iter()

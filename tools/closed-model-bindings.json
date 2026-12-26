@@ -4113,6 +4113,14 @@
                 "visibility": "pub",
                 "type": "InviteDeliveryEvidence",
                 "attributes": []
+              },
+              "endpoint_auth_bundles": {
+                "name": "endpoint_auth_bundles",
+                "visibility": "pub",
+                "type": "Vec<arkret_wire::EndpointAuthBundleEntry>",
+                "attributes": [
+                  "#[serde(deserialize_with = \"arkret_wire::deserialize_endpoint_auth_bundles\")]"
+                ]
               }
             }
           }

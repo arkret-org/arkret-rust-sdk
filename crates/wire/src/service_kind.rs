@@ -32,7 +32,6 @@ impl ServiceKind {
                 "ak.account_data.",
                 "ak.root.identity.service_registration.",
             ],
-            Self::IdentityRegistry => &["ak.root.identity.", "ak.identity."],
             Self::BlobNode => &["ak.self.blob."],
             Self::MediaService => &["ak.self.media.", "ak.self.call.media."],
             Self::MimiProviderFacade => &["ak.open.mimi."],

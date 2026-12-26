@@ -1,5 +1,4 @@
 use arkret_models_collaboration::contact_operations::{ContactLineage, ContactScopeUpdatePayload};
-use arkret_models_identity::IdentityLogListResponseBody;
 use arkret_signatures::webvh::{ServiceInceptionInput, prepare_service_inception};
 use arkret_wire::{AccountId, Base64UrlString, Did, DidUrl};
 use ed25519_dalek::SigningKey;
@@ -8,11 +7,11 @@ use rand_chacha::ChaChaRng;
 use rand_core::SeedableRng as _;
 
 use super::*;
-use crate::AuthorityHistoryUnavailable;
+use crate::{AuthorityDidHistory, AuthorityHistoryUnavailable};
 
 struct Fixture {
     key: SigningKey,
-    history: IdentityLogListResponseBody,
+    history: AuthorityDidHistory,
     signature: DetachedObjectSignature,
     issuer: ContactPeer,
     peer: ContactPeer,
@@ -22,7 +21,7 @@ impl AuthorityDidHistoryResolver for Fixture {
     fn resolve_complete_history(
         &self,
         _did: &Did,
-    ) -> std::result::Result<IdentityLogListResponseBody, AuthorityHistoryUnavailable> {
+    ) -> std::result::Result<AuthorityDidHistory, AuthorityHistoryUnavailable> {
         Ok(self.history.clone())
     }
 }
@@ -46,9 +45,9 @@ impl Fixture {
         let station = arkret_wire::project_did_to_core_id(&did).unwrap();
         Self {
             key: SigningKey::from_bytes(&inception.did_key_seed),
-            history: IdentityLogListResponseBody {
+            history: AuthorityDidHistory {
                 did,
-                method: DidMethodUri::Webvh,
+                method: DidMethodName::Webvh,
                 native_history: Some(true),
                 entries: vec![inception.log_entry.clone()],
                 next_cursor: None,
@@ -733,10 +732,20 @@ impl AuthorityDidHistoryResolver for Ceremony {
     fn resolve_complete_history(
         &self,
         did: &Did,
-    ) -> std::result::Result<IdentityLogListResponseBody, AuthorityHistoryUnavailable> {
+    ) -> std::result::Result<AuthorityDidHistory, AuthorityHistoryUnavailable> {
         for source in [&self.a, &self.b] {
             if &source.history.did == did {
-                return Ok(source.history.clone());
+                // The fixture links the library build of this crate. Its
+                // resolver result is distinct from the unit-test build's.
+                let history = &source.history;
+                return Ok(AuthorityDidHistory {
+                    did: history.did.clone(),
+                    method: history.method.clone(),
+                    native_history: history.native_history,
+                    entries: history.entries.clone(),
+                    has_more: history.has_more,
+                    next_cursor: history.next_cursor.clone(),
+                });
             }
         }
         Err(AuthorityHistoryUnavailable {

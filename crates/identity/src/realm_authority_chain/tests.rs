@@ -1241,13 +1241,30 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     };
     let chain = chain();
     let authority = verify(&chain).unwrap();
-    let principal = Did::new("did:web:human.example").unwrap();
+    let endpoint_url: url::Url = "https://station-a.example/".parse().unwrap();
     let device =
         arkret_wire::DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000001").unwrap();
-    let actor = arkret_wire::ActorId::account(arkret_wire::AccountId::new(
-        project_did_to_core_id(&principal).unwrap(),
-        core_id(STATION_A),
-    ));
+    let device_seed = [77; 32];
+    let pcr_fixture = arkret_test_kit::pcr_genesis::HumanPcrOriginalsFixture::webvh(
+        arkret_test_kit::pcr_genesis::HumanPcrFixtureInput {
+            station_id: &core_id(STATION_A),
+            endpoint: &endpoint_url,
+            root_seed: [75; 32],
+            next_root_seed: [76; 32],
+            device_seed,
+            device_hpke_private_key: [78; 32],
+            device_id: device.clone(),
+            genesis_salt: arkret_wire::GenesisSalt::new(
+                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            )
+            .unwrap(),
+            created_at: issued_at(),
+        },
+    )
+    .unwrap();
+    let principal = pcr_fixture.log.did.clone();
+    let bundle_entry = pcr_fixture.endpoint_auth_bundle.clone();
+    let actor = arkret_wire::ActorId::account(pcr_fixture.account.clone());
     let raw = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.invite.create",
         ScopeRef::Realm {
@@ -1267,7 +1284,6 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         arkret_canonical::DigestSuite::Sha256,
     )
     .unwrap();
-    let device_seed = [77; 32];
     let vm = DidUrl::new(format!("{principal}#{device}")).unwrap();
     sign_event(
         &mut authored,
@@ -1277,7 +1293,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     .unwrap();
     let event = authored.into_event();
     let fact = AccountDeviceHistoricalSignerFact {
-        endpoint_bundle_ref: arkret_wire::EndpointBundleRef::from_digest([0xcc; 32]),
+        endpoint_bundle_ref: bundle_entry.endpoint_bundle_ref.clone(),
         event_id: event.event_id.clone(),
         actor,
         device_id: device,
@@ -1512,13 +1528,23 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     assert!(wrong_source.validate_for_request(&scan_request).is_err());
     use arkret_models_kernel::governance::invite_addressing::InviteDeliveryRequestBody;
     let delivery = InviteDeliveryRequestBody::new(
-        accepted.event.clone(), accepted.commit.clone(), fact.clone(),
-        vec![serde_json::from_value(json!({"service_kind":"station", "service_id":core_id(STATION_B), "source":"invite"})).unwrap()],
+        accepted.event.clone(),
+        accepted.commit.clone(),
+        fact.clone(),
+        vec![
+            serde_json::from_value(
+                json!({"service_kind":"station", "service_id":core_id(STATION_B), "source":"invite"}),
+            )
+            .unwrap(),
+        ],
         serde_json::from_value(json!({
             "account_id": {"principal_id": project_did_to_core_id(&principal).unwrap(), "station_id":core_id(STATION_B)},
-        })).unwrap(),
+        }))
+        .unwrap(),
         serde_json::from_value(json!({"kind":"explicit_address"})).unwrap(),
-    ).unwrap();
+        vec![bundle_entry.clone()],
+    )
+    .unwrap();
     let verified_invite =
         crate::account_device_signer_evidence::verify_invite_delivery_account_device_signer(
             &delivery,
@@ -1542,6 +1568,41 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         .unwrap()
         .remove("producer_signer_fact");
     assert!(serde_json::from_value::<InviteDeliveryRequestBody>(missing_source).is_err());
+    let mut missing_bundles = serde_json::to_value(&delivery).unwrap();
+    missing_bundles
+        .as_object_mut()
+        .unwrap()
+        .remove("endpoint_auth_bundles");
+    assert!(serde_json::from_value::<InviteDeliveryRequestBody>(missing_bundles).is_err());
+    let mut empty_bundles = delivery.clone();
+    empty_bundles.endpoint_auth_bundles.clear();
+    assert!(empty_bundles.validate_minimal().is_err());
+    let mut extra_bundles = delivery.clone();
+    extra_bundles
+        .endpoint_auth_bundles
+        .push(bundle_entry.clone());
+    assert!(extra_bundles.validate_minimal().is_err());
+    let mut forged_bundle = delivery.clone();
+    forged_bundle.endpoint_auth_bundles[0]
+        .bundle
+        .generation_entries[0]
+        .certificate
+        .anchor_device_pop_signature =
+        Base64UrlString::new(arkret_canonical::base64url_encode([0; 64])).unwrap();
+    forged_bundle.endpoint_auth_bundles[0].endpoint_bundle_ref = forged_bundle
+        .endpoint_auth_bundles[0]
+        .bundle
+        .content_ref()
+        .unwrap();
+    assert!(forged_bundle.validate_for_submission().is_err());
+    assert!(
+        crate::account_device_signer_evidence::verify_invite_delivery_account_device_signer(
+            &forged_bundle,
+            &authority,
+            &chain.keys,
+        )
+        .is_err()
+    );
     let mut sibling_target = delivery.clone();
     sibling_target.invite_commit.event_ref =
         EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [99; 32]);

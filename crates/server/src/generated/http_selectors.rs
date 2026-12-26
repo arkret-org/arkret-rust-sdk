@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=195
+// Entries: registered=183
 
 fn allowed(operation: ServiceOperationId) -> u8 {
     match operation {
@@ -16,7 +16,6 @@ fn allowed(operation: ServiceOperationId) -> u8 {
         | ServiceOperationId::OpenPrincipalResolutionResourceGetV1
         | ServiceOperationId::OpenRealmAuthorityBundleReadResolveV1
         | ServiceOperationId::OpenServiceResolutionResourceGetV1
-        | ServiceOperationId::RootIdentityReadDescribeV1
         | ServiceOperationId::ServerReadDescribeV1 => ANONYMOUS,
         ServiceOperationId::OpenDevicePairingReadResolveV1 => ANONYMOUS | SESSION,
         ServiceOperationId::SelfBlobResourceGetV1 | ServiceOperationId::SelfBlobResourceHeadV1 => {
@@ -95,20 +94,8 @@ fn allowed(operation: ServiceOperationId) -> u8 {
         | ServiceOperationId::PeerRealmAuthorityCommandHandoffV1
         | ServiceOperationId::PeerRealmJoinReadBootstrapV1
         | ServiceOperationId::PeerRealmJoinReadPreviewV1
-        | ServiceOperationId::PeerSignalCommandRelayV1
-        | ServiceOperationId::RootIdentityDidOperationCommandSubmitV1
-        | ServiceOperationId::RootIdentityDocumentReadResolveV1
-        | ServiceOperationId::RootIdentityLogReadListV1
-        | ServiceOperationId::RootIdentityOrganizationRegistrationCommandEnsureV1
-        | ServiceOperationId::RootIdentityOrganizationRegistrationCommandPrepareV1
-        | ServiceOperationId::RootIdentityOrganizationRegistrationCommandRevokeV1
-        | ServiceOperationId::RootIdentityOrganizationRegistrationResourceGetV1
-        | ServiceOperationId::RootIdentityReadResolveV1
-        | ServiceOperationId::RootIdentityReceiptReadListV1
-        | ServiceOperationId::RootIdentityServiceRegistrationCommandEnsureV1
-        | ServiceOperationId::RootIdentityServiceRegistrationReadResolveV1 => SERVICE,
-        ServiceOperationId::SelfAgentResourceGetV1
-        | ServiceOperationId::SelfRealmActorMaterialReadResolveV1
+        | ServiceOperationId::PeerSignalCommandRelayV1 => SERVICE,
+        ServiceOperationId::SelfRealmActorMaterialReadResolveV1
         | ServiceOperationId::SelfSecurityTransactionResourceGetV1 => SERVICE | SESSION,
         ServiceOperationId::EdgePushDeviceRegistrationCommandRegisterV1
         | ServiceOperationId::EdgePushDeviceRegistrationCommandUnregisterV1
@@ -141,6 +128,7 @@ fn allowed(operation: ServiceOperationId) -> u8 {
         | ServiceOperationId::SelfAgentCommandProvisionV1
         | ServiceOperationId::SelfAgentParticipationResourceGetV1
         | ServiceOperationId::SelfAgentReadListV1
+        | ServiceOperationId::SelfAgentResourceGetV1
         | ServiceOperationId::SelfAppletCommandInstallV1
         | ServiceOperationId::SelfAppletCommandRevokeV1
         | ServiceOperationId::SelfAppletConfigurationCommandSubmitV1

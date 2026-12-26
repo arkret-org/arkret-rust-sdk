@@ -33,7 +33,8 @@ pub mod station_signature;
 // §4–§6).
 pub mod authority_history;
 pub use authority_history::{
-    AsyncAuthorityDidHistoryResolver, AuthorityDidHistoryResolver, AuthorityHistoryUnavailable,
+    AsyncAuthorityDidHistoryResolver, AuthorityDidHistory, AuthorityDidHistoryResolver,
+    AuthorityHistoryUnavailable,
 };
 pub mod binding;
 // The canonical §5 binding contracts (evidence receipt, resolver policy
@@ -50,7 +51,6 @@ mod endpoint_auth;
 pub mod organization_pcr_genesis;
 pub mod principal_control;
 pub mod realm_authority_chain;
-mod records;
 pub mod registration_anchor;
 mod resolvers;
 pub mod service_identity;
@@ -111,7 +111,6 @@ pub use realm_authority_chain::{
     VerifiedHistoricalStreamCommit, VerifiedRealmAuthority, converge_verified_realm_authorities,
     verify_realm_authority_bundle,
 };
-pub use records::*;
 pub use registration_anchor::{
     recover_principal_registration_anchor, validate_principal_registration_anchor,
 };

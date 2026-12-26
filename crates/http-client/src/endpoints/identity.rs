@@ -8,13 +8,8 @@ use arkret_models_discovery::{
 use arkret_models_identity::actor_profile_operations::{
     ActorProfileResolveRequestBody, ActorProfileResolveResponseBody,
 };
-use arkret_models_identity::service_identity::{
-    ServiceRegistrationEnsureRequestBody, ServiceRegistrationKey, ServiceRegistrationResponseBody,
-};
 use arkret_models_identity::{
-    AuthenticatedServiceResolution, DidOperationSubmitRequestBody, DidOperationSubmitResponseBody,
-    IdentityDocumentView, IdentityLogListResponseBody, IdentityReceiptListResponseBody,
-    IdentityResolveRequestBody, IdentityResolveResponseBody, PrincipalResolutionAuditEvidence,
+    AuthenticatedServiceResolution, PrincipalResolutionAuditEvidence,
     PrincipalResolutionAuditRequestBody, PublicPrincipalResolution,
 };
 use arkret_wire::{DidCoreId, ServiceKind, ServiceOperationId as Operation};
@@ -172,140 +167,6 @@ impl Client {
             .service_kind(service_kind)
             .verify(&description)?;
         Ok(description)
-    }
-
-    pub async fn identity_describe(&self) -> Result<ServiceDescribe> {
-        let description: ServiceDescribe = self
-            .get_operation(Operation::RootIdentityReadDescribeV1)
-            .await?;
-        description.validate()?;
-        ServiceRequirements::new()
-            .service_kind(ServiceKind::IdentityRegistry)
-            .verify(&description)?;
-        Ok(description)
-    }
-
-    pub async fn identity_resolve(
-        &self,
-        request: &IdentityResolveRequestBody,
-    ) -> Result<IdentityResolveResponseBody> {
-        self.send_operation(Operation::RootIdentityReadResolveV1, request)
-            .await
-    }
-
-    pub async fn identity_document(
-        &self,
-        did: &str,
-        version: Option<&str>,
-    ) -> Result<IdentityDocumentView> {
-        let mut builder = self
-            .operation_request(Operation::RootIdentityDocumentReadResolveV1)?
-            .query(&[("did", did)]);
-        if let Some(version) = version {
-            builder = builder.query(&[("version", version)]);
-        }
-        self.send_json(builder).await
-    }
-
-    pub async fn identity_log(
-        &self,
-        did: &str,
-        cursor: Option<&str>,
-        limit: Option<u32>,
-    ) -> Result<IdentityLogListResponseBody> {
-        let mut builder = self
-            .operation_request(Operation::RootIdentityLogReadListV1)?
-            .query(&[("did", did)]);
-        if let Some(cursor) = cursor {
-            builder = builder.query(&[("cursor", cursor)]);
-        }
-        if let Some(limit) = limit {
-            builder = builder.query(&[("limit", limit)]);
-        }
-        self.send_json(builder).await
-    }
-
-    pub async fn identity_submit_did_operation(
-        &self,
-        request: &DidOperationSubmitRequestBody,
-    ) -> Result<DidOperationSubmitResponseBody> {
-        request.validate()?;
-        let outcome: DidOperationSubmitResponseBody = self
-            .send_operation(Operation::RootIdentityDidOperationCommandSubmitV1, request)
-            .await?;
-        outcome.validate_for_request(request)?;
-        Ok(outcome)
-    }
-
-    /// Idempotently return or create the service identity bound to the signed
-    /// registration request. The returned receipt and DID-document binding are
-    /// validated before the outcome reaches the caller.
-    pub async fn service_registration_ensure(
-        &self,
-        request: &ServiceRegistrationEnsureRequestBody,
-    ) -> Result<ServiceRegistrationResponseBody> {
-        request.validate()?;
-        let outcome: ServiceRegistrationResponseBody = self
-            .send_operation(
-                Operation::RootIdentityServiceRegistrationCommandEnsureV1,
-                request,
-            )
-            .await?;
-        outcome.validate_ensure_response(request)?;
-        Ok(outcome)
-    }
-
-    /// Read an existing service registration without creating identity state.
-    /// The returned registration key, DID document, and receipt are validated.
-    pub async fn service_registration_get(
-        &self,
-        key: &ServiceRegistrationKey,
-    ) -> Result<ServiceRegistrationResponseBody> {
-        let outcome: ServiceRegistrationResponseBody = self
-            .send_operation(
-                Operation::RootIdentityServiceRegistrationReadResolveV1,
-                &arkret_wire::ServiceRegistrationResolveRequestBody {
-                    service_kind: *key.service_kind(),
-                    public_base_url: key.public_base_url().as_str().to_owned(),
-                },
-            )
-            .await?;
-        outcome.validate_for(key)?;
-        if outcome.created {
-            return Err(Error::Protocol(
-                "service-registration resolve response must set created=false".to_owned(),
-            ));
-        }
-        Ok(outcome)
-    }
-
-    pub async fn identity_receipts(
-        &self,
-        did: &str,
-        head: &str,
-    ) -> Result<IdentityReceiptListResponseBody> {
-        self.identity_receipts_page(did, Some(head), None, None)
-            .await
-    }
-
-    /// Read one witness-receipt page for a DID and optional method version.
-    pub async fn identity_receipts_page(
-        &self,
-        did: &str,
-        version_id: Option<&str>,
-        cursor: Option<&str>,
-        limit: Option<u32>,
-    ) -> Result<IdentityReceiptListResponseBody> {
-        let builder = self
-            .public_request(Operation::RootIdentityReceiptReadListV1)?
-            .query(&[("did", Some(did)), ("version_id", version_id)])
-            .query(&[("cursor", cursor)])
-            .query(&[("limit", limit)]);
-        let outcome: IdentityReceiptListResponseBody = self.send_json(builder).await?;
-        for receipt in &outcome.receipts {
-            receipt.validate_proof_binding()?;
-        }
-        Ok(outcome)
     }
 
     pub async fn directory_describe(&self) -> Result<ServiceDescribe> {

@@ -5,16 +5,14 @@ use arkret_canonical::Timestamp;
 use arkret_identity::{
     DidResolver as _, DidWebvhDocumentHttpResponse, DidWebvhLogHttpResponse, DidWebvhResolver,
 };
-use arkret_models_identity::{
-    AuthenticatedServiceResolution, DidMethodUri, IdentityLogListResponseBody,
-};
+use arkret_models_identity::{AuthenticatedServiceResolution, DidMethodName};
 use arkret_wire::{Did, DidCoreId, DidUrl, ProtocolSignature, ServiceKind};
 use ed25519_dalek::SigningKey;
 use rand_core::SeedableRng as _;
 
 pub struct ServiceIdentityFixture {
     pub resolution: AuthenticatedServiceResolution,
-    pub history: IdentityLogListResponseBody,
+    pub history: arkret_identity::AuthorityDidHistory,
     pub signing_key: SigningKey,
     pub service_id: DidCoreId,
     pub verification_method: DidUrl,
@@ -164,9 +162,9 @@ impl ServiceIdentityFixture {
         )?;
         Ok(Self {
             resolution,
-            history: IdentityLogListResponseBody {
+            history: arkret_identity::AuthorityDidHistory {
                 did,
-                method: DidMethodUri::Webvh,
+                method: DidMethodName::Webvh,
                 native_history: Some(true),
                 entries: vec![prepared.log_entry.clone()],
                 next_cursor: None,

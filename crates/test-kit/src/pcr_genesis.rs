@@ -4,8 +4,8 @@
 use anyhow::Result;
 use arkret_canonical::Timestamp;
 use arkret_models_identity::{
-    CurrentPrincipalResponseBody, DidMethodUri, IdentityDocumentView, IdentityLogListResponseBody,
-    PrincipalRegistrationAnchor, PrincipalResolutionProjection, ResolutionCommitment,
+    CurrentPrincipalResponseBody, DidMethodName, PrincipalRegistrationAnchor,
+    PrincipalResolutionProjection, ResolutionCommitment,
 };
 use arkret_models_kernel::events_payloads::device_identity::{
     DeviceAuthorizationBindingKind, DeviceAuthorizePayload, DeviceOrPrincipalRef,
@@ -44,8 +44,8 @@ pub struct HumanPcrOriginalsFixture {
     pub unit: PcrGenesisUnit,
     pub anchor: PrincipalRegistrationAnchor,
     pub resolution: ResolutionCommitment,
-    pub document: IdentityDocumentView,
-    pub log: IdentityLogListResponseBody,
+    pub document: serde_json::Value,
+    pub log: arkret_identity::AuthorityDidHistory,
     pub device_id: DeviceId,
     pub device_signing_key: SigningKey,
     pub device_verification_method: DidUrl,
@@ -230,15 +230,10 @@ impl HumanPcrOriginalsFixture {
             &anchor,
             &ActorId::account(account.clone()),
         )?;
-        let document = IdentityDocumentView {
-            did_document: serde_json::from_value(inception.log_entry["state"].clone())?,
-            normalized_view: None,
-            method_evidence: None,
-            cached_at: None,
-        };
-        let log = IdentityLogListResponseBody {
+        let document = inception.log_entry["state"].clone();
+        let log = arkret_identity::AuthorityDidHistory {
             did,
-            method: DidMethodUri::Webvh,
+            method: DidMethodName::Webvh,
             native_history: Some(true),
             entries: vec![inception.log_entry],
             next_cursor: None,

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=235, active=235
+// Entries: schema_ids=234, active=234
 
 use serde::{Deserialize, Serialize};
 
@@ -104,7 +104,6 @@ pub enum SchemaId {
     HighRiskAuthorityProofV1,
     HolderQuarantineV1,
     HttpProblemDetailsV1,
-    IdentityReceiptV1,
     IdentityResolutionV1,
     InviteV1,
     InviteDeliveryV1,
@@ -343,7 +342,6 @@ impl SchemaId {
         Self::HighRiskAuthorityProofV1,
         Self::HolderQuarantineV1,
         Self::HttpProblemDetailsV1,
-        Self::IdentityReceiptV1,
         Self::IdentityResolutionV1,
         Self::InviteV1,
         Self::InviteDeliveryV1,
@@ -582,7 +580,6 @@ impl SchemaId {
         Self::HighRiskAuthorityProofV1,
         Self::HolderQuarantineV1,
         Self::HttpProblemDetailsV1,
-        Self::IdentityReceiptV1,
         Self::IdentityResolutionV1,
         Self::InviteV1,
         Self::InviteDeliveryV1,
@@ -1012,7 +1009,6 @@ impl SchemaId {
     /// Canonical RFC 9457 application/problem+json HTTP error response from sync/api-conventions.md
     /// section 5.
     pub const HTTP_PROBLEM_DETAILS_V1: &'static str = "ak.schema.http_problem_details.v1";
-    pub const IDENTITY_RECEIPT_V1: &'static str = "ak.schema.identity_receipt.v1";
     /// Principal resolution projection/update/evidence and signed service resolution record
     /// contracts for the did_core_id/did model.
     pub const IDENTITY_RESOLUTION_V1: &'static str = "ak.schema.identity_resolution.v1";
@@ -1516,7 +1512,6 @@ impl SchemaId {
             Self::HighRiskAuthorityProofV1 => Self::HIGH_RISK_AUTHORITY_PROOF_V1,
             Self::HolderQuarantineV1 => Self::HOLDER_QUARANTINE_V1,
             Self::HttpProblemDetailsV1 => Self::HTTP_PROBLEM_DETAILS_V1,
-            Self::IdentityReceiptV1 => Self::IDENTITY_RECEIPT_V1,
             Self::IdentityResolutionV1 => Self::IDENTITY_RESOLUTION_V1,
             Self::InviteV1 => Self::INVITE_V1,
             Self::InviteDeliveryV1 => Self::INVITE_DELIVERY_V1,
@@ -1804,7 +1799,6 @@ impl SchemaId {
             Self::HighRiskAuthorityProofV1 => "schemas/high-risk-authority-proof.schema.json",
             Self::HolderQuarantineV1 => "schemas/holder-quarantine.schema.json",
             Self::HttpProblemDetailsV1 => "schemas/http-problem-details.schema.json",
-            Self::IdentityReceiptV1 => "schemas/identity-receipt.schema.json",
             Self::IdentityResolutionV1 => "schemas/identity-resolution.schema.json",
             Self::InviteV1 => "schemas/invite.schema.json",
             Self::InviteDeliveryV1 => "schemas/invite-delivery.schema.json",
@@ -2082,7 +2076,6 @@ impl SchemaId {
             Self::HIGH_RISK_AUTHORITY_PROOF_V1 => Some(Self::HighRiskAuthorityProofV1),
             Self::HOLDER_QUARANTINE_V1 => Some(Self::HolderQuarantineV1),
             Self::HTTP_PROBLEM_DETAILS_V1 => Some(Self::HttpProblemDetailsV1),
-            Self::IDENTITY_RECEIPT_V1 => Some(Self::IdentityReceiptV1),
             Self::IDENTITY_RESOLUTION_V1 => Some(Self::IdentityResolutionV1),
             Self::INVITE_V1 => Some(Self::InviteV1),
             Self::INVITE_DELIVERY_V1 => Some(Self::InviteDeliveryV1),

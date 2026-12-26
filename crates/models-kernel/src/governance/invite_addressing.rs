@@ -679,6 +679,7 @@ impl InviteDeliveryRequestBody {
         authority_locator_hints: Vec<RealmJoinCandidate>,
         invite_address: InviteAddress,
         introduction_evidence: InviteDeliveryEvidence,
+        endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
     ) -> Result<Self> {
         let request = Self {
             schema: SchemaId::INVITE_DELIVERY_REQUEST_V1.to_owned(),
@@ -688,6 +689,7 @@ impl InviteDeliveryRequestBody {
             authority_locator_hints,
             invite_address,
             introduction_evidence,
+            endpoint_auth_bundles,
         };
         request.validate_for_submission()?;
         Ok(request)
@@ -697,6 +699,14 @@ impl InviteDeliveryRequestBody {
     /// This does not verify the Event signature or authenticate governance authority.
     pub fn validate_for_submission(&self) -> Result<()> {
         self.validate_minimal()?;
+        if self.endpoint_auth_bundles[0].endpoint_bundle_ref
+            != self.producer_signer_fact.endpoint_bundle_ref
+        {
+            return Err(WireError::Protocol(
+                "invite delivery endpoint_auth_bundles entry must match producer_signer_fact.endpoint_bundle_ref"
+                    .into(),
+            ));
+        }
         if self.invite_event.kind != arkret_wire::EventKind::InviteCreate {
             return Err(WireError::Protocol(
                 "invite delivery requires the original Invite create Event".into(),
@@ -760,6 +770,13 @@ impl InviteDeliveryRequestBody {
             ));
         }
         validate_authority_locator_hints(&self.authority_locator_hints)?;
+        if self.endpoint_auth_bundles.len() != 1 {
+            return Err(WireError::Protocol(
+                "invite_delivery_request.endpoint_auth_bundles MUST carry exactly one entry"
+                    .to_owned(),
+            ));
+        }
+        self.endpoint_auth_bundles[0].validate_content_address()?;
         self.invite_address.validate()
     }
 }

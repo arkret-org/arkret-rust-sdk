@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=195
+// Entries: registered=183
 
 use serde::{Deserialize, Serialize};
 
@@ -91,18 +91,6 @@ pub enum ServiceOperationId {
     PeerRealmJoinReadBootstrapV1,
     PeerRealmJoinReadPreviewV1,
     PeerSignalCommandRelayV1,
-    RootIdentityDidOperationCommandSubmitV1,
-    RootIdentityDocumentReadResolveV1,
-    RootIdentityLogReadListV1,
-    RootIdentityOrganizationRegistrationCommandEnsureV1,
-    RootIdentityOrganizationRegistrationCommandPrepareV1,
-    RootIdentityOrganizationRegistrationCommandRevokeV1,
-    RootIdentityOrganizationRegistrationResourceGetV1,
-    RootIdentityReadDescribeV1,
-    RootIdentityReadResolveV1,
-    RootIdentityReceiptReadListV1,
-    RootIdentityServiceRegistrationCommandEnsureV1,
-    RootIdentityServiceRegistrationReadResolveV1,
     SelfAccountCurrentPrincipalResourceGetV1,
     SelfAccountReadViewerV1,
     SelfAccountStreamSubscribeV1,
@@ -289,18 +277,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::PEER_REALM_JOIN_READ_BOOTSTRAP_V1,
     ServiceOperationId::PEER_REALM_JOIN_READ_PREVIEW_V1,
     ServiceOperationId::PEER_SIGNAL_COMMAND_RELAY_V1,
-    ServiceOperationId::ROOT_IDENTITY_DID_OPERATION_COMMAND_SUBMIT_V1,
-    ServiceOperationId::ROOT_IDENTITY_DOCUMENT_READ_RESOLVE_V1,
-    ServiceOperationId::ROOT_IDENTITY_LOG_READ_LIST_V1,
-    ServiceOperationId::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_COMMAND_ENSURE_V1,
-    ServiceOperationId::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_COMMAND_PREPARE_V1,
-    ServiceOperationId::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_COMMAND_REVOKE_V1,
-    ServiceOperationId::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_RESOURCE_GET_V1,
-    ServiceOperationId::ROOT_IDENTITY_READ_DESCRIBE_V1,
-    ServiceOperationId::ROOT_IDENTITY_READ_RESOLVE_V1,
-    ServiceOperationId::ROOT_IDENTITY_RECEIPT_READ_LIST_V1,
-    ServiceOperationId::ROOT_IDENTITY_SERVICE_REGISTRATION_COMMAND_ENSURE_V1,
-    ServiceOperationId::ROOT_IDENTITY_SERVICE_REGISTRATION_READ_RESOLVE_V1,
     ServiceOperationId::SELF_ACCOUNT_CURRENT_PRINCIPAL_RESOURCE_GET_V1,
     ServiceOperationId::SELF_ACCOUNT_READ_VIEWER_V1,
     ServiceOperationId::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
@@ -525,18 +501,6 @@ impl ServiceOperationId {
         Self::PeerRealmJoinReadBootstrapV1,
         Self::PeerRealmJoinReadPreviewV1,
         Self::PeerSignalCommandRelayV1,
-        Self::RootIdentityDidOperationCommandSubmitV1,
-        Self::RootIdentityDocumentReadResolveV1,
-        Self::RootIdentityLogReadListV1,
-        Self::RootIdentityOrganizationRegistrationCommandEnsureV1,
-        Self::RootIdentityOrganizationRegistrationCommandPrepareV1,
-        Self::RootIdentityOrganizationRegistrationCommandRevokeV1,
-        Self::RootIdentityOrganizationRegistrationResourceGetV1,
-        Self::RootIdentityReadDescribeV1,
-        Self::RootIdentityReadResolveV1,
-        Self::RootIdentityReceiptReadListV1,
-        Self::RootIdentityServiceRegistrationCommandEnsureV1,
-        Self::RootIdentityServiceRegistrationReadResolveV1,
         Self::SelfAccountCurrentPrincipalResourceGetV1,
         Self::SelfAccountReadViewerV1,
         Self::SelfAccountStreamSubscribeV1,
@@ -790,27 +754,6 @@ impl ServiceOperationId {
         "ak.peer.realm_join.read.bootstrap.v1";
     pub const PEER_REALM_JOIN_READ_PREVIEW_V1: &'static str = "ak.peer.realm_join.read.preview.v1";
     pub const PEER_SIGNAL_COMMAND_RELAY_V1: &'static str = "ak.peer.signal.command.relay.v1";
-    pub const ROOT_IDENTITY_DID_OPERATION_COMMAND_SUBMIT_V1: &'static str =
-        "ak.root.identity.did_operation.command.submit.v1";
-    pub const ROOT_IDENTITY_DOCUMENT_READ_RESOLVE_V1: &'static str =
-        "ak.root.identity.document.read.resolve.v1";
-    pub const ROOT_IDENTITY_LOG_READ_LIST_V1: &'static str = "ak.root.identity.log.read.list.v1";
-    pub const ROOT_IDENTITY_ORGANIZATION_REGISTRATION_COMMAND_ENSURE_V1: &'static str =
-        "ak.root.identity.organization_registration.command.ensure.v1";
-    pub const ROOT_IDENTITY_ORGANIZATION_REGISTRATION_COMMAND_PREPARE_V1: &'static str =
-        "ak.root.identity.organization_registration.command.prepare.v1";
-    pub const ROOT_IDENTITY_ORGANIZATION_REGISTRATION_COMMAND_REVOKE_V1: &'static str =
-        "ak.root.identity.organization_registration.command.revoke.v1";
-    pub const ROOT_IDENTITY_ORGANIZATION_REGISTRATION_RESOURCE_GET_V1: &'static str =
-        "ak.root.identity.organization_registration.resource.get.v1";
-    pub const ROOT_IDENTITY_READ_DESCRIBE_V1: &'static str = "ak.root.identity.read.describe.v1";
-    pub const ROOT_IDENTITY_READ_RESOLVE_V1: &'static str = "ak.root.identity.read.resolve.v1";
-    pub const ROOT_IDENTITY_RECEIPT_READ_LIST_V1: &'static str =
-        "ak.root.identity.receipt.read.list.v1";
-    pub const ROOT_IDENTITY_SERVICE_REGISTRATION_COMMAND_ENSURE_V1: &'static str =
-        "ak.root.identity.service_registration.command.ensure.v1";
-    pub const ROOT_IDENTITY_SERVICE_REGISTRATION_READ_RESOLVE_V1: &'static str =
-        "ak.root.identity.service_registration.read.resolve.v1";
     pub const SELF_ACCOUNT_CURRENT_PRINCIPAL_RESOURCE_GET_V1: &'static str =
         "ak.self.account.current_principal.resource.get.v1";
     pub const SELF_ACCOUNT_READ_VIEWER_V1: &'static str = "ak.self.account.read.viewer.v1";
@@ -1146,32 +1089,6 @@ impl ServiceOperationId {
             Self::PeerRealmJoinReadBootstrapV1 => Self::PEER_REALM_JOIN_READ_BOOTSTRAP_V1,
             Self::PeerRealmJoinReadPreviewV1 => Self::PEER_REALM_JOIN_READ_PREVIEW_V1,
             Self::PeerSignalCommandRelayV1 => Self::PEER_SIGNAL_COMMAND_RELAY_V1,
-            Self::RootIdentityDidOperationCommandSubmitV1 => {
-                Self::ROOT_IDENTITY_DID_OPERATION_COMMAND_SUBMIT_V1
-            }
-            Self::RootIdentityDocumentReadResolveV1 => Self::ROOT_IDENTITY_DOCUMENT_READ_RESOLVE_V1,
-            Self::RootIdentityLogReadListV1 => Self::ROOT_IDENTITY_LOG_READ_LIST_V1,
-            Self::RootIdentityOrganizationRegistrationCommandEnsureV1 => {
-                Self::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_COMMAND_ENSURE_V1
-            }
-            Self::RootIdentityOrganizationRegistrationCommandPrepareV1 => {
-                Self::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_COMMAND_PREPARE_V1
-            }
-            Self::RootIdentityOrganizationRegistrationCommandRevokeV1 => {
-                Self::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_COMMAND_REVOKE_V1
-            }
-            Self::RootIdentityOrganizationRegistrationResourceGetV1 => {
-                Self::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_RESOURCE_GET_V1
-            }
-            Self::RootIdentityReadDescribeV1 => Self::ROOT_IDENTITY_READ_DESCRIBE_V1,
-            Self::RootIdentityReadResolveV1 => Self::ROOT_IDENTITY_READ_RESOLVE_V1,
-            Self::RootIdentityReceiptReadListV1 => Self::ROOT_IDENTITY_RECEIPT_READ_LIST_V1,
-            Self::RootIdentityServiceRegistrationCommandEnsureV1 => {
-                Self::ROOT_IDENTITY_SERVICE_REGISTRATION_COMMAND_ENSURE_V1
-            }
-            Self::RootIdentityServiceRegistrationReadResolveV1 => {
-                Self::ROOT_IDENTITY_SERVICE_REGISTRATION_READ_RESOLVE_V1
-            }
             Self::SelfAccountCurrentPrincipalResourceGetV1 => {
                 Self::SELF_ACCOUNT_CURRENT_PRINCIPAL_RESOURCE_GET_V1
             }
@@ -1534,34 +1451,6 @@ impl ServiceOperationId {
             Self::PEER_REALM_JOIN_READ_BOOTSTRAP_V1 => Some(Self::PeerRealmJoinReadBootstrapV1),
             Self::PEER_REALM_JOIN_READ_PREVIEW_V1 => Some(Self::PeerRealmJoinReadPreviewV1),
             Self::PEER_SIGNAL_COMMAND_RELAY_V1 => Some(Self::PeerSignalCommandRelayV1),
-            Self::ROOT_IDENTITY_DID_OPERATION_COMMAND_SUBMIT_V1 => {
-                Some(Self::RootIdentityDidOperationCommandSubmitV1)
-            }
-            Self::ROOT_IDENTITY_DOCUMENT_READ_RESOLVE_V1 => {
-                Some(Self::RootIdentityDocumentReadResolveV1)
-            }
-            Self::ROOT_IDENTITY_LOG_READ_LIST_V1 => Some(Self::RootIdentityLogReadListV1),
-            Self::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_COMMAND_ENSURE_V1 => {
-                Some(Self::RootIdentityOrganizationRegistrationCommandEnsureV1)
-            }
-            Self::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_COMMAND_PREPARE_V1 => {
-                Some(Self::RootIdentityOrganizationRegistrationCommandPrepareV1)
-            }
-            Self::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_COMMAND_REVOKE_V1 => {
-                Some(Self::RootIdentityOrganizationRegistrationCommandRevokeV1)
-            }
-            Self::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_RESOURCE_GET_V1 => {
-                Some(Self::RootIdentityOrganizationRegistrationResourceGetV1)
-            }
-            Self::ROOT_IDENTITY_READ_DESCRIBE_V1 => Some(Self::RootIdentityReadDescribeV1),
-            Self::ROOT_IDENTITY_READ_RESOLVE_V1 => Some(Self::RootIdentityReadResolveV1),
-            Self::ROOT_IDENTITY_RECEIPT_READ_LIST_V1 => Some(Self::RootIdentityReceiptReadListV1),
-            Self::ROOT_IDENTITY_SERVICE_REGISTRATION_COMMAND_ENSURE_V1 => {
-                Some(Self::RootIdentityServiceRegistrationCommandEnsureV1)
-            }
-            Self::ROOT_IDENTITY_SERVICE_REGISTRATION_READ_RESOLVE_V1 => {
-                Some(Self::RootIdentityServiceRegistrationReadResolveV1)
-            }
             Self::SELF_ACCOUNT_CURRENT_PRINCIPAL_RESOURCE_GET_V1 => {
                 Some(Self::SelfAccountCurrentPrincipalResourceGetV1)
             }
@@ -3459,222 +3348,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("ephemeral_signal_must_not_be_durable_event"),
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityDidOperationCommandSubmitV1,
-        http_method: "POST",
-        http_path: "/_arkret/root/identity/did-operations",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("protocol_sequence"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/DidOperationSubmitRequestBody",
-        ),
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/DidOperationSubmitResponseBody",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
-        http_method: "GET",
-        http_path: "/_arkret/root/identity/documents/resolve",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/IdentityDocumentView",
-        ),
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityLogReadListV1,
-        http_method: "GET",
-        http_path: "/_arkret/root/identity/logs",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/IdentityLogListResponseBody",
-        ),
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityOrganizationRegistrationCommandEnsureV1,
-        http_method: "POST",
-        http_path: "/_arkret/root/identity/organization-registrations/ensure",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/OrganizationRegistrationEnsureRequestBody",
-        ),
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/OrganizationRegistrationResponseBody",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityOrganizationRegistrationCommandPrepareV1,
-        http_method: "POST",
-        http_path: "/_arkret/root/identity/organization-registrations/prepare",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("none"),
-        retry_safe: Some(false),
-        request_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/OrganizationRegistrationChallengeRequestBody",
-        ),
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/OrganizationRegistrationChallenge",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityOrganizationRegistrationCommandRevokeV1,
-        http_method: "POST",
-        http_path: "/_arkret/root/identity/organization-registrations/revoke",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/OrganizationRegistrationRevokeRequestBody",
-        ),
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/OrganizationRegistrationResponseBody",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityOrganizationRegistrationResourceGetV1,
-        http_method: "GET",
-        http_path: "/_arkret/root/identity/organization-registrations/{organization_id}",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/OrganizationRegistrationResponseBody",
-        ),
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityReadDescribeV1,
-        http_method: "GET",
-        http_path: "/_arkret/root/identity/describe",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "service_describe",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some("schemas/service-describe.schema.json"),
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityReadResolveV1,
-        http_method: "POST",
-        http_path: "/_arkret/root/identity/resolve",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/IdentityResolveRequestBody",
-        ),
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/IdentityResolveResponseBody",
-        ),
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityReceiptReadListV1,
-        http_method: "GET",
-        http_path: "/_arkret/root/identity/receipts",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/IdentityReceiptListResponseBody",
-        ),
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityServiceRegistrationCommandEnsureV1,
-        http_method: "POST",
-        http_path: "/_arkret/root/identity/service-registrations/ensure",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/ServiceRegistrationEnsureRequestBody",
-        ),
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/ServiceRegistrationResponseBody",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityServiceRegistrationReadResolveV1,
-        http_method: "POST",
-        http_path: "/_arkret/root/identity/service-registrations/resolve",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/ServiceRegistrationResolveRequestBody",
-        ),
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/ServiceRegistrationResponseBody",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("read_only_service_registration_resolution"),
         }),
     },
     ServiceOperationDescriptor {

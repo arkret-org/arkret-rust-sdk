@@ -637,7 +637,9 @@ pub fn verify_handoff_account_device_signer_inventory(
     Ok(verified)
 }
 
-/// Verify the exact privately delivered Invite original; current receiver policy remains separate.
+/// Verify the exact privately delivered Invite original, including static historical user
+/// authorization chain verification at `producer_signer_fact.accepted_at`; current receiver
+/// policy remains separate.
 pub fn verify_invite_delivery_account_device_signer(
     request: &arkret_models_kernel::governance::invite_addressing::InviteDeliveryRequestBody,
     authority: &crate::realm_authority_chain::VerifiedRealmAuthority,
@@ -649,17 +651,23 @@ pub fn verify_invite_delivery_account_device_signer(
             "delivery is not the original Invite create Event",
         ));
     }
+    let [entry] = request.endpoint_auth_bundles.as_slice() else {
+        return Err(signature_invalid(
+            "invite delivery must carry exactly one endpoint_auth_bundles entry",
+        ));
+    };
     let fact = &request.producer_signer_fact;
     let suite = arkret_canonical::canonical::digest_suite(
         request.invite_event.event_id.digest_suite_code().as_str(),
     )
     .map_err(|error| signature_invalid(error.to_string()))?;
-    verify_historical_account_device_committed_event(
+    verify_historical_account_device_committed_event_with_user_chain(
         &arkret_wire::CommittedEventFullView {
             event: request.invite_event.clone(),
             commit: request.invite_commit.clone(),
         },
         fact,
+        entry,
         authority,
         keys,
         suite,

@@ -718,13 +718,7 @@ include!("generated/service_description_contracts.rs");
 arkret_wire::wire_enum_subset!(
     described_service,
     super::ServiceKind,
-    AppletService
-        | BlobNode
-        | DirectoryService
-        | IdentityRegistry
-        | MediaService
-        | Station
-        | PushGateway
+    AppletService | BlobNode | DirectoryService | MediaService | Station | PushGateway
 );
 
 mod profiles;

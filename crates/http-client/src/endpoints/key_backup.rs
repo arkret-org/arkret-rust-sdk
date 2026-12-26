@@ -197,9 +197,11 @@ impl Client {
     }
 
     pub async fn list_key_backups(&self, query: &KeyBackupsListQuery) -> Result<KeysBackupsPage> {
+        let pairs = arkret_models_crypto::KeysBackupsListParameters::Account(query.clone())
+            .to_query_pairs()?;
         let builder = self
             .operation_request(Operation::SelfKeysBackupReadListV1)?
-            .query(query);
+            .query(&pairs);
         self.send_json(builder).await
     }
 

@@ -348,7 +348,7 @@ pub(super) fn verify_source_signature_at(
             "source history does not bind the exact historical DID",
         ));
     }
-    if history.method != DidMethodUri::Webvh || did.method() != "webvh" {
+    if history.method != DidMethodName::Webvh || did.method() != "webvh" {
         return Err(ContactAuthorizationError::MissingMaterial(
             "authenticated historical verifier for this DID method is unavailable".to_owned(),
         ));
