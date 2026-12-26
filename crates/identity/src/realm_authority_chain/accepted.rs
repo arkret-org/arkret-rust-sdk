@@ -139,7 +139,7 @@ pub fn verify_realm_authority_bundle(
     ))
     .map_err(|error| E::ChainBroken(format!("cannot encode verified authority chain: {error}")))?;
     Ok(VerifiedRealmAuthority {
-        realm_id: bundle.realm_id.clone(),
+        realm_id: bundle.current_assertion.realm_id.clone(),
         current_generation: bundle.current_assertion.current_generation,
         current_service_id: bundle.current_assertion.current_service_id.clone(),
         generations,
@@ -172,7 +172,7 @@ pub(super) fn walk_chain_shape(
     bundle: &RealmAuthorityBundle,
 ) -> ChainResult<BTreeMap<u64, GenerationAuthority>> {
     let generations = walk_history_parts(
-        &bundle.realm_id,
+        &bundle.current_assertion.realm_id,
         &bundle.genesis_event,
         &bundle.genesis_commit,
         &bundle.authority_transitions,

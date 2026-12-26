@@ -151,7 +151,6 @@ fn submit_body_value() -> Value {
 
 fn submit_outcome_value() -> Value {
     json!({
-        "event_id": EVENT,
         "delivery": {
             "status": "partial",
             "delivered_to_ids": ["ak:did_core:web:provider.example"]
@@ -255,6 +254,10 @@ fn submit_outcome_round_trips_in_schema_property_order() {
 
 #[test]
 fn accepted_delivery_requires_a_receipt_and_rejection_omits_it() {
+    let mut echoed = submit_outcome_value();
+    echoed["event_id"] = json!(EVENT);
+    assert!(serde_json::from_value::<MimiSubmitMessageResponseBody>(echoed).is_err());
+
     let mut missing = submit_outcome_value();
     missing.as_object_mut().unwrap().remove("delivery");
     assert!(serde_json::from_value::<MimiSubmitMessageResponseBody>(missing).is_err());

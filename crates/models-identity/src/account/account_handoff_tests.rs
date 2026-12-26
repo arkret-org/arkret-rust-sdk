@@ -3,6 +3,27 @@ use serde_json::json;
 use super::*;
 
 #[test]
+fn account_subject_matches_the_registered_digest_transcript() {
+    let fixture = arkret_schema_conformance::spec_json_artifact(
+        "fixtures/canonical-json-digest-kat-fixture.json",
+    )
+    .unwrap();
+    let case = fixture["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["case_id"] == "account_subject")
+        .unwrap();
+    let transcript = &case["transcript"];
+    let issuer = DidCoreId::new(transcript["issuer_id"].as_str().unwrap()).unwrap();
+    let key = transcript["authentication_row_key"].as_str().unwrap();
+    assert_eq!(
+        account_subject_digest(&issuer, key).unwrap().as_str(),
+        case["expected_digest"].as_str().unwrap()
+    );
+}
+
+#[test]
 fn account_binding_receipt_rejects_portable_proofs() {
     let now = Timestamp::now();
     let authority_did = Did::new("did:webvh:z6mkaccountauthority:auth.example").unwrap();

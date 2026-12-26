@@ -811,9 +811,7 @@ fn delayed_welcome_projects_and_recovers_only_the_package_in_its_winning_add() {
         .unwrap();
     let winning = accepted(&alice, &genesis, &add, binding, 1);
     claim.actor_id = bob.clone();
-    claim.principal_id = bob.signing_principal_id().cloned();
     claim.device_id = Some(device(2));
-    claim.agent_id = None;
     claim.agent_verification_method = None;
     claim.agent_key_authorize_event_id = None;
     let auth = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [2; 32]);

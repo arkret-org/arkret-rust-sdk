@@ -311,6 +311,25 @@ pub enum AccountHandoffAuthenticationProofKind {
     OidcCodeExchange,
 }
 
+/// Bind an issuer-local authentication row to the issuing Account Authority.
+/// The caller supplies the row's stable text key, never its public login name.
+pub fn account_subject_digest(issuer_id: &DidCoreId, authentication_row_key: &str) -> Result<Hash> {
+    #[derive(Serialize)]
+    struct Subject<'a> {
+        authentication_row_key: &'a str,
+        issuer_id: &'a DidCoreId,
+    }
+    Ok(Hash::new(
+        arkret_canonical::domain_prefixed_canonical_sha256(
+            arkret_wire::DomainSeparationId::ACCOUNT_SUBJECT_V1,
+            &Subject {
+                authentication_row_key,
+                issuer_id,
+            },
+        )?,
+    )?)
+}
+
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

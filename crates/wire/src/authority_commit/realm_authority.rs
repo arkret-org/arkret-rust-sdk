@@ -138,7 +138,6 @@ impl RealmAuthorityCurrentAssertion {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmAuthorityBundle {
-    pub realm_id: RealmId,
     pub genesis_event: Event,
     pub genesis_commit: StreamCommit,
     /// The original Organization Genesis producer fact. The identity verifier
@@ -332,8 +331,9 @@ impl RealmAuthorityBundle {
     /// assertion shape. Cryptographic verification and freshness are caller
     /// responsibilities and must fail closed.
     pub fn validate_shape(&self) -> Result<()> {
+        let realm_id = &self.current_assertion.realm_id;
         if self.genesis_event.scope_ref != ScopeRef::RealmGenesis
-            || RealmId::from_event_id(&self.genesis_event.event_id) != self.realm_id
+            || &RealmId::from_event_id(&self.genesis_event.event_id) != realm_id
         {
             return Err(WireError::Protocol(
                 "genesis original does not derive this Realm".into(),
@@ -358,10 +358,10 @@ impl RealmAuthorityBundle {
         }
         self.genesis_commit.validate_shape()?;
         self.current_assertion.validate_shape()?;
-        if self.genesis_event.realm_id().as_ref() != Some(&self.realm_id)
+        if self.genesis_event.realm_id().as_ref() != Some(realm_id)
             || self.genesis_commit.stream_ref
                 != (StreamRef::Realm {
-                    realm_id: self.realm_id.clone(),
+                    realm_id: realm_id.clone(),
                 })
             || self.genesis_commit.stream_position != 0
             || self.genesis_commit.event_ref != self.genesis_event.event_id
@@ -370,10 +370,6 @@ impl RealmAuthorityBundle {
                 != StreamCommitAuthorityRef::GenesisOrChangeEvent(
                     self.genesis_event.event_id.clone(),
                 )
-            || self.current_assertion.realm_stream_head.stream_ref
-                != (StreamRef::Realm {
-                    realm_id: self.realm_id.clone(),
-                })
         {
             return Err(WireError::Protocol(
                 "authority bundle genesis, current head, or assertion binding mismatch".to_owned(),
@@ -387,7 +383,7 @@ impl RealmAuthorityBundle {
         let mut last_handoff = None;
         for transition in &self.authority_transitions {
             transition.validate_shape()?;
-            if transition.handoff.realm_id != self.realm_id
+            if &transition.handoff.realm_id != realm_id
                 || transition.handoff.from_generation != expected_generation
                 || expected_service.as_ref() != Some(&transition.handoff.from_service_id)
             {
@@ -420,7 +416,7 @@ impl RealmAuthorityBundle {
     ) -> Result<()> {
         request.validate()?;
         self.validate_shape()?;
-        if self.realm_id != request.realm_id
+        if self.current_assertion.realm_id != request.realm_id
             || self.current_assertion.nonce != request.nonce
             || !self.current_assertion.is_fresh_at(now)
         {

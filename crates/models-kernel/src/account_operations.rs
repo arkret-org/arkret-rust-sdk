@@ -6,8 +6,7 @@ use arkret_models_identity::{
     HandleClaim, IdentityCreationRegistration, PublishedIdentityRegistration,
 };
 use arkret_wire::{
-    Did, DidCoreId, EventAdmissionSubmission, EventKind, Hash, Result, StreamCommit, WireError,
-    project_did_to_core_id,
+    DidCoreId, EventAdmissionSubmission, EventKind, Hash, Result, StreamCommit, WireError,
 };
 use serde::{Deserialize, Serialize};
 
@@ -48,8 +47,6 @@ pub struct AccountView {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AccountRegisterRequestBody {
-    pub principal_id: DidCoreId,
-    pub did: Did,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub display_name: Option<String>,
@@ -74,35 +71,13 @@ impl AccountRegisterRequestBody {
             &self.published_identity,
             &self.proof,
         ) {
-            (Some(creation), None, None) => {
-                creation.validate()?;
-                if creation.did != self.did {
-                    return Err(WireError::Protocol(
-                        "account registration identity creation DID differs".into(),
-                    ));
-                }
-            }
-            (None, Some(published), Some(proof)) => {
-                published.validate_against(proof)?;
-                if published.did != self.did {
-                    return Err(WireError::Protocol(
-                        "account registration published DID differs".into(),
-                    ));
-                }
-            }
-            _ => {
-                return Err(WireError::Protocol(
-                    "account register requires identity_creation or proof with published_identity"
-                        .into(),
-                ));
-            }
+            (Some(creation), None, None) => creation.validate(),
+            (None, Some(published), Some(proof)) => published.validate_against(proof),
+            _ => Err(WireError::Protocol(
+                "account register requires identity_creation or proof with published_identity"
+                    .into(),
+            )),
         }
-        if project_did_to_core_id(&self.did)? != self.principal_id {
-            return Err(WireError::Protocol(
-                "account register DID does not match principal_id".into(),
-            ));
-        }
-        Ok(())
     }
 }
 
@@ -110,7 +85,6 @@ impl AccountRegisterRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AccountRegisterResponseBody {
-    pub principal_id: DidCoreId,
     pub state: AccountStatus,
 
     pub devices: Vec<AccountDeviceSummary>,
@@ -141,24 +115,34 @@ pub struct AccountRegisterResponseBody {
 impl AccountRegisterResponseBody {
     pub fn validate_against_request(&self, request: &AccountRegisterRequestBody) -> Result<()> {
         request.validate()?;
-        if self.principal_id != request.principal_id
-            || self.binding_receipt.principal_id != self.principal_id
-            || self.binding_receipt.did != request.did
-        {
-            return Err(WireError::Protocol(
-                "account register outcome does not match request".into(),
-            ));
-        }
         self.binding_receipt.validate_shape()?;
-        let (unit, realm_id) = match (
+        let (unit, realm_id, principal_id, did) = match (
             &request.identity_creation,
             &request.published_identity,
             &request.proof,
         ) {
-            (Some(reg), None, None) => (&reg.pcr_genesis_unit, &reg.control_proof.pcr_realm_id),
-            (None, Some(reg), Some(proof)) => (&reg.pcr_genesis_unit, &proof.pcr_realm_id),
+            (Some(reg), None, None) => {
+                let proof = &reg.control_proof;
+                (
+                    &reg.pcr_genesis_unit,
+                    &proof.pcr_realm_id,
+                    &proof.principal_id,
+                    &proof.did,
+                )
+            }
+            (None, Some(reg), Some(proof)) => (
+                &reg.pcr_genesis_unit,
+                &proof.pcr_realm_id,
+                &proof.principal_id,
+                &proof.did,
+            ),
             _ => return Err(WireError::Protocol("missing registration branch".into())),
         };
+        if &self.binding_receipt.principal_id != principal_id || &self.binding_receipt.did != did {
+            return Err(WireError::Protocol(
+                "account register outcome does not match request".into(),
+            ));
+        }
         crate::principal_operations::validate_genesis_commits(
             &self.pcr_genesis_commits,
             realm_id,

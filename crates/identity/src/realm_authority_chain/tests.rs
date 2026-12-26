@@ -473,7 +473,6 @@ fn chain_with_station_sources(
     .unwrap();
 
     let bundle = RealmAuthorityBundle {
-        realm_id: realm,
         genesis_event,
         genesis_commit,
         producer_signer_fact: None,
@@ -506,6 +505,22 @@ fn freshness() -> RealmAuthorityFreshness {
 
 fn verify(chain: &Chain) -> ChainResult<VerifiedRealmAuthority> {
     verify_realm_authority_bundle(&chain.bundle, &freshness(), &chain.keys)
+}
+
+#[test]
+fn authority_bundle_uses_only_the_signed_realm_and_checks_genesis() {
+    let mut bundle = chain().bundle;
+    let mut wire = serde_json::to_value(&bundle).unwrap();
+    assert!(wire.get("realm_id").is_none());
+    assert_eq!(wire["current_assertion"]["realm_id"], realm_id().as_str());
+    wire["realm_id"] = wire["current_assertion"]["realm_id"].clone();
+    assert!(serde_json::from_value::<RealmAuthorityBundle>(wire).is_err());
+
+    let foreign = RealmId::from_event_id(&bundle.authority_transitions[0].change_event.event_id);
+    bundle.current_assertion.realm_id = foreign.clone();
+    bundle.current_assertion.realm_stream_head.stream_ref = StreamRef::Realm { realm_id: foreign };
+    bundle.current_assertion.validate_shape().unwrap();
+    assert!(bundle.validate_shape().is_err());
 }
 
 #[test]
@@ -641,7 +656,7 @@ fn handoff_requires_a_governance_change_with_the_exact_payload_cas() {
         // signature/identity checks, starting from an otherwise valid chain.
         assert!(
             walk_history_parts(
-                &chain.bundle.realm_id,
+                &chain.bundle.current_assertion.realm_id,
                 &chain.bundle.genesis_event,
                 &chain.bundle.genesis_commit,
                 &chain.bundle.authority_transitions
@@ -892,7 +907,7 @@ fn a_missing_public_key_fails_closed_rather_than_skipping_the_check() {
 fn current_assertion_clock_boundaries_agree_across_verifiers() {
     let Chain { bundle, keys, .. } = chain();
     let request = arkret_wire::RealmAuthorityBundleRequestBody {
-        realm_id: bundle.realm_id.clone(),
+        realm_id: bundle.current_assertion.realm_id.clone(),
         nonce: bundle.current_assertion.nonce.clone(),
     };
     for (delta, accepted) in [
@@ -1152,7 +1167,6 @@ fn same_method_rotation() -> (RealmAuthorityBundle, CommittedEventFullView, Hist
     )
     .unwrap();
     let bundle = RealmAuthorityBundle {
-        realm_id: realm_id(),
         genesis_event,
         genesis_commit,
         producer_signer_fact: None,
@@ -1739,7 +1753,6 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
         ));
         seal_commit(value, station, key)
     };
-    chain.bundle.realm_id = cut_realm.clone();
     chain.bundle.genesis_event = genesis.clone();
     chain.bundle.genesis_commit.stream_ref = cut_stream.clone();
     chain.bundle.genesis_commit.event_ref = genesis.event_id.clone();
@@ -2214,7 +2227,7 @@ fn assert_fixed_station_endpoint_and_key_updates(purpose: &str) {
     chain.bundle.current_assertion.current_generation = 0;
     let head = CommitStreamHead {
         stream_ref: StreamRef::Realm {
-            realm_id: chain.bundle.realm_id.clone(),
+            realm_id: chain.bundle.current_assertion.realm_id.clone(),
         },
         stream_position: 0,
         commit_id: chain.bundle.genesis_commit.commit_id.clone(),
@@ -2263,7 +2276,7 @@ fn assert_fixed_station_endpoint_and_key_updates(purpose: &str) {
 #[test]
 fn a_different_delegated_genesis_cannot_reclassify_an_existing_human_realm() {
     let mut chain = chain_with_purpose("principal_control");
-    let human_realm = chain.bundle.realm_id.clone();
+    let human_realm = chain.bundle.current_assertion.realm_id.clone();
     let mut fake = chain.bundle.genesis_event.clone();
     fake.executed_by = Some(arkret_wire::ActorId::service(core_id(STATION_A)));
     fake.authorization_ref = Some(fake.event_id.clone().into());
@@ -2307,7 +2320,7 @@ fn direct_governance_rejects_a_fully_signed_handoff_and_foreign_current() {
     let error = verify(&chain).unwrap_err();
     assert!(error.to_string().contains("Direct Conversation"), "{error}");
     let error = walk_history_parts(
-        &chain.bundle.realm_id,
+        &chain.bundle.current_assertion.realm_id,
         &chain.bundle.genesis_event,
         &chain.bundle.genesis_commit,
         &chain.bundle.authority_transitions,
@@ -2475,7 +2488,7 @@ mod cleanup_delivery {
                     now() - SignedDuration::from_secs(10),
                 );
             source.attestation.inventory_entry.effective_scope = ScopeRef::Realm {
-                realm_id: chain.bundle.realm_id.clone(),
+                realm_id: chain.bundle.current_assertion.realm_id.clone(),
             };
             source.attestation.destination_service_id = current.service_id.clone();
             source.attestation.signature =
@@ -2776,7 +2789,7 @@ mod cleanup_delivery {
     #[test]
     fn returned_station_generation_does_not_reopen_its_original_proof_window() {
         let mut f = Fixture::new();
-        let realm = f.chain.bundle.realm_id.clone();
+        let realm = f.chain.bundle.current_assertion.realm_id.clone();
         let return_at = now() - SignedDuration::from_secs(10);
         let predecessor = f.chain.item.commit.clone();
         let previous = f.chain.bundle.authority_transitions[0].handoff.clone();

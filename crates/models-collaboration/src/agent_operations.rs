@@ -25,9 +25,7 @@ use crate::sidecar::{Sidecar, SidecarAccessReadiness, SidecarMlsContext};
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentProvisionRequestBody {
-    pub agent_id: DidCoreId,
     pub did: arkret_wire::DidKey,
-    pub principal_control_realm_id: RealmId,
     pub slug: String,
     pub requested_scope: AgentKeyScope,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
@@ -37,6 +35,19 @@ pub struct AgentProvisionRequestBody {
 }
 
 impl AgentProvisionRequestBody {
+    pub fn agent_id(&self) -> Result<&DidCoreId> {
+        self.genesis_event
+            .event
+            .actor_id
+            .as_account_id()
+            .map(|account| &account.principal_id)
+            .ok_or_else(|| WireError::Protocol("Agent genesis Account missing".into()))
+    }
+
+    pub fn principal_control_realm_id(&self) -> RealmId {
+        RealmId::from_event_id(&self.genesis_event.event.event_id)
+    }
+
     /// Check the two original Events and the requested-scope commitment. Signature
     /// authority and uniqueness on the owning Station remain admission checks.
     pub fn validate(&self) -> Result<()> {
@@ -62,12 +73,11 @@ impl AgentProvisionRequestBody {
             || genesis.authorization_ref.as_deref()
                 != Some(arkret_wire::OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF)
             || !self.did.as_str().starts_with("did:key:")
-            || arkret_wire::project_did_to_core_id(&Did::new(self.did.as_str())?)? != self.agent_id
-            || agent.principal_id != self.agent_id
+            || arkret_wire::project_did_to_core_id(&Did::new(self.did.as_str())?)?
+                != agent.principal_id
             || agent.station_id != controller.station_id
             || agent.principal_id == controller.principal_id
-            || RealmId::from_event_id(&genesis.event_id) != self.principal_control_realm_id
-            || declaration.require_realm_id()? == self.principal_control_realm_id
+            || declaration.require_realm_id()? == self.principal_control_realm_id()
         {
             return Err(bad());
         }
@@ -96,13 +106,13 @@ impl AgentProvisionRequestBody {
                 sig.len() == 64
                     && arkret_canonical::base64url_encode(sig) == proof.signature.as_str()
             })
-            || payload.agent_id != self.agent_id
+            || payload.agent_id != agent.principal_id
             || payload.agent_slug != self.slug
             || payload.controller_principal_id != controller.principal_id
-            || payload.principal_control_realm_id != self.principal_control_realm_id
+            || payload.principal_control_realm_id != self.principal_control_realm_id()
             || payload.requested_scope_digest
                 != crate::agent_scope::agent_requested_scope_digest(
-                    &self.agent_id,
+                    &agent.principal_id,
                     &controller.principal_id,
                     &self.requested_scope,
                 )?
@@ -118,7 +128,6 @@ impl AgentProvisionRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct AgentProvisionResponseBody {
     pub agent_id: DidCoreId,
-    pub did: arkret_wire::DidKey,
     pub initial_resolution: ResolutionCommitment,
     pub principal_control_realm_id: RealmId,
     pub agent_account_id: AccountId,
@@ -135,9 +144,9 @@ impl AgentProvisionResponseBody {
     pub fn validate_for_request(&self, request: &AgentProvisionRequestBody) -> Result<()> {
         let creation: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
             serde_json::from_value(serde_json::to_value(&request.genesis_event.event.payload)?)?;
-        if self.did != request.did
-            || self.agent_id != request.agent_id
-            || self.principal_control_realm_id != request.principal_control_realm_id
+        if self.initial_resolution.did.as_str() != request.did.as_str()
+            || &self.agent_id != request.agent_id()?
+            || self.principal_control_realm_id != request.principal_control_realm_id()
             || Some(&self.agent_account_id) != request.genesis_event.event.actor_id.as_account_id()
             || Some(&self.controller_account_id)
                 != request.provision_event.event.actor_id.as_account_id()
@@ -494,7 +503,7 @@ mod tests {
         let station = "ak:did_core:web:station.example";
         let head = arkret_canonical::sha256_digest(did.as_bytes());
         let mut receipt = serde_json::json!({
-            "did":did, "agent_id":principal,
+            "agent_id":principal,
             "initial_resolution":{"did":did, "method_history_head":head,"version_id":format!("synthetic-did-{head}")},
             "agent_account_id":{"principal_id":principal,"station_id":station},
             "controller_account_id":{"principal_id":"ak:did_core:web:controller.example","station_id":station},
@@ -761,8 +770,9 @@ impl AgentRuntimeTargetConfig {
                 "Invalid Agent enrollment generation or key fragment".into(),
             ));
         }
-        let head = arkret_canonical::sha256_digest(provision.did.as_str().as_bytes());
-        if provision.initial_resolution.did.as_str() != provision.did.as_str()
+        let did = provision.initial_resolution.did.as_str();
+        let head = arkret_canonical::sha256_digest(did.as_bytes());
+        if !did.starts_with("did:key:")
             || provision.initial_resolution.method_history_head != head
             || provision.initial_resolution.version_id != format!("synthetic-did-{head}")
             || provision.agent_id != provision.agent_account_id.principal_id

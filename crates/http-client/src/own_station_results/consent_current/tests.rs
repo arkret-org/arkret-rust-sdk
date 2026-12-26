@@ -540,7 +540,6 @@ fn verified_nonhuman(station: &ServiceIdentityFixture) -> (VerifiedRealmAuthorit
     )
     .unwrap();
     let bundle = RealmAuthorityBundle {
-        realm_id: realm,
         genesis_event: full.event,
         genesis_commit: full.commit,
         producer_signer_fact: Some(fact),

@@ -625,11 +625,7 @@ impl MimiSubmitMessageResponseBody {
                 || receipt
                     .schema
                     .as_ref()
-                    .is_some_and(|schema| schema.as_str() != SchemaId::MIMI_INTEROP_V1)
-                || self
-                    .event_ref
-                    .as_ref()
-                    .is_some_and(|id| id != &receipt.arkret_event_id))
+                    .is_some_and(|schema| schema.as_str() != SchemaId::MIMI_INTEROP_V1))
         {
             return Err(WireError::Protocol(
                 "invalid MIMI content mapping receipt".into(),

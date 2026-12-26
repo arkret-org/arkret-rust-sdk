@@ -70,7 +70,11 @@ fn present_title_retains_the_canonical_display_text_profile() {
             registry.validate_value(SchemaId::STRAND_V1, &wire).is_ok(),
             accepted
         );
-        let value: Strand = serde_json::from_value(wire).unwrap();
-        assert_eq!(value.validate_title().is_ok(), accepted);
+        let decoded = serde_json::from_value::<Strand>(wire);
+        if title == "e\u{301}" {
+            assert!(decoded.is_err(), "non-NFC metadata must fail during decoding");
+        } else {
+            assert_eq!(decoded.unwrap().validate_title().is_ok(), accepted);
+        }
     }
 }

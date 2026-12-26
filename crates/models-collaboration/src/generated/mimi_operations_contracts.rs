@@ -57,10 +57,6 @@ pub struct MimiSubmitMessageRequestBody {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MimiSubmitMessageResponseBody {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "event_id")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub event_ref: Option<EventId>,
     pub delivery: MimiDelivery,
     #[serde(
         default,

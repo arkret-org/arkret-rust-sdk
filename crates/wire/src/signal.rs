@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::{Result, WireError};
-use crate::error_codes::ErrorCode;
+use crate::error_codes::{ErrorCode, ReasonCode};
 use crate::event_envelope::ScopeRef;
 use crate::generated::ProofContextId;
 use crate::primitives::Audience;
@@ -201,15 +201,18 @@ impl SignalAeadBinding<'_> {
             ));
         }
         if self.expires_at <= self.sent_at {
-            return Err(WireError::Protocol(
-                "signal expires_at must be strictly after sent_at".to_owned(),
-            ));
+            return Err(WireError::ProtocolReason {
+                code: ErrorCode::InvalidRequest,
+                reason: ReasonCode::SignalTtlOutOfRange,
+                message: "signal expires_at must be strictly after sent_at".to_owned(),
+            });
         }
         let ttl = self.expires_at - self.sent_at;
         let ceiling = self.signal_class.max_ttl();
         if ttl > ceiling || ttl > MAX_SIGNAL_TTL {
-            return Err(WireError::ProtocolCode {
+            return Err(WireError::ProtocolReason {
                 code: ErrorCode::InvalidRequest,
+                reason: ReasonCode::SignalTtlOutOfRange,
                 message: format!(
                     "signal TTL {}s exceeds the {:?} class ceiling of {}s",
                     ttl.as_secs(),
@@ -918,13 +921,18 @@ mod tests {
         envelope(SignalClass::Session, 120)
             .validate_structural()
             .expect("120s session signal is at the ceiling");
-        for (class, over) in [
+        for (class, invalid_ttl) in [
+            (SignalClass::Session, 0),
+            (SignalClass::Session, -1),
             (SignalClass::Session, 121),
             (SignalClass::Moderation, 61),
             (SignalClass::Setup, 121),
         ] {
-            let err = envelope(class, over).validate_structural().unwrap_err();
+            let err = envelope(class, invalid_ttl)
+                .validate_structural()
+                .unwrap_err();
             assert_eq!(err.error_code(), Some(ErrorCode::InvalidRequest));
+            assert_eq!(err.reason_code(), Some(ReasonCode::SignalTtlOutOfRange));
         }
     }
 

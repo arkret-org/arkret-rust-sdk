@@ -334,7 +334,6 @@ pub(super) fn identity_creation_control_proof_signing_bytes(
 pub struct IdentityCreationRegistration {
     pub identity_creation_lease_handle: String,
     pub lease_fence: u64,
-    pub did: Did,
     pub principal_registration_anchor: PrincipalRegistrationAnchor,
     pub registration_did_evidence_draft: arkret_wire::RegistrationDidEvidenceDraft,
     pub control_proof: IdentityCreationControlProof,
@@ -359,12 +358,11 @@ impl IdentityCreationRegistration {
             || self.identity_creation_lease_handle
                 != self.control_proof.identity_creation_lease_handle
             || self.lease_fence != self.control_proof.lease_fence
-            || &self.did != self.principal_registration_anchor.did()
+            || &self.control_proof.did != self.principal_registration_anchor.did()
             || self.control_proof.proof_kind.registration_anchor_kind()
                 != self.principal_registration_anchor.anchor_kind()
-            || self.did != self.control_proof.did
             || self.registration_did_evidence_draft.principal_id != self.control_proof.principal_id
-            || self.registration_did_evidence_draft.did != self.did
+            || self.registration_did_evidence_draft.did != self.control_proof.did
             || self.registration_did_evidence_draft.version_id != self.control_proof.did_version_id
             || self.registration_did_evidence_draft.method_history_head
                 != self
@@ -373,7 +371,7 @@ impl IdentityCreationRegistration {
                     .as_str()
             || self.registration_did_evidence_draft.control_key_digest
                 != self.control_proof.control_key_digest
-            || project_did_to_core_id(&self.did)?.as_str()
+            || project_did_to_core_id(&self.control_proof.did)?.as_str()
                 != self.control_proof.principal_id.as_str()
             || self.principal_registration_anchor.canonical_digest()?
                 != self.control_proof.registration_anchor_digest
@@ -423,7 +421,6 @@ impl IdentityCreationRegistration {
 pub struct PublishedIdentityRegistration {
     pub identity_creation_lease_handle: String,
     pub lease_fence: u64,
-    pub did: Did,
     pub principal_registration_anchor: PrincipalRegistrationAnchor,
     pub registration_did_evidence_draft: arkret_wire::RegistrationDidEvidenceDraft,
     pub pcr_genesis_unit: PcrGenesisUnit,
@@ -445,10 +442,9 @@ impl PublishedIdentityRegistration {
                 != proof.dpop_jkt
             || self.identity_creation_lease_handle != proof.identity_creation_lease_handle
             || self.lease_fence != proof.lease_fence
-            || &self.did != self.principal_registration_anchor.did()
-            || self.did != proof.did
+            || &proof.did != self.principal_registration_anchor.did()
             || self.registration_did_evidence_draft.principal_id != proof.principal_id
-            || self.registration_did_evidence_draft.did != self.did
+            || self.registration_did_evidence_draft.did != proof.did
             || self.registration_did_evidence_draft.version_id != proof.did_version_id
             || self.registration_did_evidence_draft.method_history_head
                 != self
@@ -456,7 +452,7 @@ impl PublishedIdentityRegistration {
                     .declared_method_history_head()?
                     .as_str()
             || self.registration_did_evidence_draft.control_key_digest != proof.control_key_digest
-            || project_did_to_core_id(&self.did)?.as_str() != proof.principal_id.as_str()
+            || project_did_to_core_id(&proof.did)?.as_str() != proof.principal_id.as_str()
             || self.principal_registration_anchor.canonical_digest()?
                 != proof.registration_anchor_digest
             || self

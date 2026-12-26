@@ -622,19 +622,19 @@ pub fn verify_agent_provision(
         .ok_or_else(|| Error::Protocol("Agent controller Account missing".into()))?;
     let payload: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
         serde_json::from_value(serde_json::to_value(&request.genesis_event.event.payload)?)?;
-    let scope = agent_requested_scope_digest(
-        &request.agent_id,
-        &controller.principal_id,
-        &request.requested_scope,
-    )
-    .map_err(|e| Error::Protocol(e.to_string()))?;
+    let agent_id = request
+        .agent_id()
+        .map_err(|e| Error::Protocol(e.to_string()))?;
+    let scope =
+        agent_requested_scope_digest(agent_id, &controller.principal_id, &request.requested_scope)
+            .map_err(|e| Error::Protocol(e.to_string()))?;
     let proof = payload
         .birth_anchor_assertion
         .as_ref()
         .ok_or_else(|| Error::Protocol("Agent birth proof missing".into()))?;
     verify_agent_birth_anchor(
         proof,
-        &request.agent_id,
+        agent_id,
         controller,
         &payload.object.genesis_salt,
         &scope,

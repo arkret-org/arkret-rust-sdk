@@ -100,7 +100,7 @@ fn validate_preview_binding(
     preview.validate()?;
     if outcome_request_id != request_id
         || &preview.realm_id != realm_id
-        || &authority_bundle.realm_id != realm_id
+        || &authority_bundle.current_assertion.realm_id != realm_id
         || preview.governance_generation != authority_bundle.current_assertion.current_generation
     {
         return Err(WireError::Protocol(
@@ -280,7 +280,7 @@ impl SelfRealmJoinPrepareResponseBody {
             realm_id: request.target.realm_id.clone(),
         };
         if self.request_id != request.request_id
-            || self.authority_bundle.realm_id != request.target.realm_id
+            || self.authority_bundle.current_assertion.realm_id != request.target.realm_id
             || self
                 .authority_bundle
                 .current_assertion

@@ -398,9 +398,7 @@ fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
         claim_id: claim_id.to_string(),
         keypackage_ref: record.keypackage_ref.to_string(),
         actor_id: record.actor_id.clone(),
-        principal_id: Some(principal_id),
         device_id: Some(device_id),
-        agent_id: None,
         agent_verification_method: None,
         keypackage: record.keypackage.clone(),
         capabilities: record.capabilities.clone(),
@@ -421,7 +419,7 @@ fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
     );
     let original = claim.clone();
     claim.actor_id = ActorId::account(AccountId::new(
-        claim.principal_id.clone().unwrap(),
+        principal_id,
         DidCoreId::new("ak:did_core:web:other-station.example").unwrap(),
     ));
     assert!(arkret_mls::mls_key_package_record_from_claim(&claim).is_err());

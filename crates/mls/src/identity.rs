@@ -111,33 +111,30 @@ fn project_claim_key_package(
         .validate_shape()
         .map_err(|error| Error::Protocol(error.to_owned()))?;
     let endpoint = match (
+        &claim.actor_id,
         &claim.device_id,
-        &claim.agent_id,
         &claim.agent_verification_method,
         &claim.agent_key_authorize_event_id,
     ) {
-        (Some(device), None, None, None) => match (&claim.actor_id, &claim.principal_id) {
-            (ActorId::Realm { realm_actor_id }, None) => MlsEndpointIdentity::RealmDevice {
+        (ActorId::Realm { realm_actor_id }, Some(device), None, None) => {
+            MlsEndpointIdentity::RealmDevice {
                 realm_actor_id: realm_actor_id.clone(),
                 device_id: device.clone(),
-            },
-            (ActorId::Account { account_id }, Some(principal))
-                if principal == &account_id.principal_id =>
-            {
-                MlsEndpointIdentity::human_device(principal.clone(), device.clone())
             }
-            _ => {
-                return Err(Error::Protocol(
-                    "claim ActorId differs from device authority".into(),
-                ));
-            }
-        },
-        (None, Some(agent), Some(method), Some(event)) => {
-            MlsEndpointIdentity::agent_runtime(agent.clone(), method.clone(), event.clone())?
+        }
+        (ActorId::Account { account_id }, Some(device), None, None) => {
+            MlsEndpointIdentity::human_device(account_id.principal_id.clone(), device.clone())
+        }
+        (ActorId::Account { account_id }, None, Some(method), Some(event)) => {
+            MlsEndpointIdentity::agent_runtime(
+                account_id.principal_id.clone(),
+                method.clone(),
+                event.clone(),
+            )?
         }
         _ => {
             return Err(Error::Protocol(
-                "claim must select a Human-device or Agent endpoint".to_owned(),
+                "claim must select a Device or Agent endpoint".to_owned(),
             ));
         }
     };

@@ -136,7 +136,6 @@ fn keypackage_claim_record_rejects_schema_invalid_scalars_and_mixed_authority() 
     }
 
     let mut mixed = valid;
-    mixed["agent_id"] = json!("ak:did_core:webvh:z6mkfixture");
     mixed["agent_verification_method"] = json!("did:webvh:z6mkfixture#runtime");
     mixed["agent_key_authorize_event_id"] =
         json!("ak:event:ARELvWOpF6BRrks3DlbQy-9XIE6aAQQumDQp7fA4ApeM");
@@ -150,17 +149,29 @@ fn keypackages_claim_outcome_uses_typed_records_and_failures() {
     )
     .unwrap();
     let outcome = fixture["outcome"]["claim_outcome"].clone();
-    let principal = outcome["claims"][0]["principal_id"]
+    let principal = outcome["claims"][0]["actor_id"]["account_id"]["principal_id"]
         .as_str()
         .unwrap()
         .to_owned();
+    for field in ["principal_id", "agent_id"] {
+        let mut claim = outcome["claims"][0].clone();
+        assert!(claim.get(field).is_none());
+        claim[field] = json!(principal);
+        assert!(
+            serde_json::from_value::<arkret_models_crypto::KeyPackageClaimRecord>(claim).is_err()
+        );
+    }
     let mut empty = outcome.clone();
     empty["claims"] = json!([]);
     assert!(serde_json::from_value::<KeyPackagesClaimResponseBody>(empty.clone()).is_err());
     assert!(serde_json::from_value::<KeyPackagesClaimResponseBody>(empty).is_err());
     let parsed: KeyPackagesClaimResponseBody = serde_json::from_value(outcome).unwrap();
     assert_eq!(
-        parsed.claims[0].principal_id.as_ref().unwrap().as_str(),
+        parsed.claims[0]
+            .actor_id
+            .signing_principal_id()
+            .unwrap()
+            .as_str(),
         principal
     );
     assert!(parsed.claims[0].device_authorize_event_id.is_some());
@@ -170,7 +181,6 @@ fn keypackages_claim_outcome_uses_typed_records_and_failures() {
             "claim_id": "keypackage-t-01:Y2xhaW0tbm9uY2U",
             "keypackage_ref": "ak:mls:keypackage:test-01",
             "actor_id": {"kind":"account","account_id":{"principal_id":"ak:did_core:webvh:z6mkfixture","station_id":"ak:did_core:webvh:z6mkfixtureservice"}},
-            "principal_id": "ak:did_core:webvh:z6mkfixture",
             "device_id": "ak:device:01904100-0000-7000-8000-000000000001",
             "keypackage": "AQID",
             "capabilities": ["ak.mls.profile.full"],

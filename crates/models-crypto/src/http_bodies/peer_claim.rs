@@ -306,7 +306,7 @@ pub fn validate_target_claim_evidence(
         .collect::<Vec<_>>();
     validate_required_keypackage_capabilities(&required_capabilities, &advertised_capabilities)
         .map_err(|_| PeerKeyPackageClaimShapeError::TargetSignerEvidenceMismatch)?;
-    if request.target_principal_id().as_ref() != claim.principal_id.as_ref()
+    if request.target_principal_id().as_ref() != claim.actor_id.signing_principal_id()
         || request
             .target_keypackage_ref
             .as_ref()
@@ -335,16 +335,14 @@ pub fn validate_target_claim_evidence(
                 || request.target_agent_id.is_some()
                 || request.target_agent_verification_method.is_some()
                 || request.target_agent_key_authorize_event_id.is_some()
-                || claim.agent_id.is_some()
                 || claim.agent_verification_method.is_some()
             {
                 return Err(PeerKeyPackageClaimShapeError::TargetSignerEvidenceMismatch);
             }
         }
         (None, Some(_)) => {
-            if claim.agent_id.as_ref().map(DidCoreId::as_core_id)
-                != claim.principal_id.as_ref().map(DidCoreId::as_core_id)
-                || claim.agent_id.as_ref() != request.target_agent_id.as_ref()
+            if request.target_agent_id.is_none()
+                || claim.actor_id.signing_principal_id() != request.target_agent_id.as_ref()
                 || claim.agent_verification_method.as_ref()
                     != request.target_agent_verification_method.as_ref()
                 || claim.agent_key_authorize_event_id.as_ref()

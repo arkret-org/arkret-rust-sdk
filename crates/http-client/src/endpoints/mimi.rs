@@ -350,14 +350,6 @@ impl Client {
             )
             .await?;
         outcome.validate()?;
-        if outcome.delivery.status
-            == arkret_models_collaboration::objects::mimi::MimiDeliveryStatus::Accepted
-            && outcome.event_ref.as_ref() != Some(&request.event_submission.event.event_id)
-        {
-            return Err(Error::Protocol(
-                "MIMI acceptance does not bind the submitted Event".into(),
-            ));
-        }
         if let Some(receipt) = &outcome.content_mapping_receipt {
             let original_digest = arkret_canonical::canonical_sha256(request)?;
             if receipt.proof.signature.is_none()

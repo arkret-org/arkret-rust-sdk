@@ -74,7 +74,7 @@ impl RealmJoinBootstrapAssembly {
             return Err(invalid("realm join bootstrap advertises no visible stream"));
         }
         let realm_id = &outcome.snapshot.realm_id;
-        if outcome.authority_bundle.realm_id != *realm_id {
+        if outcome.authority_bundle.current_assertion.realm_id != *realm_id {
             return Err(invalid(
                 "realm join bootstrap snapshot and authority bundle name different Realms",
             ));
@@ -281,7 +281,6 @@ mod tests {
         };
         let genesis_event = fixture_event(&realm_stream);
         RealmAuthorityBundle {
-            realm_id: realm.clone(),
             genesis_commit: StreamCommit {
                 commit_id: commit_id(0x01),
                 stream_ref: realm_stream.clone(),

@@ -72,8 +72,7 @@ fn one_closed_request_carries_both_original_event_submissions() {
         .unwrap();
     let birth = &complete["instance"];
     let value = json!({
-        "agent_id": birth["agent_id"], "did": birth["did"],
-        "principal_control_realm_id":birth["principal_control_realm_id"],
+        "did": birth["initial_resolution"]["did"],
         "slug":"agent-one",
         "requested_scope":{"actions":["ak.self.committed_event.read.scan.v1"],
             "resources":[{"kind":"operation","operation":"ak.self.committed_event.read.scan.v1"}]},
@@ -87,6 +86,16 @@ fn one_closed_request_carries_both_original_event_submissions() {
     let typed: AgentProvisionRequestBody = serde_json::from_value(value.clone()).unwrap();
     assert_eq!(serde_json::to_value(&typed).unwrap(), value);
     assert!(typed.validate().is_err());
+    for member in ["agent_id", "principal_control_realm_id"] {
+        let mut redundant = value.clone();
+        redundant[member] = birth[member].clone();
+        assert!(
+            registry
+                .validate_value("test:agent-provision-request", &redundant)
+                .is_err()
+        );
+        assert!(serde_json::from_value::<AgentProvisionRequestBody>(redundant).is_err());
+    }
     for member in ["genesis_event", "provision_event"] {
         let mut invalid = value.clone();
         invalid.as_object_mut().unwrap().remove(member);
@@ -126,6 +135,11 @@ fn only_a_complete_accepted_genesis_is_a_provisioning_result() {
         assert!(serde_json::from_value::<AgentProvisionResponseBody>(redundant).is_err());
         assert_eq!(serde_json::to_value(typed.unwrap()).unwrap(), *value);
         for invalid in [
+            {
+                let mut body = value.clone();
+                body["did"] = value["initial_resolution"]["did"].clone();
+                body
+            },
             {
                 let mut body = value.clone();
                 body["status"] = json!("invalid");

@@ -310,7 +310,7 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
             || self.snapshot.visible_stream_heads != self.final_stream_heads
             || detached_signature_service_id(&self.snapshot.signature)?
                 != self.handoff.from_service_id
-            || self.authority_bundle.realm_id != self.handoff.realm_id
+            || self.authority_bundle.current_assertion.realm_id != self.handoff.realm_id
             || self.authority_bundle.current_assertion.current_generation
                 != self.handoff.to_generation
             || self.authority_bundle.current_assertion.current_service_id

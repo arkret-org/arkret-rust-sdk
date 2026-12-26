@@ -122,7 +122,7 @@ fn freeze() -> Replay {
     let request = &mut receipt.recipient_durable_receipt;
     let actor = ActorId::realm(
         RealmActorId::new(
-            chain.bundle.realm_id.clone(),
+            chain.bundle.current_assertion.realm_id.clone(),
             arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
         )
         .unwrap(),

@@ -9643,15 +9643,6 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
-              },
-              "event_id": {
-                "name": "event_ref",
-                "visibility": "pub",
-                "type": "Option<EventId>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
-                  "#[serde(rename = \"event_id\")]"
-                ]
               }
             }
           }
