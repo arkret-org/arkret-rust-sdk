@@ -412,3 +412,20 @@ fn portable_birth_uses_only_genesis_even_after_the_scope_expands() {
         );
     }
 }
+
+#[test]
+fn independent_runtime_limits_are_exclusive() {
+    let issued = Timestamp::from_second(10).unwrap();
+    let short = Timestamp::from_second(20).unwrap();
+    let long = Timestamp::from_second(30).unwrap();
+    for (authorization, cert) in [
+        (None, short),
+        (Some(short), long),
+        (Some(long), short),
+        (Some(short), short),
+    ] {
+        assert!(runtime_window_is_open(issued, authorization, cert, issued));
+        assert!(!runtime_window_is_open(issued, authorization, cert, short));
+    }
+    assert!(!runtime_window_is_open(issued, Some(issued), long, issued));
+}

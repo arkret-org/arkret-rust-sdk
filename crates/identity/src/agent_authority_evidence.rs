@@ -31,6 +31,18 @@ pub struct VerifiedAgentProducer {
     endpoint_authority: Option<arkret_wire::EndpointAuthBundleEntry>,
 }
 
+// A controller may shorten the Agent authorization independently of the
+// certificate. The complete delegation path is verified separately below.
+fn runtime_window_is_open(
+    issued_at: Timestamp,
+    authorization_end: Option<Timestamp>,
+    certificate_end: Timestamp,
+    at: Timestamp,
+) -> bool {
+    let end = authorization_end.map_or(certificate_end, |end| end.min(certificate_end));
+    issued_at < end && at < end
+}
+
 impl VerifiedAgentProducer {
     /// Bind the controller-signed runtime authorization to its original user
     /// certificate. The caller still enforces its durable account pins at commit.
@@ -79,7 +91,7 @@ impl VerifiedAgentProducer {
                 != arkret_canonical::canonical_sha256(&payload.agent_key_scope)
                     .map_err(|e| rejected(ErrorCode::SchemaViolation, &e.to_string()))?
             || payload.issued_at != cert.not_before
-            || payload.expires_at != Some(cert.expires_at)
+            || !runtime_window_is_open(payload.issued_at, payload.expires_at, cert.expires_at, at)
         {
             return Err(rejected(
                 ErrorCode::SignatureInvalid,
