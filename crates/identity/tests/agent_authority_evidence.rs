@@ -500,14 +500,50 @@ fn station_history_matches_the_frozen_webvh_inception() {
         "fixtures/agent-authority-evidence-fixture.json",
     )
     .unwrap();
+    // The signed history has a portable DID locator distinct from the service
+    // endpoint. Replay its real inception instead of issuing a different DID.
+    let frozen = &data["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["case_id"] == "genesis_lifecycle_accept")
+        .unwrap()["evidence"]["state"]["authority_bundle"]["signer_histories"][0];
+    let entry = &frozen["method_history_evidence"]["log_entries"][0];
+    let (did, fragment) = data["station_test_key"]["kid"]
+        .as_str()
+        .unwrap()
+        .split_once('#')
+        .unwrap();
+    assert_eq!(fragment, "did-key-1");
+    let replayed = build_authenticated_webvh_service_resolution(
+        arkret_wire::project_did_to_core_id(&Did::new(did).unwrap()).unwrap(),
+        "station".into(),
+        serde_json::from_value(entry["state"].clone()).unwrap(),
+        vec![entry.clone()],
+        vec![],
+        station.registered_at + SignedDuration::from_secs(10),
+    )
+    .unwrap();
+    assert_eq!(&serde_json::to_value(replayed).unwrap(), frozen);
+
+    // Signing keys, service endpoint and every non-locator field must also
+    // agree with the independently generated self-hosted document.
+    let local = &station.service_resolution.normalized_did_document;
+    assert!(
+        local
+            .id
+            .as_str()
+            .ends_with(":station.example:webvh:service")
+    );
+    assert!(did.ends_with(":identity.example:webvh:service"));
     assert_eq!(
-        serde_json::to_value(station.service_resolution).unwrap(),
-        data["cases"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|row| row["case_id"] == "genesis_lifecycle_accept")
-            .unwrap()["evidence"]["state"]["authority_bundle"]["signer_histories"][0]
+        serde_json::from_str::<serde_json::Value>(
+            &serde_json::to_string(local)
+                .unwrap()
+                .replace(local.id.as_str(), did)
+        )
+        .unwrap(),
+        frozen["normalized_did_document"],
     );
     assert_eq!(
         arkret_canonical::base64url_encode(station.signing_key.verifying_key().as_bytes()),

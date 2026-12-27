@@ -11,16 +11,10 @@ use arkret_wire::SERVICE_OPERATION_DESCRIPTORS;
 /// Literals that are deliberately not operation paths. Each entry states why,
 /// because an unexplained entry here is indistinguishable from a suppressed
 /// drift.
-const NON_OPERATION_LITERALS: &[(&str, &str)] = &[
-    (
-        "/_arkret/self/",
-        "client_internals.rs authentication-scope prefix test, not a request target",
-    ),
-    (
-        "/_arkret/root/",
-        "client_internals.rs authentication-scope prefix test, not a request target",
-    ),
-];
+const NON_OPERATION_LITERALS: &[(&str, &str)] = &[(
+    "/_arkret/self/",
+    "client_internals.rs authentication-scope prefix test, not a request target",
+)];
 
 /// Collapse a concrete or templated path to its registry-comparable shape:
 /// drop any query string, then reduce every `{...}` capture to `{}` so

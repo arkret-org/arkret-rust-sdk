@@ -102,9 +102,29 @@ mod tests {
 
     #[test]
     fn registry_categories_apply_before_proof_validation() {
+        assert_eq!(ServiceOperationId::ALL.len(), 183);
         let mut public = 0;
         for &op in ServiceOperationId::ALL {
             let mask = allowed(op);
+            assert_eq!(
+                mask == ANONYMOUS,
+                matches!(
+                    op,
+                    EdgeAppletProtocolResourceGetV1
+                        | EdgeAppletReadDescribeV1
+                        | FindDirectoryReadDescribeV1
+                        | GateAccountErasureRequestCommandRecoverV1
+                        | GateStationEndpointReconfirmationCommandExchangeV1
+                        | OpenDevicePairingReadStatusV1
+                        | OpenInviteLocatorReadResolveV1
+                        | OpenMimiProviderDirectoryResourceGetV1
+                        | OpenPrincipalResolutionResourceGetV1
+                        | OpenRealmAuthorityBundleReadResolveV1
+                        | OpenServiceResolutionResourceGetV1
+                        | ServerReadDescribeV1
+                ),
+                "{op:?}"
+            );
             if mask == ANONYMOUS {
                 public += 1;
             }
@@ -139,7 +159,7 @@ mod tests {
                 mask & ANONYMOUS != 0
             );
         }
-        assert_eq!(public, 13);
+        assert_eq!(public, 12);
     }
 
     #[test]

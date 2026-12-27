@@ -711,7 +711,32 @@ fn matches_shared_tagged_digest_terminal_sextet_fixture() {
     }
 
     let negative_cases = fixture["negative_cases"].as_array().unwrap();
-    assert_eq!(negative_cases.len(), 13);
+    // Require every current negative vector exactly once, independently of order.
+    let mut negative_ids: Vec<_> = negative_cases
+        .iter()
+        .map(|case| {
+            assert_eq!(case["expect_valid"], false);
+            case["case_id"].as_str().unwrap()
+        })
+        .collect();
+    negative_ids.sort_unstable();
+    assert_eq!(
+        negative_ids,
+        [
+            "pad_bits_19_byte_26_char_nonce_prefix_nonzero_low_4_bits_b",
+            "pad_bits_32_byte_43_char_nonzero_low_2_bits_b",
+            "pad_bits_64_byte_86_char_signature_nonzero_low_4_bits_b",
+            "tagged_digest_blake3_forbidden_on_fixed_sha256_event",
+            "tagged_digest_blake3_forbidden_on_fixed_sha256_signer_evidence",
+            "tagged_digest_non_url_plus",
+            "tagged_digest_nonzero_reserved_high_nibble",
+            "tagged_digest_overlong_45_chars",
+            "tagged_digest_padded_equals",
+            "tagged_digest_reserved_suite_three",
+            "tagged_digest_truncated_43_chars",
+            "tagged_digest_unassigned_suite_zero",
+        ]
+    );
     for case in negative_cases {
         let case_id = case["case_id"].as_str().unwrap();
         let carrier_kind = case["carrier_kind"].as_str().unwrap();
