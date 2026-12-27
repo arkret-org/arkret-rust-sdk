@@ -55,6 +55,8 @@ impl AgentProvisionRequestBody {
         use arkret_wire::{EventKind, ScopeRef};
 
         use crate::events_payloads::agent::AgentProvisionPayload;
+        self.provision_event.validate_initial_admission()?;
+        self.genesis_event.validate_initial_admission()?;
         let declaration = &self.provision_event.event;
         let genesis = &self.genesis_event.event;
         let bad = || {

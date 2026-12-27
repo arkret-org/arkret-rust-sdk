@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: reachable event schema closure
-// Entries: preimage_commitments=67
+// Entries: preimage_commitments=68
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreimageCommitment {
@@ -135,6 +135,11 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     PreimageCommitmentField {
         schema_file: "schemas/encrypted-envelope.schema.json",
         json_pointer: "/$defs/epoch_content_encryption_context/properties/group_state_event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/erasure-receipt.schema.json",
+        json_pointer: "/$defs/redaction_authorization_ref/oneOf/0",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {

@@ -270,6 +270,37 @@ impl<'de> Deserialize<'de> for PrincipalResolutionAuditRequestBody {
     }
 }
 
+/// Bind the three original Human registration commits to one atomic genesis.
+/// Verification of Station signatures still requires a trusted Station history.
+pub fn validate_pcr_genesis_commits(
+    commits: &[StreamCommit; 3],
+    realm_id: &RealmId,
+    unit: &arkret_wire::PcrGenesisUnit,
+) -> arkret_wire::Result<()> {
+    let authority =
+        arkret_wire::StreamCommitAuthorityRef::GenesisOrChangeEvent(unit.create().event_id.clone());
+    let stream = arkret_wire::StreamRef::Realm {
+        realm_id: realm_id.clone(),
+    };
+    for (position, (commit, event)) in commits.iter().zip(&unit.events).enumerate() {
+        commit.validate_content_address()?;
+        if position != 0 {
+            commit.validate_successor_of(&commits[position - 1])?;
+        }
+        if commit.stream_ref != stream
+            || commit.stream_position != position as u64
+            || commit.governance_generation != 0
+            || commit.authority_ref != authority
+            || commit.event_ref != event.event_id
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "PCR genesis commit chain does not match original events".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Account-internal resolution audit and recovery evidence.
 ///
 /// Served only by the authorized audit operation. It MUST NOT be republished on
@@ -309,29 +340,24 @@ pub struct PrincipalResolutionAuditEvidence {
 impl PrincipalResolutionAuditEvidence {
     pub fn validate(&self) -> arkret_wire::Result<()> {
         self.validate_history_continuation()?;
-        arkret_wire::PcrGenesisUnit::new(
+        let unit = arkret_wire::PcrGenesisUnit::new(
             self.principal_genesis_event.clone(),
             self.founding_device_authorize_event.clone(),
             self.initial_recovery_policy_event.clone(),
-        )?
-        .validate_ordered_envelopes()?;
-        self.genesis_commits[0].validate_shape()?;
-        self.genesis_commits[1].validate_successor_of(&self.genesis_commits[0])?;
-        self.accepted_commit.validate_shape()?;
-        self.genesis_commits[2].validate_successor_of(&self.genesis_commits[1])?;
-        if self.genesis_commits[2].event_ref != self.initial_recovery_policy_event.event_id
-            || self.genesis_commits[1].event_ref != self.founding_device_authorize_event.event_id
+        )?;
+        validate_pcr_genesis_commits(
+            &self.genesis_commits,
+            &self.principal_control_realm_id,
+            &unit,
+        )?;
+        self.accepted_commit.validate_content_address()?;
+        if self.principal_genesis_event.actor_id.as_account_id() != Some(&self.account_id)
             || self.predecessor_resolution_events.len() != self.predecessor_resolution_commits.len()
-            || self.genesis_commits[0].event_ref != self.principal_genesis_event.event_id
             || self.accepted_commit.event_ref != self.current_resolution_event.event_id
-            || self.genesis_commits[0].realm_id() != Some(&self.principal_control_realm_id)
-            || self.genesis_commits[0].stream_position != 0
-            || self.accepted_commit.realm_id() != Some(&self.principal_control_realm_id)
-            || self.genesis_commits[0].stream_ref
-                != (arkret_wire::StreamRef::Realm {
-                    realm_id: self.principal_control_realm_id.clone(),
-                })
             || self.accepted_commit.stream_ref != self.genesis_commits[0].stream_ref
+            || (self.accepted_commit.stream_position < 3
+                && (self.accepted_commit != self.genesis_commits[0]
+                    || self.current_resolution_event != self.principal_genesis_event))
             || self.principal_genesis_event.realm_id().as_ref()
                 != Some(&self.principal_control_realm_id)
             || self.principal_genesis_event.kind != arkret_wire::EventKind::RealmCreate
@@ -349,8 +375,10 @@ impl PrincipalResolutionAuditEvidence {
             .iter()
             .zip(&self.predecessor_resolution_commits)
         {
-            commit.validate_shape()?;
-            if commit.realm_id() != Some(&self.principal_control_realm_id)
+            commit.validate_content_address()?;
+            if (commit.stream_position < 3
+                && (commit != &self.genesis_commits[0] || event != &self.principal_genesis_event))
+                || commit.realm_id() != Some(&self.principal_control_realm_id)
                 || commit.stream_ref != self.genesis_commits[0].stream_ref
                 || commit.event_ref != event.event_id
                 || event.realm_id().as_ref() != Some(&self.principal_control_realm_id)
@@ -364,6 +392,24 @@ impl PrincipalResolutionAuditEvidence {
             previous_position = Some(commit.stream_position);
         }
         Ok(())
+    }
+
+    /// Check request selection and committed originals before releasing a page.
+    /// Historical Station signatures have to be verified with the pinned keys.
+    pub fn validate_for_request(
+        &self,
+        request: &PrincipalResolutionAuditRequestBody,
+    ) -> arkret_wire::Result<()> {
+        request.validate()?;
+        if self.account_id != request.account_id
+            || self.predecessor_resolution_events.len()
+                > usize::from(request.max_predecessor_event_count.unwrap_or(0))
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "principal resolution audit differs from the requested account or depth".into(),
+            ));
+        }
+        self.validate()
     }
 
     /// Enforce the continuation contract between `has_more` and

@@ -283,6 +283,27 @@ impl OrdinaryRealmBootstrapHttpBody {
     }
 }
 
+// Neither half of an Agent birth is an independent admission. Keep this
+// check on the generic operation, not on EventAdmissionSubmission itself:
+// the dedicated provision request carries two such original submissions.
+fn reject_standalone_agent_birth(event: &Event) -> Result<()> {
+    if event.kind == EventKind::AgentProvision
+        || (event.kind == EventKind::RealmCreate
+            && event
+                .payload
+                .get("object")
+                .and_then(|object| object.get("purpose"))
+                .and_then(serde_json::Value::as_str)
+                == Some("agent_control"))
+    {
+        return Err(WireError::ProtocolCode {
+            code: ErrorCode::SchemaViolation,
+            message: "Agent birth requires one dedicated provision request".into(),
+        });
+    }
+    Ok(())
+}
+
 impl OrdinaryRealmBootstrapUnitSubmission {
     pub fn validate(&self) -> Result<()> {
         let slots =
@@ -294,6 +315,7 @@ impl OrdinaryRealmBootstrapUnitSubmission {
                 "ordinary Realm bootstrap requires the complete registered unit".to_owned(),
             )
         })?;
+        reject_standalone_agent_birth(&first.event)?;
         if first.event.scope_ref != arkret_wire::ScopeRef::RealmGenesis {
             return Err(WireError::Protocol(
                 "ordinary Realm bootstrap Realm ID must derive from its genesis Event".to_owned(),
@@ -612,6 +634,7 @@ impl SelfAuthoritySubmitRequestBody {
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::Event(value) => {
+                reject_standalone_agent_birth(&value.event)?;
                 value.validate_initial_admission()?;
                 if value.event.kind == EventKind::MlsGenesis
                     && value.mls_group_state_material.is_none()

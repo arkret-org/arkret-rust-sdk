@@ -86,6 +86,29 @@ fn one_closed_request_carries_both_original_event_submissions() {
     let typed: AgentProvisionRequestBody = serde_json::from_value(value.clone()).unwrap();
     assert_eq!(serde_json::to_value(&typed).unwrap(), value);
     assert!(typed.validate().is_err());
+    // Neither an aggregate, a batch, nor one half of the pair is a generic submission.
+    use arkret_models_kernel::authority_commit::SelfAuthoritySubmitHttpBody;
+    use arkret_wire::{ErrorCode, WireError};
+    let declaration = &value["provision_event"];
+    let mut inception = value["genesis_event"].clone();
+    inception["event"]["payload"]["object"]["purpose"] = json!("agent_control");
+    for batch in [
+        value.clone(),
+        json!([declaration, inception]),
+        json!({"events": [declaration, inception]}),
+    ] {
+        assert!(serde_json::from_value::<SelfAuthoritySubmitHttpBody>(batch).is_err());
+    }
+    for single in [declaration.clone(), inception] {
+        let body: SelfAuthoritySubmitHttpBody = serde_json::from_value(single).unwrap();
+        assert!(matches!(
+            body.into_submission(None),
+            Err(WireError::ProtocolCode {
+                code: ErrorCode::SchemaViolation,
+                ..
+            })
+        ));
+    }
     for member in ["agent_id", "principal_control_realm_id"] {
         let mut redundant = value.clone();
         redundant[member] = birth[member].clone();

@@ -130,7 +130,7 @@ impl Client {
         let evidence: PrincipalResolutionAuditEvidence = self
             .send_operation(Operation::SelfIdentityResolutionAuditReadListV1, request)
             .await?;
-        evidence.validate_history_continuation()?;
+        evidence.validate_for_request(request)?;
         Ok(evidence)
     }
 

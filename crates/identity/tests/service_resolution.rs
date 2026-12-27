@@ -458,3 +458,132 @@ fn independently_valid_native_forks_cannot_replace_an_accepted_branch() {
     let rival = fork("https://rival.example/", &[47; 32]);
     assert!(verify_service_resolution_floor(&rival, &floor(&accepted)).is_err());
 }
+
+#[test]
+fn pcr_audit_binds_three_original_signed_commits_in_registration_order() {
+    use arkret_identity::VerifiedStationHistory;
+    use arkret_models_identity::{
+        PrincipalResolutionAuditEvidence, PrincipalResolutionAuditRequestBody,
+    };
+    use arkret_signatures::detached_object::sign_detached_object;
+    use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
+    use arkret_wire::{
+        AccountId, AuthoredEvent, DetachedSignatureContext, DidUrl, RealmId, ScopeRef,
+        StreamCommit, StreamCommitAuthorityRef, StreamCommitId,
+    };
+    let (resolution, _) = fixture();
+    let account = AccountId::new(
+        "ak:did_core:web:alice.example".parse().unwrap(),
+        resolution.service_id.clone(),
+    );
+    let station = VerifiedStationHistory::verify(resolution, &account.station_id, now()).unwrap();
+    let method = DidUrl::new(format!("{}#did-key-1", station.commitment().did)).unwrap();
+    let author = Ed25519DetachedJwsSigner::from_seed(
+        [17; 32],
+        "did:web:alice.example#ak:device:019a0000-0000-7000-8000-000000000001",
+    );
+    // Exercise the audit envelope and Station signatures, not payload admission.
+    let original = |kind: &str, scope, payload| {
+        let event = arkret_wire::test_support::raw_event_at(
+            kind,
+            scope,
+            account.principal_id.clone(),
+            account.station_id.clone(),
+            payload,
+            now(),
+        )
+        .unwrap();
+        let mut authored =
+            AuthoredEvent::finalize_with_digest_suite(event, arkret_canonical::DigestSuite::Sha256)
+                .unwrap();
+        sign_event(
+            &mut authored,
+            &author,
+            SignEventOptions::new().with_created_at(now()),
+        )
+        .unwrap();
+        authored.into_event()
+    };
+    let template =
+        arkret_schema_conformance::spec_json_artifact("fixtures/pcr-genesis-fixture.json").unwrap();
+    let mut descriptor = template["founding_device_descriptor"].clone();
+    let mut authorization = template["founding_authorize"]["payload"].clone();
+    for target in [&mut descriptor, &mut authorization] {
+        target["device_public_key_did"] = json!(format!("did:key:{}", key(&[17; 32])));
+    }
+    authorization["authorized_by"] = json!(account.principal_id);
+    descriptor["founding_authorize_payload_digest"] =
+        json!(arkret_canonical::canonical_sha256(&authorization).unwrap());
+    let create = original(
+        "ak.realm.create",
+        ScopeRef::RealmGenesis,
+        json!({"object":{"purpose":"principal_control","governance_station_id":account.station_id, "founding_device_descriptor": descriptor}}),
+    );
+    let realm = RealmId::from_event_id(&create.event_id);
+    let authorize = original(
+        "ak.device.authorize",
+        ScopeRef::realm(realm.clone()),
+        authorization,
+    );
+    let policy = original("ak.policy.set", ScopeRef::realm(realm.clone()), json!({}));
+    let mut previous = None;
+    let commits: [StreamCommit; 3] = std::array::from_fn(|i| {
+        let event = [&create, &authorize, &policy][i];
+        let mut commit = arkret_wire::test_support::structural_stream_commit_at(
+            event,
+            realm.clone(),
+            i as u64,
+            method.clone(),
+            now(),
+        );
+        commit.previous_commit_ref = previous.take();
+        commit.authority_ref =
+            StreamCommitAuthorityRef::GenesisOrChangeEvent(create.event_id.clone());
+        commit.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
+            commit.canonical_id_bytes().unwrap(),
+        ));
+        commit.signature = sign_detached_object(
+            &arkret_canonical::canonical::unsigned_value(&commit, &["signature"]).unwrap(),
+            DetachedSignatureContext::StreamCommit,
+            method.clone(),
+            now(),
+            &ed25519_dalek::SigningKey::from_bytes(&[41; 32]),
+        )
+        .unwrap();
+        station.verify_stream_commit(&commit).unwrap();
+        previous = Some(commit.commit_id.clone());
+        commit
+    });
+    let audit = PrincipalResolutionAuditEvidence {
+        account_id: account.clone(),
+        principal_control_realm_id: realm,
+        principal_genesis_event: create.clone(),
+        founding_device_authorize_event: authorize,
+        initial_recovery_policy_event: policy,
+        accepted_commit: commits[0].clone(),
+        genesis_commits: commits,
+        current_resolution_event: create,
+        predecessor_resolution_events: vec![],
+        predecessor_resolution_commits: vec![],
+        next_audit_cursor: None,
+        has_more: false,
+        method_history_evidence: None,
+    };
+    let mut request = PrincipalResolutionAuditRequestBody::new(account);
+    audit.validate_for_request(&request).unwrap();
+    let mut broken = audit.clone();
+    broken.genesis_commits.swap(1, 2);
+    assert!(broken.validate().is_err());
+    let mut broken = audit.clone();
+    broken.genesis_commits[2].signature = broken.genesis_commits[1].signature.clone();
+    assert!(
+        station
+            .verify_stream_commit(&broken.genesis_commits[2])
+            .is_err()
+    );
+    let mut broken = audit.clone();
+    broken.genesis_commits[2].governance_generation = 1;
+    assert!(broken.validate().is_err());
+    request.account_id.principal_id = "ak:did_core:web:bob.example".parse().unwrap();
+    assert!(audit.validate_for_request(&request).is_err());
+}

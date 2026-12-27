@@ -112,7 +112,7 @@ impl AccountRegisterResponseBody {
                 "account register outcome does not match request".into(),
             ));
         }
-        crate::principal_operations::validate_genesis_commits(
+        arkret_models_identity::validate_pcr_genesis_commits(
             &self.pcr_genesis_commits,
             realm_id,
             unit,

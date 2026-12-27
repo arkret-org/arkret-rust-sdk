@@ -389,9 +389,11 @@ pub enum ReasonCode {
     /// A claim, attestation, or invite / binding proof submitted for membership or invitation
     /// admission is malformed, unverifiable, or fails policy checks.
     ClaimInvalid,
-    /// At first admission the signed Commit guard mismatches the locked shared or PCR row and no
-    /// domain-specific reason applies. No current state disclosure. Read the authorized exact
-    /// row and confirm intent before signing a new Event.
+    /// At first admission (including Event submission and dedicated
+    /// ak.self.applet.command.install.v1 registration expected_commit_id verification prior to
+    /// InstallPlan recomputation) the signed Commit guard mismatches the locked shared or PCR
+    /// row and no domain-specific reason applies. No current state disclosure. Read the
+    /// authorized exact row and confirm intent before signing a new Event.
     CommitRevisionMismatch,
     /// Authorization outcome when a cached consent decision is re-evaluated and the underlying
     /// consent has been revoked; the stale cache entry MUST NOT authorize the action. See

@@ -258,51 +258,6 @@ pub struct PcrGenesisAdmissionResponseBody {
     pub commits: [StreamCommit; 3],
 }
 
-/// Structural validation shared by the authenticated private admission and public
-/// registration responses. The Account Authority must additionally verify all three
-/// signatures against the pinned Station before accepting the private response.
-pub(crate) fn validate_genesis_commits(
-    commits: &[StreamCommit; 3],
-    realm_id: &RealmId,
-    unit: &PcrGenesisUnit,
-) -> Result<()> {
-    let [create_commit, authorize_commit, policy_commit] = commits;
-    policy_commit.validate_successor_of(authorize_commit)?;
-    policy_commit.validate_content_address()?;
-    create_commit.validate_shape()?;
-    authorize_commit.validate_successor_of(create_commit)?;
-    create_commit.validate_content_address()?;
-    authorize_commit.validate_content_address()?;
-    if create_commit.stream_position != 0
-        || authorize_commit.stream_position != 1
-        || policy_commit.stream_position != 2
-        || policy_commit.event_ref != unit.initial_policy().event_id
-        || policy_commit.authority_ref != create_commit.authority_ref
-        || policy_commit.governance_generation != 0
-        || policy_commit.realm_id() != Some(realm_id)
-        || !matches!(
-            create_commit.stream_ref,
-            arkret_wire::StreamRef::Realm { .. }
-        )
-        || create_commit.authority_ref
-            != arkret_wire::StreamCommitAuthorityRef::GenesisOrChangeEvent(
-                create_commit.event_ref.clone(),
-            )
-        || authorize_commit.authority_ref != create_commit.authority_ref
-        || create_commit.governance_generation != 0
-        || authorize_commit.governance_generation != 0
-        || create_commit.realm_id() != Some(realm_id)
-        || authorize_commit.realm_id() != Some(realm_id)
-        || create_commit.event_ref != unit.create().event_id
-        || authorize_commit.event_ref != unit.founding_authorize().event_id
-    {
-        return Err(WireError::Protocol(
-            "PCR genesis commit chain does not match original events".into(),
-        ));
-    }
-    Ok(())
-}
-
 impl PcrGenesisAdmissionResponseBody {
     pub fn validate_against(&self, request: &PcrGenesisAdmissionInput) -> Result<()> {
         request.validate()?;
@@ -314,7 +269,11 @@ impl PcrGenesisAdmissionResponseBody {
             .ok_or_else(|| {
                 WireError::Protocol("PCR genesis omits founding device descriptor".to_owned())
             })?;
-        validate_genesis_commits(&self.commits, &request.pcr_realm_id, &request.genesis_unit)?;
+        arkret_models_identity::validate_pcr_genesis_commits(
+            &self.commits,
+            &request.pcr_realm_id,
+            &request.genesis_unit,
+        )?;
         if self.resolution.did != request.did
             || self.resolution.version_id != request.did_version_id
             || self.resolution.method_history_head

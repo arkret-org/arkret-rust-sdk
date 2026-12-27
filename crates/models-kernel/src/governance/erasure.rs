@@ -113,8 +113,7 @@ pub enum ErasureReceiptSubmitResponseBody {
 #[serde(rename_all = "snake_case")]
 pub enum ErasureSubjectKind {
     Principal,
-    #[serde(rename = "realm")]
-    Space,
+    Realm,
     Event,
     Blob,
     Device,
@@ -326,41 +325,41 @@ pub struct ErasureVerificationLinkage {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub commit_inclusion: Option<ErasureCommitInclusion>,
+    pub commit_inclusion: Option<arkret_wire::CommittedEventRef>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub redaction_authorization_ref: Option<String>,
+    pub redaction_authorization_ref: Option<ErasureAuthorizationRef>,
 }
+
+/// The reference is encoded as its typed identifier, without an extra discriminator.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct ErasureCommitInclusion {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub commit_ref: Option<String>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub source_commit_ref: Option<Hash>,
+#[serde(untagged)]
+pub enum ErasureAuthorizationRef {
+    Event(arkret_wire::EventId),
+    Policy(PolicyId),
+    AccountStatusRecord(AccountStatusRecordId),
 }
 
 fn valid_link(value: &str) -> bool {
-    static PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"^(did:[^\s]+|(?:ak:(realm|event|message|strand|relation):[A-Za-z0-9_-]{44}|ak:(device|policy|receipt):[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})|ak:blob:[A-Za-z0-9_-]{44}|sha256:[0-9a-f]{64})$").expect("compiled erasure subject reference profile")
-    });
-    if value.starts_with("ak:blob:") {
-        return arkret_wire::BlobRef::new(value).is_ok();
-    }
-    PATTERN.is_match(value)
+    use arkret_wire::{BlobRef, DeviceId, EventId, MessageId, RelationId, SpaceId, StrandId};
+    DidCoreId::new(value).is_ok()
+        || RealmId::new(value).is_ok()
+        || SpaceId::new(value).is_ok()
+        || StrandId::new(value).is_ok()
+        || MessageId::new(value).is_ok()
+        || RelationId::new(value).is_ok()
+        || EventId::new(value).is_ok()
+        || BlobRef::new(value).is_ok()
+        || DeviceId::new(value).is_ok()
+        || PolicyId::new(value).is_ok()
+        || valid_receipt_id(value)
+        || Hash::new(value).is_ok()
 }
+
 fn repeats<T: PartialEq>(values: &[T]) -> bool {
     values
         .iter()
@@ -435,7 +434,7 @@ impl ErasureReceipt {
         let subject = self.subject.subject_ref.as_str();
         let valid_subject = match self.subject.kind {
             ErasureSubjectKind::Principal => DidCoreId::new(subject).is_ok(),
-            ErasureSubjectKind::Space => RealmId::new(subject).is_ok(),
+            ErasureSubjectKind::Realm => RealmId::new(subject).is_ok(),
             ErasureSubjectKind::Event => arkret_wire::EventId::new(subject).is_ok(),
             ErasureSubjectKind::Blob => arkret_wire::BlobRef::new(subject).is_ok(),
             ErasureSubjectKind::Device => arkret_wire::DeviceId::new(subject).is_ok(),
@@ -460,16 +459,14 @@ impl ErasureReceipt {
             })
             || self.proofs.iter().any(|proof| proof.signature.is_empty())
             || self.verification_linkage.as_ref().is_some_and(|link| {
-                link.retained_digests.as_ref().is_some_and(|v| repeats(v))
+                (link.retained_digests.is_none()
+                    && link.commit_inclusion.is_none()
+                    && link.redaction_authorization_ref.is_none())
+                    || link.retained_digests.as_ref().is_some_and(|v| repeats(v))
                     || link
                         .commit_inclusion
                         .as_ref()
-                        .and_then(|c| c.commit_ref.as_ref())
-                        .is_some_and(|v| !valid_link(v))
-                    || link
-                        .redaction_authorization_ref
-                        .as_ref()
-                        .is_some_and(|v| !valid_link(v))
+                        .is_some_and(|c| c.stream_position > 9_007_199_254_740_991)
             })
             || self.erased_classes.as_deref().is_some_and(repeats)
         {
@@ -627,6 +624,81 @@ mod tests {
                 .unwrap()
                 .insert("undocumented".into(), Value::Bool(true));
             assert!(serde_json::from_value::<ErasureReceipt>(corrupt).is_err());
+        }
+    }
+
+    #[test]
+    fn erasure_receipt_matches_the_typed_reference_cases() {
+        let fixture = arkret_schema_conformance::spec_json_artifact(
+            "fixtures/schema-validation-fixture.json",
+        )
+        .unwrap();
+        let mut exercised = (0, 0);
+        for row in fixture["schema_validation_cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["schema_ref"] == "schemas/erasure-receipt.schema.json")
+        {
+            let parsed = serde_json::from_value::<ErasureReceipt>(row["instance"].clone());
+            if row["expect_valid"].as_bool().unwrap() {
+                let receipt = parsed.unwrap();
+                receipt.validate_minimal().unwrap();
+                assert_eq!(serde_json::to_value(&receipt).unwrap(), row["instance"]);
+                exercised.0 += 1;
+            } else {
+                assert!(
+                    !parsed.is_ok_and(|value| value.validate_schema().is_ok()),
+                    "accepted {}",
+                    row["case_id"]
+                );
+                exercised.1 += 1;
+            }
+        }
+        assert!(exercised.0 >= 1 && exercised.1 >= 4);
+    }
+
+    #[test]
+    fn erasure_authorization_refs_are_narrower_than_target_refs() {
+        let value = receipt();
+        let event =
+            arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [4; 32]);
+        let realm = RealmId::from_event_id(&event);
+        let mut subject = value.clone();
+        subject.subject.kind = ErasureSubjectKind::Realm;
+        subject.subject.subject_ref = realm.to_string();
+        subject.validate_schema().unwrap();
+        assert_eq!(
+            serde_json::to_value(&subject).unwrap()["subject"]["kind"],
+            "realm"
+        );
+        subject.subject.subject_ref = arkret_wire::SpaceId::from_event_id(&event).to_string();
+        assert!(subject.validate_schema().is_err());
+        for reference in [
+            value.receipt_id,
+            realm.to_string(),
+            subject.subject.subject_ref,
+            value.issuer_id.to_string(),
+            format!("blake3:{}", "c".repeat(64)),
+            format!("sha256:{}", "0".repeat(64)),
+        ] {
+            assert!(valid_link(&reference));
+            assert!(
+                serde_json::from_value::<ErasureAuthorizationRef>(Value::String(reference))
+                    .is_err()
+            );
+        }
+        for invalid in ["did:web:issuer.example", "ak:space:invalid", "blake3:bad"] {
+            assert!(!valid_link(invalid));
+        }
+        for reference in [
+            event.as_str(),
+            "ak:policy:0196417d-8400-7000-8000-000000000000",
+            "ak:account_status_record:Ae6YFfDokA1FLUx_l-MhAbSvTvoys2ZpRPmqFwrWjd9g",
+        ] {
+            let typed: ErasureAuthorizationRef =
+                serde_json::from_value(Value::from(reference)).unwrap();
+            assert_eq!(serde_json::to_value(typed).unwrap(), reference);
         }
     }
 

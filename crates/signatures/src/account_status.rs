@@ -152,6 +152,78 @@ mod tests {
     }
 
     #[test]
+    fn erasure_proof_authenticates_each_inclusion_coordinate_and_authorization() {
+        use arkret_models_kernel::governance::erasure::{ErasureAuthorizationRef, ErasureReceipt};
+        use arkret_wire::{EventId, StreamRef};
+        let fixture = arkret_schema_conformance::spec_json_artifact(
+            "fixtures/schema-validation-fixture.json",
+        )
+        .unwrap();
+        let case = fixture["schema_validation_cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["case_id"] == "erasure_receipt_typed_targets_and_commit_inclusion_valid")
+            .unwrap();
+        let mut receipt: ErasureReceipt = serde_json::from_value(case["instance"].clone()).unwrap();
+        receipt.validate_minimal().unwrap();
+        let key = SigningKey::from_bytes(&[94; 32]);
+        let public = PublicKeyMaterial::Ed25519Raw {
+            bytes: key.verifying_key().to_bytes().to_vec(),
+        };
+        receipt.proofs[0].signature =
+            sign_native_ed25519(&key, &receipt.canonical_proof_input().unwrap());
+        let verify = |r: &ErasureReceipt| {
+            crate::verify_ed25519_raw_transcript_signature(
+                &r.canonical_proof_input().unwrap(),
+                &r.proofs[0].signature,
+                &public,
+            )
+        };
+        verify(&receipt).unwrap();
+        let other = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [21; 32]);
+        for field in [
+            "event",
+            "commit",
+            "stream",
+            "position",
+            "authorization",
+            "targets",
+        ] {
+            let mut changed = receipt.clone();
+            let linkage = changed.verification_linkage.as_mut().unwrap();
+            let inclusion = linkage.commit_inclusion.as_mut().unwrap();
+            match field {
+                "event" => inclusion.event_id = other.clone(),
+                "commit" => {
+                    inclusion.commit_id = arkret_wire::StreamCommitId::from_digest([31; 32])
+                }
+                "stream" => {
+                    inclusion.stream_ref = StreamRef::Realm {
+                        realm_id: RealmId::from_event_id(&other),
+                    }
+                }
+                "position" => inclusion.stream_position += 1,
+                "authorization" => {
+                    linkage.redaction_authorization_ref =
+                        Some(ErasureAuthorizationRef::Event(other.clone()))
+                }
+                "targets" => changed
+                    .scope
+                    .as_mut()
+                    .unwrap()
+                    .target_refs
+                    .as_mut()
+                    .unwrap()
+                    .push(other.to_string()),
+                _ => unreachable!(),
+            }
+            changed.validate_minimal().unwrap();
+            assert!(verify(&changed).is_err(), "unsigned change to {field}");
+        }
+    }
+
+    #[test]
     fn erasure_manifest_binds_home_acceptance_and_the_exact_signed_trigger() {
         use arkret_wire::AccountStatusRecordId;
 

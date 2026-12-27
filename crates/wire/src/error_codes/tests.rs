@@ -1,6 +1,18 @@
 use super::*;
 
 #[test]
+fn applet_install_dispatches_the_signed_commit_guard_failure() {
+    use crate::{OperationSpecificError, ServiceOperationId};
+    assert!(
+        ServiceOperationId::SelfAppletCommandInstallV1
+            .operation_specific_errors()
+            .contains(&OperationSpecificError::Reason(
+                ReasonCode::CommitRevisionMismatch
+            ))
+    );
+}
+
+#[test]
 fn all_cursor_inputs_share_the_holder_page_error_dispatch() {
     use crate::{OperationSpecificError, Problem, ServiceOperationId};
     let mut inputs = 0;
