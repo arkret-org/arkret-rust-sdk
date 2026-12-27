@@ -224,42 +224,6 @@ pub struct ErasureReceiptProof {
     pub signature: String,
 }
 
-/// Cross-Station erasure-receipt fanout aggregate status tracked by
-/// the issuing server (mirrors `erasure-receipt.schema.json#/properties/peer_receipts/items`
-/// `fanout_status`; models/realm-and-space.md §2.6.2). Replaces the dropped point-dotted pseudo
-/// kind `ak.audit.erasure_receipt.fanout_status`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(rename_all = "snake_case")]
-pub enum ErasureFanoutStatus {
-    /// Peers still within `erasure_propagation_window_ms` and not all
-    /// acknowledged.
-    Pending,
-    /// Every peer that ever held this Realm's content returned a receipt.
-    Complete,
-    /// At least one peer failed to acknowledge within
-    /// `erasure_propagation_window_ms`. The issuing server MUST surface this
-    /// to audit/UI and MUST NOT silently swallow it.
-    Incomplete,
-}
-
-/// Per-peer fanout acknowledgement status (mirrors
-/// `erasure-receipt.schema.json#/properties/peer_receipts/items` `peer_receipts[].status`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(rename_all = "snake_case")]
-pub enum ErasurePeerStatus {
-    /// Awaiting this peer's feedback receipt.
-    Pending,
-    /// Peer returned a receipt (regardless of its outcome).
-    Acknowledged,
-    /// Peer reported a non-completed feedback outcome
-    /// (`partially_completed` / `blocked_by_legal_hold`).
-    Failed,
-    /// No feedback within `erasure_propagation_window_ms`.
-    TimedOut,
-}
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(remote = "Self", deny_unknown_fields)]

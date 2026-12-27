@@ -240,6 +240,16 @@ impl AccountErasureStatusResponseBody {
     }
 }
 
+/// Offline verdict for a single evidence cut. Receipt delivery alone cannot
+/// establish deletion, and this holder view does not infer a server timeout.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AccountErasureCoverage {
+    /// The seal and a current result for every issuer and boundary are present.
+    pub feedback_complete: bool,
+    /// The authority reports completion and every actual boundary confirms it.
+    pub erasure_complete: bool,
+}
+
 /// Complete evidence from one cursor chain. This is not a wire page.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
@@ -373,13 +383,15 @@ impl AccountErasureEvidence {
     }
 
     /// Validate offline coverage against the independently authenticated issuer.
-    /// Only a completed response with every winner can return true. Callers must
-    /// also verify the manifest and receipt signatures with historical keys.
-    pub fn validate_coverage(&self, account_authority_id: &DidCoreId) -> Result<bool> {
+    /// Callers must also verify the manifest and receipt signatures with historical keys.
+    pub fn validate_coverage(
+        &self,
+        account_authority_id: &DidCoreId,
+    ) -> Result<AccountErasureCoverage> {
         self.check_winners(Some(account_authority_id))
     }
 
-    fn check_winners(&self, authority: Option<&DidCoreId>) -> Result<bool> {
+    fn check_winners(&self, authority: Option<&DidCoreId>) -> Result<AccountErasureCoverage> {
         self.application.validate()?;
         let snapshot = self.affected_peer_manifest.as_ref();
         if self.receipts.len() as u64 != self.total_receipt_count
@@ -399,7 +411,7 @@ impl AccountErasureEvidence {
                     "erasure evidence before activation".into(),
                 ));
             }
-            return Ok(false);
+            return Ok(AccountErasureCoverage::default());
         }
 
         let account = &self.application.account_id;
@@ -430,7 +442,8 @@ impl AccountErasureEvidence {
                 expected.insert(&peer.service_id, &peer.mandatory_storage_boundaries);
             }
         }
-        let mut complete = snapshot.is_some();
+        let mut feedback_complete = snapshot.is_some();
+        let mut all_erased = true;
         let mut previous_issuer = None;
         let mut unbound_origin = None;
         for group in self.receipts.chunk_by(|a, b| a.issuer_id == b.issuer_id) {
@@ -498,7 +511,7 @@ impl AccountErasureEvidence {
                 }
                 trigger = Some(account_status_record_id);
                 previous_boundary = Some(boundary);
-                complete &= matches!(
+                all_erased &= matches!(
                     receipt.outcome,
                     ErasureAttemptOutcome::Completed
                         | ErasureAttemptOutcome::NoApplicableBoundaries
@@ -511,15 +524,17 @@ impl AccountErasureEvidence {
             }
             // Each nonempty group is strictly ordered and contains only members
             // of its common manifest. Equal cardinality proves exact coverage.
-            complete &= group.len() == manifest.len().max(1);
+            feedback_complete &= group.len() == manifest.len().max(1);
         }
-        if self.erasure_state == ErasureState::Completed {
-            if !complete || !expected.is_empty() {
-                return Err(WireError::Protocol("incomplete erasure coverage".into()));
-            }
-            return Ok(true);
+        feedback_complete &= expected.is_empty();
+        let erasure_complete = self.erasure_state == ErasureState::Completed;
+        if erasure_complete && !(feedback_complete && all_erased) {
+            return Err(WireError::Protocol("incomplete erasure coverage".into()));
         }
-        Ok(false)
+        Ok(AccountErasureCoverage {
+            feedback_complete,
+            erasure_complete,
+        })
     }
 }
 

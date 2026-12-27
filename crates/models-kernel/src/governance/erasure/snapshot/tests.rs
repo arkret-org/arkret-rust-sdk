@@ -146,7 +146,9 @@ fn update(page: &mut AccountErasureStatusResponseBody) {
 }
 
 fn coverage(page: &AccountErasureStatusResponseBody, origin: &DidCoreId) -> Result<bool> {
-    AccountErasureStatusResponseBody::assemble(vec![page.clone()])?.validate_coverage(origin)
+    AccountErasureStatusResponseBody::assemble(vec![page.clone()])?
+        .validate_coverage(origin)
+        .map(|cut| cut.erasure_complete)
 }
 
 #[test]
@@ -179,6 +181,8 @@ fn coverage_requires_all_winners_and_enforces_signed_floors() {
     assert!(coverage(&value, &origin).is_err());
     value.erasure_state = ErasureState::ErasurePending;
     assert!(!coverage(&value, &origin).unwrap());
+    let sparse = AccountErasureStatusResponseBody::assemble(vec![value.clone()]).unwrap();
+    assert!(!sparse.validate_coverage(&origin).unwrap().feedback_complete);
     let mut second = value.receipts[2].clone();
     second.scope.as_mut().unwrap().storage_boundary = ErasureStorageBoundary::PushRoutes;
     value.receipts.push(second);
@@ -265,7 +269,8 @@ fn pages() -> Vec<AccountErasureStatusResponseBody> {
 fn holder_assembly_requires_an_entire_frozen_cut_in_peer_then_receipt_order() {
     let assemble = AccountErasureStatusResponseBody::assemble;
     let evidence = assemble(pages()).unwrap();
-    assert!(evidence.validate_coverage(&service("origin")).unwrap());
+    let coverage = evidence.validate_coverage(&service("origin")).unwrap();
+    assert!(coverage.feedback_complete && coverage.erasure_complete);
     assert_eq!(evidence.receipts, status().receipts);
     assert!(assemble(vec![]).is_err());
     let mut truncated = pages();
