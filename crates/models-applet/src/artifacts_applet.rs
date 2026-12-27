@@ -149,6 +149,156 @@ include!("generated/artifacts_applet_contracts.rs");
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct AppletEventRejectionWire {
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    event_id: Option<EventId>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    envelope_digest: Option<arkret_wire::Hash>,
+    reason_code: ReasonCode,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    retry_after_ms: Option<u64>,
+}
+
+impl AppletEventRejection {
+    pub const EVENT_REASON_CODES: &[&str] = &[
+        "queue_full",
+        "external_rate_limited",
+        "invalid_membership_transition",
+    ];
+
+    pub const SIGNAL_REASON_CODES: &[&str] = &[
+        "queue_full",
+        "signal_class_denied",
+        "proof_invalid",
+        "signal_ttl_out_of_range",
+        "param_invalid",
+        "signal_plaintext_forbidden",
+        "mls_governance_binding_stale",
+        "signal_scope_rate_limited",
+        "signal_delivery_unavailable",
+    ];
+
+    const SIGNAL_ONLY_REASON_CODES: &[&str] = &[
+        "signal_class_denied",
+        "proof_invalid",
+        "signal_ttl_out_of_range",
+        "param_invalid",
+        "signal_plaintext_forbidden",
+        "mls_governance_binding_stale",
+        "signal_scope_rate_limited",
+        "signal_delivery_unavailable",
+    ];
+
+    const TERMINAL_NO_RETRY_REASON_CODES: &[&str] = &[
+        "invalid_membership_transition",
+        "signal_class_denied",
+        "proof_invalid",
+        "signal_ttl_out_of_range",
+        "param_invalid",
+        "signal_plaintext_forbidden",
+        "mls_governance_binding_stale",
+    ];
+
+    pub fn for_event(
+        event_id: EventId,
+        reason_code: ReasonCode,
+        retry_after_ms: Option<u64>,
+    ) -> Self {
+        Self {
+            event_id: Some(event_id),
+            envelope_digest: None,
+            reason_code,
+            retry_after_ms,
+        }
+    }
+
+    pub fn for_signal(
+        envelope_digest: arkret_wire::Hash,
+        reason_code: ReasonCode,
+        retry_after_ms: Option<u64>,
+    ) -> Self {
+        Self {
+            event_id: None,
+            envelope_digest: Some(envelope_digest),
+            reason_code,
+            retry_after_ms,
+        }
+    }
+
+    pub fn validate(&self) -> arkret_wire::Result<()> {
+        let code = self.reason_code.as_str();
+        if code.trim().is_empty() {
+            return Err(arkret_wire::WireError::Protocol(
+                "Applet rejection reason_code must be non-empty".into(),
+            ));
+        }
+        match (&self.event_id, &self.envelope_digest) {
+            (Some(_), None) => {
+                if Self::SIGNAL_ONLY_REASON_CODES.contains(&code) {
+                    return Err(arkret_wire::WireError::Protocol(format!(
+                        "Applet Event rejection forbids Signal reason_code {code}"
+                    )));
+                }
+            }
+            (None, Some(_)) => {
+                if !Self::SIGNAL_REASON_CODES.contains(&code) {
+                    return Err(arkret_wire::WireError::Protocol(format!(
+                        "Applet Signal rejection forbids reason_code {code}"
+                    )));
+                }
+            }
+            _ => {
+                return Err(arkret_wire::WireError::Protocol(
+                    "Applet rejection requires exactly one of event_id or envelope_digest".into(),
+                ));
+            }
+        }
+        if let Some(ms) = self.retry_after_ms
+            && !(1..=9_007_199_254_740_991).contains(&ms)
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "Applet rejection retry_after_ms is out of safe integer range".into(),
+            ));
+        }
+        if code == "queue_full" && self.retry_after_ms.is_none() {
+            return Err(arkret_wire::WireError::Protocol(
+                "Applet queue_full rejection requires retry_after_ms".into(),
+            ));
+        }
+        if Self::TERMINAL_NO_RETRY_REASON_CODES.contains(&code) && self.retry_after_ms.is_some() {
+            return Err(arkret_wire::WireError::Protocol(format!(
+                "Applet terminal rejection {code} forbids retry_after_ms"
+            )));
+        }
+        Ok(())
+    }
+}
+
+impl TryFrom<AppletEventRejectionWire> for AppletEventRejection {
+    type Error = arkret_wire::WireError;
+    fn try_from(wire: AppletEventRejectionWire) -> arkret_wire::Result<Self> {
+        let rejection = Self {
+            event_id: wire.event_id,
+            envelope_digest: wire.envelope_digest,
+            reason_code: wire.reason_code,
+            retry_after_ms: wire.retry_after_ms,
+        };
+        rejection.validate()?;
+        Ok(rejection)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct PlannedEventWire {
     event_kind: String,
     payload: BTreeMap<String, Value>,

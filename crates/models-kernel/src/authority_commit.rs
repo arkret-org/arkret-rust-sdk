@@ -172,6 +172,26 @@ impl AccountDeviceHistoricalSignerFact {
                     .into(),
             ));
         }
+        if !arkret_wire::ProtocolTimeToleranceScenario::ContentFact
+            .accepts_at(self.accepted_at, full.commit.committed_at)
+        {
+            return Err(WireError::Protocol(
+                "Account Device signer fact authorization time exceeds covering Commit clock tolerance"
+                    .into(),
+            ));
+        }
+        if full.event.kind == EventKind::RealmCreate
+            && matches!(
+                arkret_wire::GenesisGovernance::from_genesis(&full.event),
+                Ok(arkret_wire::GenesisGovernance::Collaboration)
+            )
+            && self.accepted_at > full.commit.committed_at
+        {
+            return Err(WireError::Protocol(
+                "same-station Collaboration Realm Genesis requires device authorization at or before Genesis Commit"
+                    .into(),
+            ));
+        }
         Ok(())
     }
 }

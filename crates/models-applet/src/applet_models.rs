@@ -50,20 +50,18 @@ pub enum AppletTransactionResponseBody {
     Accepted {
         /// Required even when the transaction accepts only Signals.
         committed_event_refs: Vec<CommittedEventRef>,
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        rejections: Vec<AppletEventRejection>,
         #[serde(skip_serializing_if = "Option::is_none")]
         retry_after_ms: Option<u64>,
     },
     Partial {
         committed_event_refs: Vec<CommittedEventRef>,
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[serde(deserialize_with = "nonempty_applet_items")]
         rejections: Vec<AppletEventRejection>,
         #[serde(skip_serializing_if = "Option::is_none")]
         retry_after_ms: Option<u64>,
     },
     Rejected {
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[serde(deserialize_with = "nonempty_applet_items")]
         rejections: Vec<AppletEventRejection>,
         #[serde(skip_serializing_if = "Option::is_none")]
         retry_after_ms: Option<u64>,
@@ -95,9 +93,8 @@ impl AppletTransactionResponseBody {
 
     pub fn rejections(&self) -> &[AppletEventRejection] {
         match self {
-            Self::Accepted { rejections, .. }
-            | Self::Partial { rejections, .. }
-            | Self::Rejected { rejections, .. } => rejections,
+            Self::Accepted { .. } => &[],
+            Self::Partial { rejections, .. } | Self::Rejected { rejections, .. } => rejections,
         }
     }
 
@@ -143,6 +140,8 @@ impl AppletTransactionRequestBody {
     }
 }
 
+pub const MAX_APPLET_INBOUND_SIGNALS: usize = 64;
+
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -159,7 +158,7 @@ pub struct AppletEventTransactionRequestBody {
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "nonempty_applet_items"
+        deserialize_with = "deserialize_applet_inbound_signals"
     )]
     pub signals: Vec<SignalEnvelope>,
 }
@@ -178,6 +177,44 @@ where
     Ok(items)
 }
 
+fn validate_inbound_signal_envelope_shape(signal: &SignalEnvelope) -> Result<()> {
+    if !matches!(
+        (
+            &signal.scope_ref,
+            &signal.sender_actor_id,
+            &signal.sender_endpoint
+        ),
+        (
+            ScopeRef::Realm { realm_id },
+            ActorId::Realm { realm_actor_id },
+            arkret_wire::EndpointId::Device { .. }
+        ) if realm_id == &realm_actor_id.realm_id
+    ) {
+        return Err(WireError::Protocol(
+            "Applet Signal requires a device of the owning Realm actor".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn deserialize_applet_inbound_signals<'de, D>(
+    deserializer: D,
+) -> std::result::Result<Vec<SignalEnvelope>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let items = nonempty_applet_items::<D, SignalEnvelope>(deserializer)?;
+    if items.len() > MAX_APPLET_INBOUND_SIGNALS {
+        return Err(serde::de::Error::custom(
+            "Applet inbound signals array exceeds 64 items",
+        ));
+    }
+    for signal in &items {
+        validate_inbound_signal_envelope_shape(signal).map_err(serde::de::Error::custom)?;
+    }
+    Ok(items)
+}
+
 impl AppletEventTransactionRequestBody {
     pub fn validate(&self) -> Result<()> {
         if self.events.is_empty() && self.signals.is_empty() {
@@ -185,15 +222,17 @@ impl AppletEventTransactionRequestBody {
                 "applet transaction requires at least one Event or Signal".into(),
             ));
         }
+        if self.signals.len() > MAX_APPLET_INBOUND_SIGNALS {
+            return Err(WireError::Protocol(
+                "Applet inbound signals array exceeds 64 items".into(),
+            ));
+        }
         let realm = self.owning_realm()?;
         // The Service signs the delivery, never a user's Signal. Only the
         // installation's Realm device can supply an independent producer proof.
         for signal in &self.signals {
-            if !matches!((&signal.scope_ref, &signal.sender_actor_id, &signal.sender_endpoint),
-                (ScopeRef::Realm { realm_id }, ActorId::Realm { realm_actor_id },
-                    arkret_wire::EndpointId::Device { .. })
-                if realm_id == realm && &realm_actor_id.realm_id == realm)
-            {
+            validate_inbound_signal_envelope_shape(signal)?;
+            if signal.scope_ref.realm_id() != Some(realm) {
                 return Err(WireError::Protocol(
                     "Applet Signal requires a device of the owning Realm actor".into(),
                 ));

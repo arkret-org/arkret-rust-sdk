@@ -5936,13 +5936,21 @@
               "/// `spec/v1/artifacts/schemas/applet-edge-operations.schema.json#/$defs/applet_event_rejection`.",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(try_from = \"AppletEventRejectionWire\")]"
             ],
             "members": {
               "event_id": {
                 "name": "event_id",
                 "visibility": "pub",
                 "type": "Option<EventId>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "envelope_digest": {
+                "name": "envelope_digest",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::Hash>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]

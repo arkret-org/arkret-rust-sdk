@@ -797,7 +797,9 @@ pub enum ReasonCode {
     /// otherwise classified.
     InvalidEncoding,
     /// Realm membership admission rejects an illegal FSM edge with failed_precondition and zero
-    /// writes; see models/common-fields.md section 4.5.
+    /// writes; in ak.edge.applet.transaction.command.submit.v1 inbound Event batches it may also
+    /// appear as a per-Event rejections[].reason_code. See models/common-fields.md section 4.5
+    /// and zh/extensions/applet-integration.md §7.3.
     InvalidMembershipTransition,
     /// An Invite state transition is rejected because the target Invite is already in a terminal
     /// flow state (`accepted` / `rejected` / `revoked` / `expired`). Note the Invite `state` is
@@ -981,20 +983,23 @@ pub enum ReasonCode {
     /// encrypted_response rejection. See zh/models/realm-and-space.md section 2.5.1,
     /// zh/models/calendar-event.md section 8.2 and zh/crypto-media/encryption-and-audit.md.
     MlsActivationRequired,
-    /// A decrypting media service token request, join, media admission, or capture Start found
-    /// an applicable MLS coverage barrier unsatisfied: either an activated parent-scope chat MLS
-    /// group has not yet covered its current key_access_revision, or (outside exact
-    /// creator-endpoint voluntary first-leg token bootstrap on a ringing never-admitted Call)
-    /// the Call-dedicated MLS group {kind:'call',parent_scope,call_id} is not yet created on
-    /// token/join or has not yet covered its current call_key_access_revision (for capture
-    /// Start, a confirmed uncreated Call group fails with failed_precondition while lagging
-    /// coverage on either applicable axis fails with mls_governance_binding_stale). Neither
-    /// axis's coverage proves the other. Media policy fields such as
-    /// media_service_decryption_allowed and plaintext_visible_services are authorized from the
-    /// current accepted policy projection and never advance key_access_revision. Receivers MUST
-    /// refuse to act until winning Commits cover all applicable revisions. See
-    /// zh/crypto-media/media-service-binding.md §3/§8.2, zh/crypto-media/call-state.md §5,
-    /// and zh/crypto-media/encryption-and-audit.md §2.4.1.
+    /// A decrypting media service token request, join, media admission, capture Start, or
+    /// encrypted Signal outer evaluation (ak.self.signal.command.send.v1 and
+    /// ak.edge.applet.transaction.command.submit.v1 signals[]) found an applicable MLS coverage
+    /// barrier or active sender leaf binding unsatisfied: either an activated parent-scope chat
+    /// MLS group has not yet covered its current key_access_revision or does not hold an active
+    /// leaf for the Signal sender quadruple, or (outside exact creator-endpoint voluntary
+    /// first-leg token bootstrap on a ringing never-admitted Call) the Call-dedicated MLS group
+    /// {kind:'call',parent_scope,call_id} is not yet created on token/join or has not yet
+    /// covered its current call_key_access_revision (for capture Start, a confirmed uncreated
+    /// Call group fails with failed_precondition while lagging coverage on either applicable
+    /// axis fails with mls_governance_binding_stale). Neither axis's coverage proves the other.
+    /// Media policy fields such as media_service_decryption_allowed and
+    /// plaintext_visible_services are authorized from the current accepted policy projection and
+    /// never advance key_access_revision. Receivers MUST refuse to act until winning Commits
+    /// cover all applicable revisions. See zh/crypto-media/media-service-binding.md §3/§8.2,
+    /// zh/crypto-media/call-state.md §5, zh/crypto-media/encryption-and-audit.md §2.4.1, and
+    /// zh/sync/signal.md §3.0.
     MlsGovernanceBindingStale,
     /// A visible eligible knock or non-MLS join cannot use a grant.
     MlsJoinGrantNotApplicable,
@@ -1030,7 +1035,9 @@ pub enum ReasonCode {
     OperatorRejected,
     /// A higher-priority outgoing contact request is active.
     OutgoingHigherPriorityRequestActive,
-    /// A parameter value is syntactically or semantically invalid.
+    /// A parameter value is syntactically or semantically invalid (including per-Signal
+    /// clock-skew, expired envelope, or unresolved authority_commit_id rejections in
+    /// ak.self.signal.command.send.v1 and ak.edge.applet.transaction.command.submit.v1).
     ParamInvalid,
     /// A required parameter is missing.
     ParamMissing,
@@ -1176,7 +1183,9 @@ pub enum ReasonCode {
     /// defined in artifacts/schemas/recovery-session.schema.json; completion ownership is
     /// defined in zh/identity/security-transactions.md §2.
     ProofFailed,
-    /// Holder or controller proof verification failed. Only the registered recovery completion
+    /// Holder, controller, or Signal producer proof verification failed (including per-Signal
+    /// rejections in ak.self.signal.command.send.v1 and
+    /// ak.edge.applet.transaction.command.submit.v1). Only the registered recovery completion
     /// grant outcome for expired frozen proof after excluding accepted and pending results uses
     /// unauthenticated and reauthenticate_or_recover.
     ProofInvalid,
@@ -1224,11 +1233,12 @@ pub enum ReasonCode {
     Quarantined,
     /// Query parameters cannot be parsed or violate endpoint rules.
     QueryInvalid,
-    /// Per-event rejection reason in an Applet edge transaction response
-    /// (rejected[].reason_code) when the receiving side's inbound processing queue is saturated
-    /// (backpressure) -- the Applet for node-to-Applet pushes, the Arkret edge for
-    /// Applet-to-node pushes. The push sender MAY re-deliver the rejected events later under the
-    /// same idempotency identity. See zh/extensions/applet-integration.md §7.3.
+    /// Per-item rejection reason in an Applet edge transaction response
+    /// (rejections[].reason_code with event_id for durable Events or envelope_digest for managed
+    /// Realm Device Signals, always carrying retry_after_ms) when the receiving side's inbound
+    /// processing queue is saturated (backpressure) -- the Applet for node-to-Applet pushes, the
+    /// Arkret edge for Applet-to-node pushes. The push sender MAY re-deliver the rejected items
+    /// later. See zh/extensions/applet-integration.md §7.3.
     QueueFull,
     /// Sub-reason for failed_precondition when ak.space.rebalance_ranks is submitted for a list
     /// whose ordered snapshot O_before does not satisfy any exhaustion, collision, or &gt;=
@@ -1591,23 +1601,30 @@ pub enum ReasonCode {
     /// failed_precondition sub-reason to avoid existence side channels. See zh/models/sidecar.md
     /// §3 and §7.
     SidecarCreateDenied,
-    /// ak.self.signal.command.send.v1 rejected the envelope because an outer-visible
-    /// signal_class, current participant/membership/scope authority, or Realm policy gate
-    /// failed. The Station cannot inspect encrypted product kind or target; all such outer
-    /// admission failures use this non-enumerating code without naming the failed input.
+    /// ak.self.signal.command.send.v1 or ak.edge.applet.transaction.command.submit.v1 rejected
+    /// the Signal envelope because an outer-visible signal_class, managed actor
+    /// provenance/lifecycle, current participant/membership/scope/installation authority, or
+    /// Realm/Applet policy gate failed. The Station cannot inspect encrypted product kind or
+    /// target; all such outer admission failures use this non-enumerating code without naming
+    /// the failed input.
     SignalClassDenied,
-    /// The authorized scope projection or individual local fanout is unavailable.
+    /// The authorized scope projection or individual local fanout is unavailable for one Signal
+    /// envelope in ak.self.signal.command.send.v1 or
+    /// ak.edge.applet.transaction.command.submit.v1.
     SignalDeliveryUnavailable,
-    /// The visible target lacks an accepted MLS genesis. Missing ciphertext is a request schema
-    /// violation.
+    /// Per-Signal rejection in ak.self.signal.command.send.v1 and
+    /// ak.edge.applet.transaction.command.submit.v1: the visible target lacks an accepted MLS
+    /// genesis. Missing ciphertext is a request schema violation.
     SignalPlaintextForbidden,
     /// ak.self.signal.command.send.v1 could not enqueue or fan out the transient signal because
     /// the signal channel is temporarily unavailable; durable Event history is not affected.
     SignalRailUnavailable,
-    /// Outer per-sender, endpoint and scope limit rejected one envelope.
+    /// Outer per-sender, endpoint and scope limit rejected one Signal envelope in
+    /// ak.self.signal.command.send.v1 or ak.edge.applet.transaction.command.submit.v1.
     SignalScopeRateLimited,
-    /// ak.self.signal.command.send.v1 rejected the outer envelope lifetime because it is absent
-    /// when required or outside the service's advertised signal_class-specific range.
+    /// ak.self.signal.command.send.v1 or ak.edge.applet.transaction.command.submit.v1 rejected
+    /// the outer Signal envelope lifetime because it is absent when required or outside the
+    /// service's advertised signal_class-specific range.
     SignalTtlOutOfRange,
     /// An RFC 9421 HTTP Message Signature failed the freshness window: created/expires missing
     /// or not integers, the claimed lifetime outside the registered ceiling, created outside the
@@ -4019,7 +4036,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::INVALID_MEMBERSHIP_TRANSITION,
-        applies_to: &["authz", "state_resolution", "http"],
+        applies_to: &["authz", "state_resolution", "http", "response_body"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::INVITE_ALREADY_TERMINAL,

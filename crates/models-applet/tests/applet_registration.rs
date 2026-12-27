@@ -716,7 +716,6 @@ fn committed_applet_refs_preserve_independent_realm_and_sidecar_streams() {
 
     let outcome = AppletTransactionResponseBody::Accepted {
         committed_event_refs: vec![realm_ref],
-        rejections: Vec::new(),
         retry_after_ms: None,
     };
     let outcome_wire = serde_json::to_value(outcome).unwrap();
@@ -727,29 +726,118 @@ fn committed_applet_refs_preserve_independent_realm_and_sidecar_streams() {
 }
 
 #[test]
-fn transaction_outcome_requires_commit_refs_only_for_successful_branches() {
-    for status in ["accepted", "partial"] {
-        assert!(
-            serde_json::from_value::<AppletTransactionResponseBody>(json!({"status": status}))
-                .is_err()
-        );
-        let outcome: AppletTransactionResponseBody =
-            serde_json::from_value(json!({"status": status, "committed_event_refs": []})).unwrap();
-        assert_eq!(
-            serde_json::to_value(outcome).unwrap(),
-            json!({"status": status, "committed_event_refs": []})
-        );
-    }
-    let rejected: AppletTransactionResponseBody =
-        serde_json::from_value(json!({"status": "rejected", "retry_after_ms": 1000})).unwrap();
+fn transaction_outcome_requires_commit_refs_and_closed_rejections() {
+    let event_id =
+        arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [7; 32]);
+    let env_digest = format!("sha256:{}", "a".repeat(64));
+
+    assert!(
+        serde_json::from_value::<AppletTransactionResponseBody>(json!({"status": "accepted"}))
+            .is_err()
+    );
+    let accepted: AppletTransactionResponseBody =
+        serde_json::from_value(json!({"status": "accepted", "committed_event_refs": []})).unwrap();
     assert_eq!(
-        serde_json::to_value(rejected).unwrap(),
-        json!({"status": "rejected", "retry_after_ms": 1000})
+        serde_json::to_value(accepted).unwrap(),
+        json!({"status": "accepted", "committed_event_refs": []})
     );
     assert!(
-        serde_json::from_value::<AppletTransactionResponseBody>(
-            json!({"status": "rejected", "committed_event_refs": []})
-        )
+        serde_json::from_value::<AppletTransactionResponseBody>(json!({
+            "status": "accepted",
+            "committed_event_refs": [],
+            "rejections": [{"envelope_digest": env_digest, "reason_code": "proof_invalid"}],
+        }))
+        .is_err()
+    );
+
+    // Partial requires both committed_event_refs and non-empty rejections.
+    assert!(
+        serde_json::from_value::<AppletTransactionResponseBody>(json!({
+            "status": "partial",
+            "committed_event_refs": [],
+        }))
+        .is_err()
+    );
+    assert!(
+        serde_json::from_value::<AppletTransactionResponseBody>(json!({
+            "status": "partial",
+            "committed_event_refs": [],
+            "rejections": [],
+        }))
+        .is_err()
+    );
+    let partial: AppletTransactionResponseBody = serde_json::from_value(json!({
+        "status": "partial",
+        "committed_event_refs": [],
+        "rejections": [{"envelope_digest": env_digest, "reason_code": "signal_class_denied"}],
+    }))
+    .unwrap();
+    assert_eq!(partial.rejections().len(), 1);
+
+    // Rejected forbids committed_event_refs and requires non-empty rejections.
+    assert!(
+        serde_json::from_value::<AppletTransactionResponseBody>(json!({
+            "status": "rejected",
+            "retry_after_ms": 1000,
+        }))
+        .is_err()
+    );
+    let rejected: AppletTransactionResponseBody = serde_json::from_value(json!({
+        "status": "rejected",
+        "rejections": [
+            {"event_id": event_id, "reason_code": "queue_full", "retry_after_ms": 1000},
+            {"envelope_digest": env_digest, "reason_code": "queue_full", "retry_after_ms": 1000},
+        ],
+        "retry_after_ms": 1000,
+    }))
+    .unwrap();
+    assert_eq!(rejected.rejections().len(), 2);
+    assert!(
+        serde_json::from_value::<AppletTransactionResponseBody>(json!({
+            "status": "rejected",
+            "committed_event_refs": [],
+            "rejections": [{"envelope_digest": env_digest, "reason_code": "proof_invalid"}],
+        }))
+        .is_err()
+    );
+
+    // Rejection item branch XOR and closed reason codes.
+    assert!(
+        serde_json::from_value::<arkret_models_applet::AppletEventRejection>(json!({
+            "event_id": event_id,
+            "envelope_digest": env_digest,
+            "reason_code": "queue_full",
+            "retry_after_ms": 500,
+        }))
+        .is_err()
+    );
+    assert!(
+        serde_json::from_value::<arkret_models_applet::AppletEventRejection>(json!({
+            "event_id": event_id,
+            "reason_code": "proof_invalid",
+        }))
+        .is_err()
+    );
+    assert!(
+        serde_json::from_value::<arkret_models_applet::AppletEventRejection>(json!({
+            "envelope_digest": env_digest,
+            "reason_code": "invalid_membership_transition",
+        }))
+        .is_err()
+    );
+    assert!(
+        serde_json::from_value::<arkret_models_applet::AppletEventRejection>(json!({
+            "envelope_digest": env_digest,
+            "reason_code": "queue_full",
+        }))
+        .is_err()
+    );
+    assert!(
+        serde_json::from_value::<arkret_models_applet::AppletEventRejection>(json!({
+            "envelope_digest": env_digest,
+            "reason_code": "proof_invalid",
+            "retry_after_ms": 500,
+        }))
         .is_err()
     );
 }
