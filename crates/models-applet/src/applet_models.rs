@@ -185,7 +185,20 @@ impl AppletEventTransactionRequestBody {
                 "applet transaction requires at least one Event or Signal".into(),
             ));
         }
-        self.owning_realm()?;
+        let realm = self.owning_realm()?;
+        // The Service signs the delivery, never a user's Signal. Only the
+        // installation's Realm device can supply an independent producer proof.
+        for signal in &self.signals {
+            if !matches!((&signal.scope_ref, &signal.sender_actor_id, &signal.sender_endpoint),
+                (ScopeRef::Realm { realm_id }, ActorId::Realm { realm_actor_id },
+                    arkret_wire::EndpointId::Device { .. })
+                if realm_id == realm && &realm_actor_id.realm_id == realm)
+            {
+                return Err(WireError::Protocol(
+                    "Applet Signal requires a device of the owning Realm actor".into(),
+                ));
+            }
+        }
         Ok(())
     }
 

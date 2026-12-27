@@ -12,7 +12,7 @@ pub mod agent_management;
 pub mod agent_policy_support;
 #[cfg(feature = "extension-applet")]
 pub mod applet_admission;
-#[cfg(feature = "extension-applet")]
+#[cfg(any(feature = "extension-applet", feature = "extension-signal"))]
 pub mod applet_management;
 pub mod authz;
 pub mod grant_authority;

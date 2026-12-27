@@ -301,6 +301,31 @@ fn strand_actions_allowed(
     )
 }
 
+mod managed;
+
+/// Test only the visible class at the Station. The client must check the
+/// concrete decrypted action and resource again before rendering.
+pub fn managed_signal_class_action_allowed(
+    authority: &RealmSignalProductAuthority,
+    sender: &ActorId,
+    scope: &ScopeRef,
+    times: SignalPolicyTimes,
+    action: CapabilityActionId,
+) -> bool {
+    let Some(realm) = scope.as_realm_scope() else {
+        return false;
+    };
+    managed::allowed(
+        authority,
+        sender,
+        scope,
+        &WireResourceSelector::realm(realm.clone()),
+        &OperationFacts::default(),
+        times,
+        action,
+    )
+}
+
 fn resource_actions_allowed(
     authority: &RealmSignalProductAuthority,
     sender: &ActorId,
@@ -319,6 +344,13 @@ fn resource_actions_allowed(
     let Some(current_policies) = authority.current_product_policies() else {
         return false;
     };
+    if sender.as_realm_actor_id().is_some() || authority.applet.is_some() {
+        return required_actions.iter().all(|id| {
+            CapabilityActionId::from_wire(id).is_some_and(|action| {
+                managed::allowed(authority, sender, scope, target, facts, times, action)
+            })
+        });
+    }
     if authority.current_realm_head.stream_ref != (arkret_wire::StreamRef::Realm { realm_id: realm.clone() })
         || authority.grants.iter().chain(current_grants).any(|g| !matches!(&g.subject, arkret_models_kernel::governance::grant_constraint::CapabilitySubject::Actor(actor) if actor == sender)) { return false; }
     for &action in required_actions {
