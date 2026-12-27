@@ -225,13 +225,12 @@ mod tests {
         ));
         match kind {
             EventKind::SpaceCreate => {
-                let mut object = arkret_models_collaboration::objects::space::Space::create_object(
+                let object = arkret_models_collaboration::objects::space::Space::create_object(
                     RealmId::new(REALM).unwrap(),
                     "list",
                     "title",
                     actor,
                 );
-                object.title = None;
                 json!({"object": object})
             }
             EventKind::StrandCreate => {
@@ -247,10 +246,17 @@ mod tests {
         }
     }
 
+    fn encrypted_create(kind: &EventKind) -> Value {
+        let mut payload = create(kind);
+        let object = payload["object"].as_object_mut().unwrap();
+        object.remove("title");
+        object.insert("encrypted_metadata".into(), json!(envelope()));
+        payload
+    }
+
     #[test]
     fn create_projection_preserves_empty_labels_and_rejects_null_plaintext_keys() {
-        let mut payload = create(&EventKind::SpaceCreate);
-        payload["object"]["encrypted_metadata"] = json!(envelope());
+        let mut payload = encrypted_create(&EventKind::SpaceCreate);
         payload["object"]["labels"] = json!([]);
         assert_projection(
             EventKind::SpaceCreate,
@@ -262,30 +268,32 @@ mod tests {
         );
 
         for key in ["title", "summary", "labels", "avatar_blob_ref"] {
-            let mut payload = create(&EventKind::SpaceCreate);
-            payload["object"]["encrypted_metadata"] = json!(envelope());
+            let mut payload = encrypted_create(&EventKind::SpaceCreate);
             payload["object"][key] = Value::Null;
             assert_rejected(EventKind::SpaceCreate, payload);
         }
-        let mut payload = create(&EventKind::StrandCreate);
+        let mut payload = encrypted_create(&EventKind::StrandCreate);
         payload["object"]["metadata"] = Value::Null;
-        payload["object"]["encrypted_metadata"] = json!(envelope());
         assert_rejected(EventKind::StrandCreate, payload);
     }
 
     #[test]
     fn create_projection_keeps_typed_envelopes_and_rejects_null_envelopes() {
         for kind in [EventKind::SpaceCreate, EventKind::StrandCreate] {
-            let mut payload = create(&kind);
+            let mut plain = create(&kind);
             assert_projection(
                 kind.clone(),
-                payload.clone(),
+                plain.clone(),
                 Some(EventMetadataSendGate {
                     encrypted_metadata: vec![],
-                    user_metadata_present: false,
+                    user_metadata_present: kind == EventKind::SpaceCreate,
                 }),
             );
-            payload["object"]["encrypted_metadata"] = json!(envelope());
+            if kind == EventKind::SpaceCreate {
+                plain["object"].as_object_mut().unwrap().remove("title");
+                assert_rejected(kind.clone(), plain);
+            }
+            let mut payload = encrypted_create(&kind);
             assert_projection(
                 kind.clone(),
                 payload.clone(),
