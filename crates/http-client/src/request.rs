@@ -221,11 +221,6 @@ impl Client {
         let builder = self.canonical_json_body(self.operation_request(target)?, body)?;
         self.send_json_protocol_replay_safe(builder).await
     }
-
-    pub async fn delete<R: DeserializeOwned>(&self, path: &str) -> Result<R> {
-        let builder = self.request(Method::DELETE, path)?;
-        self.send_json(builder).await
-    }
 }
 
 #[cfg(test)]

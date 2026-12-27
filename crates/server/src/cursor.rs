@@ -45,7 +45,7 @@ pub fn generate_cursor_handle() -> Result<String> {
 /// validating, minting and re-binding cursors a service itself issued.
 /// Client SDKs / application layers MUST carry the encoded token verbatim.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(remote = "Self")]
 pub struct Cursor {
     /// Cursor version. Must be "1" for Arkret v1.
     ///
@@ -77,6 +77,46 @@ pub struct Cursor {
     /// it to construct follow-up requests (`conformance-vectors.md`: the
     /// handle binding belongs to the issuing service).
     pub h: String,
+}
+
+impl Serialize for Cursor {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Cursor {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        use serde::de::Error;
+        let mut body = serde_json::Value::deserialize(deserializer)?;
+        let fields = body
+            .as_object_mut()
+            .ok_or_else(|| D::Error::custom("cursor body must be an object"))?;
+        for name in fields.keys() {
+            if matches!(
+                name.as_str(),
+                "v" | "cursor_kind" | "issued_at" | "expires_at" | "h"
+            ) {
+                continue;
+            }
+            if !name.starts_with('_')
+                || matches!(name.as_str(), "_mac" | "_sig")
+                || !name
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+            {
+                return Err(D::Error::custom("invalid cursor auxiliary field"));
+            }
+        }
+        // Auxiliary values never supply identity, time or request binding.
+        fields.retain(|name, _| !name.starts_with('_'));
+        Self::deserialize(body).map_err(D::Error::custom)
+    }
 }
 
 /// Cursor purpose discriminator.
@@ -263,26 +303,8 @@ impl Cursor {
             )));
         }
 
-        let mut body: serde_json::Value =
-            arkret_canonical::canonical::from_canonical_json_slice(&json)
-                .map_err(|error| WireError::Protocol(format!("invalid cursor JSON: {error}")))?;
-        {
-            let fields = body
-                .as_object_mut()
-                .ok_or_else(|| WireError::Protocol("cursor body must be an object".into()))?;
-            for name in fields.keys().filter(|name| name.starts_with('_')) {
-                if name == "_mac"
-                    || name == "_sig"
-                    || !name
-                        .bytes()
-                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-                {
-                    return Err(WireError::Protocol("invalid cursor auxiliary field".into()));
-                }
-            }
-            // Auxiliary values never supply identity, time or request binding.
-            fields.retain(|name, _| !name.starts_with('_'));
-        }
+        let body: serde_json::Value = arkret_canonical::canonical::from_canonical_json_slice(&json)
+            .map_err(|error| WireError::Protocol(format!("invalid cursor JSON: {error}")))?;
         let cursor: Cursor = serde_json::from_value(body)
             .map_err(|error| WireError::Protocol(format!("invalid cursor core: {error}")))?;
 
@@ -620,6 +642,7 @@ mod tests {
         for key in ["_mac", "_sig", "_invalid-name", "issuer", "positions"] {
             let mut invalid = body.clone();
             invalid[key] = serde_json::json!("cannot-supply-authority");
+            assert!(serde_json::from_value::<Cursor>(invalid.clone()).is_err());
             assert!(
                 matches!(
                     Cursor::decode_at(&encode(&invalid), at.as_millisecond()),

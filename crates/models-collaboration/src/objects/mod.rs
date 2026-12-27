@@ -9,6 +9,8 @@ pub mod calendar_recurrence;
 pub mod capture_blob;
 pub mod direct_conversation;
 pub mod interop;
+#[cfg(test)]
+mod lifecycle_tests;
 pub mod media;
 pub mod mimi;
 pub mod object_facets;

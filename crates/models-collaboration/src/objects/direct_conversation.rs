@@ -211,7 +211,7 @@ pub fn direct_conversation_main_strand_create_payload(
         StrandTrack::discussion_primary(),
     );
     strand.state = Some(ObjectState::Active);
-    strand.created_at = created_at;
+    strand.created_at = Some(created_at);
     StrandCreatePayload {
         initial_placement: None,
         object: strand,

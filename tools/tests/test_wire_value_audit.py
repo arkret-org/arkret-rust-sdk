@@ -16,6 +16,17 @@ SPEC.loader.exec_module(AUDIT)
 
 
 class WireValueAuditTests(unittest.TestCase):
+    def test_restricted_dictionary_does_not_open_closed_models(self) -> None:
+        resolver = AUDIT.SchemaResolver(REPO_ROOT)
+        node = {
+            "type": "object", "additionalProperties": False, "maxProperties": 32,
+            "patternProperties": {"^x_[a-z]+$": {"type": "string"}},
+        }
+        self.assertEqual(resolver.classify_node(MODULE_PATH, node), "pattern_map")
+        for change in ({"required": ["id"]}, {"patternProperties": {}},
+                       {"patternProperties": {"^x_": {}}}, {"maxProperties": None}):
+            self.assertEqual(resolver.classify_node(MODULE_PATH, node | change), "closed")
+
     def test_restricted_visibility_functions_use_parameter_parenthesis(self) -> None:
         source = textwrap.dedent(
             """

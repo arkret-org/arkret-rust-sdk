@@ -58,6 +58,7 @@ class Field:
     serialize: bool
     deserialize: bool
     default: bool
+    discriminator: tuple[str, str] | None = None
 
 
 ATTRIBUTE = re.compile(r"\s*#\s*\[")
@@ -100,14 +101,21 @@ def iter_fields(path: Path) -> Iterable[tuple[str, str, Field]]:
         remote = re.search(r'\bremote\s*=\s*"(\w+)"', prefix)
         if remote and remote[1] != "Self":
             name = remote[1]
-        groups = [(name, opening)]
+        groups = [(name, opening, None)]
         if kind == "enum":
+            tag = re.search(r'\btag\s*=\s*"(\w+)"', prefix)
+            variant_style = RENAME_ALL_RE.search(prefix)
             groups = []
             for _, pos, variant, attrs in members(source, masked, opening):
                 arm = re.match(r"(\w+)\s*([({])", variant)
                 if arm and not re.search(r"\bskip\b", attrs):
-                    groups.append((f"{name}::{arm[1]}", pos + arm.end() - 1))
-        for owner, start in groups:
+                    rename = RENAME_RE.search(attrs)
+                    value = rename[1] if rename else rename_field(
+                        arm[1], variant_style[1] if variant_style else None, variant=True
+                    )
+                    groups.append((f"{name}::{arm[1]}", pos + arm.end() - 1,
+                                   (tag[1], value) if tag else None))
+        for owner, start, discriminator in groups:
             for index, pos, item, attrs in members(source, masked, start):
                 if not re.search(r"\bTimestamp\b", item) or re.search(r"\bskip\b", attrs):
                     continue
@@ -125,7 +133,7 @@ def iter_fields(path: Path) -> Iterable[tuple[str, str, Field]]:
                     key, source.count("\n", 0, pos) + 1, re.sub(r"\s+", "", item), attrs,
                     serialize and not re.search(r"\bskip_serializing\b", attrs),
                     bool(deserialize and not re.search(r"\bskip_deserializing\b", attrs)),
-                    default or bool(re.search(r"\bdefault\b", attrs)),
+                    default or bool(re.search(r"\bdefault\b", attrs)), discriminator,
                 )
 
 
@@ -166,7 +174,58 @@ def shape(resolver, path, node, field):
         required |= sub_required
         if sub_null is not None:
             nullable = sub_null if nullable is None else nullable and sub_null
+    for union in ("oneOf", "anyOf"):
+        if not node.get(union):
+            continue
+        alternatives = [shape(resolver, path, child, field) for child in node[union]]
+        required |= all(mandatory for _, mandatory in alternatives)
+        declared = [allows for allows, _ in alternatives if allows is not None]
+        if declared:
+            nullable = any(declared) if nullable is None else nullable and any(declared)
     return nullable, required
+
+
+def tagged_branches(resolver, path, node, tag, value):
+    path, node = resolver.resolve_ref(path, node)
+    if not isinstance(node, dict):
+        return
+    rule = node.get("properties", {}).get(tag, {})
+    if tag in node.get("required", []) and isinstance(rule, dict):
+        if rule.get("const") == value or value in rule.get("enum", []):
+            yield path, node
+            return
+    for union in ("oneOf", "anyOf"):
+        for branch in node.get(union, []):
+            yield from tagged_branches(resolver, path, branch, tag, value)
+
+
+def carrier_shape(resolver, pointer, key, field, discriminator=None):
+    path, node = resolver.pointer_node(pointer)
+    if discriminator:
+        matches = list(tagged_branches(resolver, path, node, *discriminator))
+        if matches:
+            # Keep constraints shared by the parent while narrowing the union.
+            common = {k: v for k, v in node.items() if k not in ("oneOf", "anyOf")}
+            allows, required = shape(resolver, path, common, field)
+            variants = [shape(resolver, p, branch, field) for p, branch in matches]
+            declared = [nullable for nullable, _ in variants if nullable is not None]
+            if declared:
+                allows = any(declared) if allows is None else allows and any(declared)
+            return allows, required or all(mandatory for _, mandatory in variants)
+    # Separate live and terminal Rust carriers share the schema's properties.
+    # Identify each branch by its discriminator, independent of array order.
+    if pointer == "actor-profile.schema.json" and key in {
+        "crates/models-identity/src/actor_profile.rs::ActorProfile",
+        "crates/models-identity/src/actor_profile.rs::RedactedActorProfile",
+    }:
+        terminal = key.endswith("::RedactedActorProfile")
+        branches = [branch for branch in node["oneOf"]
+                    if (branch.get("properties", {}).get("state", {}).get("const") == "redacted"
+                        if terminal else "display_name" in branch.get("required", []))]
+        if len(branches) != 1:
+            raise ValueError(f"ambiguous profile lifecycle branch: {key}")
+        node = {**node, "oneOf": branches}
+    return shape(resolver, path, node, field)
 
 
 def owners(resolver, registry, key, owner, prefix, field):
@@ -242,6 +301,10 @@ def run(spec_root: Path) -> list[TimestampSite]:
         for key in ("rust_type", "wire_adapter"):
             if key in mapping:
                 registry[mapping[key]].append(mapping["schema"])
+    registry.setdefault(
+        "crates/models-identity/src/actor_profile.rs::RedactedActorProfile",
+        ["actor-profile.schema.json"],
+    )
     # Nested object under entries.items has neither a named $def nor a dedicated registry entry.
     registry.setdefault(
         "crates/models-discovery/src/service_description/profiles.rs::RateLimitEntry",
@@ -273,7 +336,7 @@ def run(spec_root: Path) -> list[TimestampSite]:
             for pointer in owners(resolver, registry, key, owner, prefix, field.name):
                 nullable, required = None, False
                 if pointer:
-                    nullable, required = shape(resolver, *resolver.pointer_node(pointer), field.name)
+                    nullable, required = carrier_shape(resolver, pointer, key, field.name, field.discriminator)
                 category, errors = classify(field, nullable, required)
                 # A map uses Serde on each value. The canonical Timestamp
                 # implementation rejects null, non-UTC and sub-millisecond values.

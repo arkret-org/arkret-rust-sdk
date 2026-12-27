@@ -28,7 +28,7 @@ fn revision_binds_exact_creation_and_rejects_extra_history() {
     payload
         .validate_creation(&original.effective_scope, &original)
         .unwrap();
-    original.created_at = "2026-11-09T00:00:00.000Z".parse().unwrap();
+    original.created_at = Some("2026-11-09T00:00:00.000Z".parse().unwrap());
     assert!(
         payload
             .validate_creation(&original.effective_scope, &original)

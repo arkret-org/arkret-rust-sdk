@@ -515,7 +515,6 @@ impl PolicyRule {
 /// `introduction_evidence_digest` commitment.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 /// Wire boundary: `invite.schema.json`.
-#[serde(deny_unknown_fields)]
 pub struct Invite {
     pub id: InviteId,
     pub schema: String,
@@ -544,6 +543,8 @@ pub struct Invite {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub updated_at: Option<Timestamp>,
+    #[serde(default, flatten)]
+    pub extensions: arkret_wire::XExtensionMap,
 }
 
 impl Invite {

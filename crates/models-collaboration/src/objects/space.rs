@@ -56,7 +56,7 @@ pub fn validate_space_parent_chain<'a>(
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(remote = "Self", deny_unknown_fields)]
 pub struct Space {
     /// The object id.
     ///
@@ -139,9 +139,18 @@ pub struct Space {
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub state_changed_at: Option<Timestamp>,
-    pub created_by: ActorId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: Timestamp,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub created_by: Option<ActorId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub created_at: Option<Timestamp>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -156,7 +165,57 @@ pub struct Space {
     pub updated_at: Option<Timestamp>,
 }
 
+impl serde::Serialize for Space {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        if !self.valid_lifecycle() {
+            return Err(serde::ser::Error::custom("invalid Space lifecycle fields"));
+        }
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Space {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = Self::deserialize(deserializer)?;
+        if !value.valid_lifecycle() {
+            return Err(serde::de::Error::custom("invalid Space lifecycle fields"));
+        }
+        Ok(value)
+    }
+}
+
 impl Space {
+    /// This shape also requires a matching object-redaction row at the same cut.
+    pub fn is_erasure_tombstone(&self) -> bool {
+        self.state == Some(SpaceState::Tombstoned)
+            && self.id.is_some()
+            && self.state_changed_at.is_some()
+            && self.title.is_none()
+            && self.summary.is_none()
+            && self.labels.is_absent()
+            && self.avatar_blob_ref.is_none()
+            && self.encrypted_metadata.is_none()
+    }
+
+    fn valid_lifecycle(&self) -> bool {
+        if matches!(
+            self.state,
+            Some(SpaceState::Archived | SpaceState::Tombstoned)
+        ) && self.state_changed_at.is_none()
+        {
+            return false;
+        }
+        self.is_erasure_tombstone()
+            || (self.created_at.is_some()
+                && self.created_by.is_some()
+                && self.title.is_some() != self.encrypted_metadata.is_some())
+    }
+
     pub const SCHEMA: &'static str = SchemaId::SPACE_V1;
     pub fn new(
         id: SpaceId,
@@ -182,8 +241,10 @@ impl Space {
             encrypted_metadata: None,
             state: Some(SpaceState::Active),
             state_changed_at: None,
-            created_by,
-            created_at: arkret_canonical::normalize_timestamp_canonical(Timestamp::now()),
+            created_by: Some(created_by),
+            created_at: Some(arkret_canonical::normalize_timestamp_canonical(
+                Timestamp::now(),
+            )),
             updated_by: None,
             updated_at: None,
         }
@@ -220,8 +281,10 @@ impl Space {
             encrypted_metadata: None,
             state: Some(SpaceState::Active),
             state_changed_at: None,
-            created_by,
-            created_at: arkret_canonical::normalize_timestamp_canonical(Timestamp::now()),
+            created_by: Some(created_by),
+            created_at: Some(arkret_canonical::normalize_timestamp_canonical(
+                Timestamp::now(),
+            )),
             updated_by: None,
             updated_at: None,
         }
@@ -242,7 +305,11 @@ impl Space {
                 "space kind must not be empty".to_owned(),
             ));
         }
-        if self.encrypted_metadata.is_none()
+        if !self.valid_lifecycle() {
+            return Err(WireError::Protocol("invalid Space lifecycle fields".into()));
+        }
+        if !self.is_erasure_tombstone()
+            && self.encrypted_metadata.is_none()
             && self
                 .title
                 .as_ref()
@@ -326,7 +393,7 @@ pub struct SpaceMetadata {
         default,
         skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
     )]
-    #[serde(with = "space_fields")]
+    #[serde(with = "space_metadata_fields")]
     pub fields: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -372,6 +439,26 @@ impl SpaceMetadata {
 fn validate_space_fields(
     fields: &BTreeMap<String, Value>,
 ) -> std::result::Result<(), &'static str> {
+    if fields.len() > 64
+        || arkret_canonical::canonical_json_bytes(fields)
+            .map_err(|_| "invalid Space fields")?
+            .len()
+            > 65536
+    {
+        return Err("Space fields exceed their bounds");
+    }
+    if fields.keys().any(|key| {
+        key.len() > 64
+            || !key.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+            || !key
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+            || key.starts_with("encrypted_")
+            || key.starts_with("ak_")
+            || key.starts_with("x_crit_")
+    }) {
+        return Err("invalid Space field key");
+    }
     if fields.contains_key("rank") {
         return Err("rank belongs to Space");
     }
@@ -390,4 +477,20 @@ arkret_wire::checked_wire_field!(
     space_fields,
     arkret_canonical::OptionalField<std::collections::BTreeMap<String, serde_json::Value>>,
     super::validate_space_fields
+);
+
+fn validate_space_metadata_fields(
+    fields: &BTreeMap<String, Value>,
+) -> std::result::Result<(), &'static str> {
+    if fields.contains_key("max_active_strand_count")
+        || fields.contains_key("active_strand_count_enforcement")
+    {
+        return Err("list policy belongs to Space");
+    }
+    validate_space_fields(fields)
+}
+arkret_wire::checked_wire_field!(
+    space_metadata_fields,
+    arkret_canonical::OptionalField<std::collections::BTreeMap<String, serde_json::Value>>,
+    super::validate_space_metadata_fields
 );

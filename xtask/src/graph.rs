@@ -21,7 +21,7 @@ fn policy() -> Graph<'static> {
         .collect()
 }
 
-fn direct(graph: &Graph) -> Vec<String> {
+fn direct(graph: &Graph<'_>) -> Vec<String> {
     let allowed = policy();
     let mut errors = Vec::new();
     for name in allowed.keys() {
@@ -62,7 +62,7 @@ fn forbidden(owner: &str, dep: &str) -> bool {
 }
 
 pub fn layering(data: &Metadata) -> Result<()> {
-    let graph: Graph = data
+    let graph: Graph<'_> = data
         .workspace_packages()
         .into_iter()
         .filter(|p| p.name != "arkret")
@@ -125,7 +125,7 @@ pub fn layering(data: &Metadata) -> Result<()> {
     Ok(())
 }
 
-fn validate(graph: &Graph, order: &[&str]) -> Result<()> {
+fn validate(graph: &Graph<'_>, order: &[&str]) -> Result<()> {
     let mut seen = BTreeSet::new();
     for &name in order {
         let deps = graph
@@ -167,7 +167,7 @@ fn sorted<'a>(mut graph: Graph<'a>) -> Result<Vec<&'a str>> {
 pub fn publish(data: &Metadata, print: bool) -> Result<()> {
     let packages = data.workspace_packages();
     let names: BTreeSet<_> = packages.iter().map(|p| p.name.as_str()).collect();
-    let graph: Graph = packages
+    let graph: Graph<'_> = packages
         .into_iter()
         .filter(|p| p.publish.as_ref().is_none_or(|list| !list.is_empty()))
         .map(|p| {
@@ -226,6 +226,8 @@ fn layering_regressions() {
     assert!(direct(&graph).is_empty());
     for (owner, dep) in [
         ("arkret-crypto", "arkret-identity"),
+        ("arkret-deployment-contracts", "arkret-http-client"),
+        ("arkret-deployment-contracts", "arkret-server"),
         ("arkret-models-crypto", "arkret-models-applet"),
         ("arkret-models-applet", "arkret-crypto"),
         ("arkret-models-discovery", "arkret-models-collaboration"),

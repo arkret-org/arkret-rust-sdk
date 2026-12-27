@@ -4,6 +4,20 @@ HTTP client bindings for Arkret v1 service endpoints, including safe request
 construction, standard headers, error envelope preservation and transient retry
 backoff.
 
+## Native TLS and response encoding
+
+With `tls-rustls`, decode a PEM bundle with `tls_certificates_from_pem` or
+pass owned DER certificates as `Vec<TlsCertificate>`. Use `tls_certs_only`
+to replace the platform roots or `tls_certs_merge` to add to them. Select one
+policy per client. Both work with `require_pq_hybrid_tls()`, which restricts
+negotiation to TLS 1.3 and `X25519MLKEM768`. Without an explicit root policy,
+the client honors `SSL_CERT_FILE` when set.
+
+The native client disables automatic decompression. For non-streaming JSON
+operations, any visible `Content-Encoding` header on a request or response
+is a protocol error, including on retryable responses. Browser Fetch controls
+negotiation and which response headers are visible to Wasm.
+
 ## Automatic retries
 
 Native clients send once by default. To enable retries for an account client,

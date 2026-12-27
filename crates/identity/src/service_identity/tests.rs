@@ -203,15 +203,30 @@ fn bundle_backends_round_trip_and_reject_invalid_input() {
     let store = Arc::new(TestKeyStore::default());
     let backend =
         KeyStoreIdentityBundleBackend::new(store.clone(), "arkret:identity-bundle").unwrap();
-    let directory = std::env::temp_dir().join(format!("identity-bundle-{}", std::process::id()));
+    let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../artifacts/identity-tests")
+        .join(format!(
+            "{}-{}",
+            std::process::id(),
+            getrandom::u64().unwrap()
+        ));
+    std::fs::create_dir_all(directory.parent().unwrap()).unwrap();
     std::fs::create_dir(&directory).unwrap();
     let file = super::FileIdentityBundleBackend::new(&directory);
     let sources: [&dyn IdentityBundleBackend; 2] = [&backend, &file];
     for source in sources {
         assert!(source.load().unwrap().is_none());
         source.store(&bundle).unwrap();
-        assert_eq!(source.load().unwrap(), Some(bundle.clone()));
+        let wrong = DidCoreId::new("ak:did_core:webvh:z6mkfixture:auth.example").unwrap();
+        assert!(source.load_for_service(&wrong).is_err());
+        assert_eq!(
+            source
+                .load_for_service(&bundle.identity.identity.service_id)
+                .unwrap(),
+            Some(bundle.clone())
+        );
     }
+    check_atomic_replacement(&file, &bundle);
     let mut legacy = serde_json::to_value(&bundle).unwrap();
     assert_eq!(legacy["identity"]["identity"]["service_kind"], "station");
     assert_eq!(
@@ -309,4 +324,34 @@ fn self_hosted_station_rejects_foreign_service_roles() {
         },
     );
     assert!(operation.validate_for(&identity.public_base_url).is_err());
+}
+
+fn check_atomic_replacement(
+    file: &super::FileIdentityBundleBackend,
+    bundle: &DidCoreIdentityBundle,
+) {
+    use std::io::Write;
+    let path = file.path_for();
+    let result = super::replace_bundle(&path, |out| {
+        out.write_all(b"partial")?;
+        Err(std::io::Error::other("interrupted"))
+    });
+    assert!(result.is_err());
+    assert_eq!(file.load().unwrap().as_ref(), Some(bundle));
+    let mut other = bundle.clone();
+    other.exported_at = "2026-07-15T00:00:03.000Z".parse().unwrap();
+    // Keep one file open across a complete second write.
+    super::replace_bundle(&path, |out| {
+        let bytes = serde_json::to_vec(bundle).unwrap();
+        out.write_all(&bytes[..1])?;
+        std::thread::scope(|s| s.spawn(|| file.store(&other)).join().unwrap().unwrap());
+        assert_eq!(file.load().unwrap(), Some(other));
+        out.write_all(&bytes[1..])
+    })
+    .unwrap();
+    assert_eq!(file.load().unwrap().as_ref(), Some(bundle));
+    assert_eq!(
+        std::fs::read_dir(path.parent().unwrap()).unwrap().count(),
+        1
+    );
 }

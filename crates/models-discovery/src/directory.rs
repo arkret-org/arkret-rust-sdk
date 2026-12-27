@@ -14,6 +14,33 @@ fn invalid(message: impl Into<String>) -> WireError {
     WireError::Protocol(message.into())
 }
 
+fn valid_locator(value: &str) -> bool {
+    // Check the original spelling before the URL parser can normalize it.
+    if value.len() > 2048
+        || value.chars().any(|c| c.is_control() || c.is_whitespace())
+        || value.contains(['#', '\\', '<', '>', '"', '{', '}', '|', '^', '`'])
+    {
+        return false;
+    }
+    let Some(rest) = value.strip_prefix("https://") else {
+        return false;
+    };
+    let authority = rest.split(['/', '?']).next().unwrap_or_default();
+    if authority.is_empty() || authority.contains('@') || authority.ends_with(':') {
+        return false;
+    }
+    for (i, _) in value.match_indices('%') {
+        if !value
+            .as_bytes()
+            .get(i + 1..i + 3)
+            .is_some_and(|s| s.iter().all(u8::is_ascii_hexdigit))
+        {
+            return false;
+        }
+    }
+    url::Url::parse(value).is_ok_and(|url| url.has_host() && url.port() != Some(0))
+}
+
 impl PublicRealmMetadata {
     pub fn validate(&self) -> Result<()> {
         if self.display_name.is_empty() || self.display_name.chars().count() > 128 {
@@ -31,11 +58,9 @@ impl PublicRealmMetadata {
         if self
             .public_locator
             .as_ref()
-            .is_some_and(|value| value.is_empty() || value.len() > 2048)
+            .is_some_and(|value| !valid_locator(value))
         {
-            return Err(invalid(
-                "public Realm locator must contain 1..=2048 characters",
-            ));
+            return Err(invalid("invalid public Realm HTTPS locator"));
         }
         Ok(())
     }
@@ -122,3 +147,6 @@ mod search_tests {
         assert!(selector.validated_query().is_err());
     }
 }
+
+#[cfg(test)]
+mod tests;

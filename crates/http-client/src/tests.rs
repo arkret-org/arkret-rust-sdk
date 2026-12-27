@@ -57,6 +57,50 @@ fn allows_insecure_localhost_when_explicit() {
     assert_eq!(client.base_url().scheme(), "http");
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+#[tokio::test]
+async fn json_rejects_content_encoding_before_decoding_success_or_problem() {
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    for (status, encoding) in [("200 OK", "gzip"), ("503 Unavailable", "identity")] {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = Url::parse(&format!("http://{}/", listener.local_addr().unwrap())).unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut lines = BufReader::new(&mut socket).lines();
+            while let Some(line) = lines.next_line().await.unwrap() {
+                if line.is_empty() {
+                    break;
+                }
+                assert!(!line.to_ascii_lowercase().starts_with("accept-encoding:"));
+            }
+            let reply = format!(
+                "HTTP/1.1 {status}\r\nContent-Encoding: {encoding}\r\nContent-Length: 2\r\n\r\n{{}}"
+            );
+            socket.write_all(reply.as_bytes()).await.unwrap();
+        });
+        let mut builder = Client::builder(base).allow_insecure_localhost();
+        if status.starts_with("503") {
+            // Exercise the retry path before it consumes a Problem or resends.
+            builder = builder.retry(RetryConfig::standard(1)).retry_identity(
+                arkret_wire::ActorId::service("ak:did_core:web:client.example".parse().unwrap()),
+                "ak:did_core:web:station.example".parse().unwrap(),
+            );
+        }
+        let client = builder.build().unwrap();
+        let path = "/_arkret/describe";
+        let request = client
+            .request(Method::GET, path)
+            .unwrap()
+            .header("Content-Encoding", "identity");
+        assert!(
+            matches!(client.execute(request).await, Err(Error::Protocol(msg)) if msg.contains("Content-Encoding"))
+        );
+        let response = client.get::<serde_json::Value>(path).await;
+        assert!(matches!(response, Err(Error::Protocol(msg)) if msg.contains("Content-Encoding")));
+        server.await.unwrap();
+    }
+}
+
 #[test]
 fn rejects_absolute_request_paths() {
     let client = Client::new(Url::parse("https://alice.example/arkret/").unwrap()).unwrap();
@@ -451,7 +495,6 @@ fn transport_options_apply_without_panic() {
         .http2_keep_alive_interval(Duration::from_secs(30))
         .http2_keep_alive_timeout(Duration::from_secs(10))
         .http2_keep_alive_while_idle(true)
-        .gzip(false)
         .redirect(RedirectPolicy::None)
         .no_proxy()
         .build()

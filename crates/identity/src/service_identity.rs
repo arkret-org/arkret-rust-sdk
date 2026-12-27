@@ -1,8 +1,10 @@
 //! Verified, self-hosted Station identity and disaster recovery.
 
 use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use arkret_canonical::Timestamp;
 use arkret_keystore::KeyStore;
@@ -302,6 +304,19 @@ pub enum IdentityBundleBackendAvailability {
 pub trait IdentityBundleBackend: Send + Sync {
     fn probe(&self) -> IdentityBundleBackendAvailability;
     fn load(&self) -> Result<Option<DidCoreIdentityBundle>>;
+    /// Bind an existing deployment to its stable identity across location changes.
+    fn load_for_service(&self, expected: &DidCoreId) -> Result<Option<DidCoreIdentityBundle>> {
+        let bundle = self.load()?;
+        if bundle
+            .as_ref()
+            .is_some_and(|b| &b.identity.identity.service_id != expected)
+        {
+            return Err(IdentityError::Protocol(
+                "stored bundle belongs to another service".into(),
+            ));
+        }
+        Ok(bundle)
+    }
     fn store(&self, bundle: &DidCoreIdentityBundle) -> Result<()>;
     fn delete(&self) -> Result<()>;
 }
@@ -324,6 +339,36 @@ impl FileIdentityBundleBackend {
     fn path_for(&self) -> PathBuf {
         self.directory.join("service-identity.json")
     }
+}
+
+fn replace_bundle(
+    path: &Path,
+    write: impl FnOnce(&mut fs::File) -> io::Result<()>,
+) -> io::Result<()> {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let (temporary, mut file) = loop {
+        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        let temporary = path.with_extension(format!("tmp-{}-{id}", std::process::id()));
+        match options.open(&temporary) {
+            Ok(file) => break (temporary, file),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        }
+    };
+    let result = write(&mut file).and_then(|()| file.sync_all());
+    drop(file);
+    let result = result.and_then(|()| fs::rename(&temporary, path));
+    if result.is_err() {
+        let _ = fs::remove_file(temporary);
+    }
+    result
 }
 
 impl IdentityBundleBackend for FileIdentityBundleBackend {
@@ -352,11 +397,8 @@ impl IdentityBundleBackend for FileIdentityBundleBackend {
             io_protocol_error("create identity bundle directory", &self.directory, error)
         })?;
         let path = self.path_for();
-        let temporary = path.with_extension(format!("tmp-{}", std::process::id()));
         let bytes = serde_json::to_vec_pretty(bundle)?;
-        fs::write(&temporary, bytes)
-            .map_err(|error| io_protocol_error("write identity bundle", &temporary, error))?;
-        fs::rename(&temporary, &path)
+        replace_bundle(&path, |file| file.write_all(&bytes))
             .map_err(|error| io_protocol_error("commit identity bundle", &path, error))
     }
 

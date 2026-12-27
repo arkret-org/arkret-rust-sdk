@@ -24,6 +24,7 @@ pub struct StrandTrack {
     pub template: Option<String>,
     #[serde(
         default,
+        with = "track_metadata",
         skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
     )]
     pub metadata: arkret_canonical::OptionalField<BTreeMap<String, Value>>,

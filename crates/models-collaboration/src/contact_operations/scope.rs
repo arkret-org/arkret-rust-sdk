@@ -317,7 +317,7 @@ pub enum ContactAcceptedProjection {
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
-pub enum ContactCommandResult {
+pub enum ContactCommandOutcome {
     Accepted {
         #[serde(flatten)]
         outcome: ContactAcceptedProjection,
@@ -329,7 +329,7 @@ pub enum ContactCommandResult {
 
 macro_rules! contact_route {
     ($body:ident, $variant:ident, $($field:ident),+) => {
-        impl From<$body> for ContactCommandResult {
+        impl From<$body> for ContactCommandOutcome {
             fn from(value: $body) -> Self {
                 match value {
                     $body::Accepted { $($field),+ } => Self::Accepted {
@@ -340,14 +340,14 @@ macro_rules! contact_route {
             }
         }
 
-        impl TryFrom<ContactCommandResult> for $body {
+        impl TryFrom<ContactCommandOutcome> for $body {
             type Error = arkret_wire::WireError;
-            fn try_from(value: ContactCommandResult) -> arkret_wire::Result<Self> {
+            fn try_from(value: ContactCommandOutcome) -> arkret_wire::Result<Self> {
                 match value {
-                    ContactCommandResult::Accepted {
+                    ContactCommandOutcome::Accepted {
                         outcome: ContactAcceptedProjection::$variant { $($field),+ },
                     } => Ok(Self::Accepted { $($field),+ }),
-                    ContactCommandResult::Failed { reason_code } => Ok(Self::Failed { reason_code }),
+                    ContactCommandOutcome::Failed { reason_code } => Ok(Self::Failed { reason_code }),
                     _ => Err(arkret_wire::WireError::Protocol("Contact response differs from its route".into())),
                 }
             }
@@ -544,7 +544,7 @@ fn contact_route_decodes_only_its_own_closed_status_branches() {
             let terminal = json!({"status":"failed","reason_code":"contact_terminal"});
             for row in [&$accepted, &failed, &terminal] {
                 let response = serde_json::from_value::<$route>(row.clone()).unwrap();
-                let local: ContactCommandResult = response.clone().into();
+                let local: ContactCommandOutcome = response.clone().into();
                 assert_eq!(&serde_json::to_value(&local).unwrap(), row);
                 assert_eq!(<$route>::try_from(local).unwrap(), response);
                 let mut echo = row.clone();

@@ -532,6 +532,31 @@ mod tests {
 
     use super::*;
 
+    #[test]
+    fn inclusion_requires_all_four_commit_coordinates() {
+        let event =
+            arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [7; 32]);
+        let reference = arkret_wire::CommittedEventRef {
+            event_id: event.clone(),
+            commit_id: arkret_wire::StreamCommitId::from_digest([8; 32]),
+            stream_ref: arkret_wire::StreamRef::Realm {
+                realm_id: arkret_wire::RealmId::from_event_id(&event),
+            },
+            stream_position: 0,
+        };
+        let raw = serde_json::json!({"commit_inclusion":reference});
+        let link: ErasureVerificationLinkage = serde_json::from_value(raw.clone()).unwrap();
+        assert_eq!(serde_json::to_value(link).unwrap(), raw);
+        for key in ["event_id", "commit_id", "stream_ref", "stream_position"] {
+            let mut bad = raw.clone();
+            bad["commit_inclusion"].as_object_mut().unwrap().remove(key);
+            assert!(serde_json::from_value::<ErasureVerificationLinkage>(bad).is_err());
+        }
+        let mut empty = receipt();
+        empty.verification_linkage = Some(serde_json::from_value(serde_json::json!({})).unwrap());
+        assert!(empty.validate_schema().is_err());
+    }
+
     fn receipt() -> ErasureReceipt {
         let mut receipt = ErasureReceipt {
             receipt_id: format!("ak:receipt:{}", uuid::Uuid::now_v7()),

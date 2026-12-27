@@ -488,13 +488,16 @@ impl Client {
 
     async fn send_request_builder(
         &self,
-        builder: RequestBuilder,
+        builder: PlannedRequest,
         signature_scenario: Option<HttpSignatureScenario>,
     ) -> Result<Response> {
         let request = self
-            .build_signed_request(builder, signature_scenario)
+            .build_signed_request(builder.builder, signature_scenario)
             .await?;
-        self.http.execute(request).await.map_err(transport_error)
+        check_content_encoding(builder.operation, request.headers())?;
+        let response = self.http.execute(request).await.map_err(transport_error)?;
+        check_content_encoding(builder.operation, response.headers())?;
+        Ok(response)
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -522,9 +525,7 @@ impl Client {
             None
         };
         let Some(key) = key else {
-            return self
-                .send_request_builder(builder.builder, signature_scenario)
-                .await;
+            return self.send_request_builder(builder, signature_scenario).await;
         };
 
         let started = Instant::now();
@@ -536,11 +537,16 @@ impl Client {
             let request = self
                 .sign_http_attempt(attempt, signature_scenario, attempts > 0, false)
                 .await?;
+            check_content_encoding(builder.operation, request.headers())?;
             if attempts > 0 {
                 key.reserve()?;
             }
             let is_head = request.method() == Method::HEAD;
             let result = self.http.execute(request).await;
+            if let Ok(response) = &result {
+                // Check even intermediate errors before parsing a retry hint.
+                check_content_encoding(builder.operation, response.headers())?;
+            }
             if attempts >= self.retry.max_retries {
                 return result.map_err(transport_error);
             }
@@ -625,10 +631,24 @@ impl Client {
         // the caller's RetryConfig is ignored (see `ClientBuilder::retry` /
         // `RetryConfig` docs). Callers layer retry above the client if needed.
         let response = self
-            .send_request_builder(builder.builder, signature_scenario)
+            .send_request_builder(builder, signature_scenario)
             .await?;
         Ok(response)
     }
+}
+
+fn check_content_encoding(
+    operation: Option<ServiceOperationId>,
+    headers: &HeaderMap,
+) -> Result<()> {
+    if headers.contains_key(reqwest::header::CONTENT_ENCODING)
+        && operation.is_some_and(|op| op.descriptor().body_class == Some("non_streaming_json"))
+    {
+        return Err(Error::Protocol(
+            "non-streaming JSON must not carry Content-Encoding".into(),
+        ));
+    }
+    Ok(())
 }
 
 fn is_http_message_signature_surface(path: &str) -> bool {
@@ -786,7 +806,7 @@ pub(crate) fn api_error(status: u16, headers: &HeaderMap, body: &[u8]) -> Error 
 
 /// Maximum bytes a non-streaming response body may occupy before the read is
 /// aborted. Bounds memory against unbounded / decompression-amplified bodies
-/// from a hostile or misbehaving peer (gzip is enabled by default). Streaming
+/// from a hostile or misbehaving peer. Streaming
 /// endpoints have their own per-frame bound (`MAX_SUBSCRIBE_FRAME_BYTES`).
 pub(crate) const MAX_RESPONSE_BODY_BYTES: usize = 8 * 1024 * 1024;
 

@@ -84,8 +84,9 @@ enumerable, which is exactly how the coverage list drifted before.
 
 ## Breaking changes and the downstream compile gate
 
-The 28 workspace packages share a version. Two internal packages (`arkret-test-kit` and
-`arkret-schema-conformance`) set `publish = false`. The published packages
+Of the 30 workspace packages, 26 publish with the shared SDK version.
+The internal packages `arkret-test-kit`, `arkret-schema-conformance`,
+`arkret-reference-validator` and `xtask` set `publish = false`. The published packages
 ship breaking changes git-only, with **no compatibility shim** — see the
 "Wire-breaking, no compatibility shim" entries in `CHANGELOG.md`. The
 correctness of that model rests on an exact multi-repository candidate set,

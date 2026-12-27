@@ -9,7 +9,7 @@ exclude = [
 [advisories]
 version = 2
 ignore = [
-    # Same accepted maintenance notice as Inkson: OpenMLS 0.9's RustCrypto
+    # Same accepted maintenance notice as Inkson: OpenMLS's RustCrypto
     # backend's patched hpke-rs 0.8 still reaches libcrux-sha3 0.0.11
     # and hax-lib 0.4.2, whose macro dependency remains unmaintained.
     # Remove this entry when that upstream chain replaces proc-macro-error2;
@@ -46,4 +46,3 @@ wildcards = "allow"
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-allow-git = ["https://github.com/arkret-org/secret-service-rs", "https://github.com/arkret-org/openmls"]

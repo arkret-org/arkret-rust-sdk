@@ -380,6 +380,27 @@ fn check_principals(ids: Option<&[DidCoreId]>) -> arkret_wire::Result<()> {
     Ok(())
 }
 
+mod override_profile_fields {
+    use super::*;
+    type Fields = BTreeMap<String, Value>;
+    pub(super) fn serialize<S: serde::Serializer>(
+        value: &Option<Fields>,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        if let Some(fields) = value {
+            validate_public_fields(fields).map_err(serde::ser::Error::custom)?;
+        }
+        value.serialize(serializer)
+    }
+    pub(super) fn deserialize<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Option<Fields>, D::Error> {
+        let fields = Fields::deserialize(deserializer)?;
+        validate_public_fields(&fields).map_err(serde::de::Error::custom)?;
+        Ok(Some(fields))
+    }
+}
+
 fn validate_public_fields(fields: &BTreeMap<String, Value>) -> arkret_wire::Result<()> {
     validate_profile_text_fields(fields)?;
     if fields.len() > 32 {
@@ -451,7 +472,7 @@ pub struct ActorProfileRealmOverrideValue {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        with = "override_profile_fields"
     )]
     pub profile_fields: Option<BTreeMap<String, Value>>,
 }

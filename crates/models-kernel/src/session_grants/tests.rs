@@ -12,6 +12,23 @@ const REQUEST: &str = "ak:request:01970000-0000-7000-8000-000000000021";
 const AUTHORIZATION: &str = "ak:event:Ae6YFfDokA1FLUx_l-MhAbSvTvoys2ZpRPmqFwrWjd9g";
 const VERIFICATION_METHOD: &str = "did:web:alice.example#runtime-1";
 
+#[test]
+fn evaluation_sample_must_be_canonical_when_present() {
+    let mut value = json!({
+        "active": false, "status": "revoked",
+        "proof_required": false, "one_time_use_consumed": false
+    });
+    let response: SessionGrantValidationResponseBody =
+        serde_json::from_value(value.clone()).unwrap();
+    assert_eq!(serde_json::to_value(response).unwrap(), value);
+    for invalid in [json!(null), json!("2026-01-01T00:00:00Z")] {
+        value["evaluated_at"] = invalid;
+        assert!(
+            serde_json::from_value::<SessionGrantValidationResponseBody>(value.clone()).is_err()
+        );
+    }
+}
+
 fn unsigned_agent_request() -> AgentSessionGrantSigningInput {
     AgentSessionGrantSigningInput::new(
         arkret_wire::AccountId::new(

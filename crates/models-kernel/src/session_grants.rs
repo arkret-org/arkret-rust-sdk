@@ -581,7 +581,7 @@ pub struct SessionGrantValidationResponseBody {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub evaluated_at: Option<Timestamp>,
     pub proof_required: bool,

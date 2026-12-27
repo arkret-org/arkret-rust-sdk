@@ -315,7 +315,6 @@ impl SecretStorageContentIndex {
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct KeyBackupSignatureProof {
     #[serde(
         default,
@@ -339,6 +338,8 @@ pub struct KeyBackupSignatureProof {
     )]
     #[serde(rename = "agent_authorization_event_id")]
     pub agent_authorization_event_ref: Option<EventId>,
+    #[serde(default, flatten)]
+    pub extensions: arkret_wire::XExtensionMap,
 }
 
 impl KeyBackupSignatureProof {

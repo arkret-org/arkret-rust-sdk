@@ -95,7 +95,31 @@ pub struct StrandMetadata {
     pub title: Option<String>,
     pub summary: Option<String>,
     pub fields: BTreeMap<String, Value>,
-    pub extra: BTreeMap<String, Value>,
+    pub extra: CollaborationExtensions,
+}
+
+/// Non-critical collaboration extensions use the narrower 64-byte key profile.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "BTreeMap<String, Value>")]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct CollaborationExtensions(arkret_wire::XExtensionMap);
+
+impl std::ops::Deref for CollaborationExtensions {
+    type Target = BTreeMap<String, Value>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl TryFrom<BTreeMap<String, Value>> for CollaborationExtensions {
+    type Error = &'static str;
+
+    fn try_from(map: BTreeMap<String, Value>) -> std::result::Result<Self, Self::Error> {
+        if !map.keys().all(|key| is_valid_x_extension_key(key)) {
+            return Err("invalid collaboration extension name");
+        }
+        Ok(Self(map.try_into()?))
+    }
 }
 
 fn is_valid_x_extension_key(key: &str) -> bool {
@@ -248,7 +272,7 @@ impl Serialize for StrandMetadata {
         if !self.fields.is_empty() {
             map.serialize_entry("fields", &self.fields)?;
         }
-        for (key, value) in &self.extra {
+        for (key, value) in self.extra.iter() {
             map.serialize_entry(key, value)?;
         }
         map.end()
@@ -303,7 +327,7 @@ impl<'de> Deserialize<'de> for StrandMetadata {
             title,
             summary,
             fields,
-            extra: raw,
+            extra: raw.try_into().map_err(serde::de::Error::custom)?,
         })
     }
 }
@@ -348,7 +372,7 @@ pub struct MessageMetadata {
     )]
     pub sidecar_exchange_ref: Option<SidecarExchangeRef>,
     #[serde(flatten)]
-    pub extra: BTreeMap<String, Value>,
+    pub extra: CollaborationExtensions,
 }
 
 fn validate_message_metadata_domain(raw: &Value) -> std::result::Result<(), &'static str> {
@@ -597,9 +621,18 @@ pub struct Strand {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub synthesis_revision: Option<arkret_wire::CurrentRevision>,
-    pub created_by: ActorId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: Timestamp,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub created_by: Option<ActorId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub created_at: Option<Timestamp>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -620,7 +653,7 @@ impl serde::Serialize for Strand {
         serializer: S,
     ) -> std::result::Result<S::Ok, S::Error> {
         let value = self;
-        if value.stage.is_some() != value.stage_changed_at.is_some() {
+        if !value.valid_lifecycle() {
             return Err(serde::ser::Error::custom(
                 "invalid Strand field combination",
             ));
@@ -634,7 +667,7 @@ impl<'de> serde::Deserialize<'de> for Strand {
         deserializer: D,
     ) -> std::result::Result<Self, D::Error> {
         let value = Self::deserialize(deserializer)?;
-        if value.stage.is_some() != value.stage_changed_at.is_some() {
+        if !value.valid_lifecycle() {
             return Err(serde::de::Error::custom("invalid Strand field combination"));
         }
         Ok(value)
@@ -642,6 +675,37 @@ impl<'de> serde::Deserialize<'de> for Strand {
 }
 
 impl Strand {
+    fn valid_lifecycle(&self) -> bool {
+        if self.stage.is_some() != self.stage_changed_at.is_some() {
+            return false;
+        }
+        if self.state != Some(ObjectState::Redacted) {
+            return self.created_by.is_some() && self.created_at.is_some();
+        }
+        self.id.is_some()
+            && self.state_changed_at.is_some()
+            && self.agent_participation.is_none()
+            && self.chat_rank.is_none()
+            && self.content.is_none()
+            && self.encrypted_content.is_none()
+            && self.encrypted_metadata.is_none()
+            && self.topic.is_none()
+            && self.metadata.as_ref().is_none_or(|m| {
+                m.title.is_none()
+                    && m.summary.is_none()
+                    && m.extra.is_empty()
+                    && !m.fields.is_empty()
+            })
+            && self.tracks.values().all(|t| {
+                t.enabled.is_none()
+                    && t.profile.is_none()
+                    && t.template.is_none()
+                    && t.metadata.is_absent()
+                    && t.content.is_none()
+                    && t.encrypted_content.is_none()
+            })
+    }
+
     pub const SCHEMA: &'static str = SchemaId::STRAND_V1;
 
     /// Derive the independent body slot from an accepted intent, including
@@ -712,8 +776,8 @@ impl Strand {
             state_changed_at: None,
             stage: None,
             stage_changed_at: None,
-            created_by,
-            created_at: Timestamp::now(),
+            created_by: Some(created_by),
+            created_at: Some(Timestamp::now()),
             updated_by: None,
             updated_at: None,
             synthesis_revision: None,

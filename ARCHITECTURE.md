@@ -17,8 +17,9 @@ workspace [manifest](Cargo.toml) lists all members and shared versions.
 - `arkret-policy` evaluates authorization rules. `arkret-event-draft` builds
   intents and checks payload scope. Accepted history, current authorization
   and effect ordering require the host's authoritative state.
-- The two unpublished test packages are `arkret-test-kit` and
-  `arkret-schema-conformance`. Production graphs must exclude them.
+- Production graphs must exclude the four unpublished workspace packages
+  `arkret-test-kit`, `arkret-schema-conformance`, `arkret-reference-validator`
+  and `xtask`.
 
 ## Identity and encryption
 

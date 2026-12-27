@@ -160,6 +160,7 @@ mod tests {
             );
         }
         assert_eq!(public, 12);
+        assert_eq!(allowed(OpenDevicePairingReadResolveV1), ANONYMOUS | SESSION);
     }
 
     #[test]

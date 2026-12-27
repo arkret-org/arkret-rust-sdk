@@ -74,7 +74,7 @@ pub fn sidecar_main_strand_payload(
     let mut object = Strand::new_create(validated.realm_id, "", validated.creator_actor_id);
     object.metadata = None;
     object.state = None;
-    object.created_at = created_at;
+    object.created_at = Some(created_at);
     object.tracks.clear();
     object
         .tracks

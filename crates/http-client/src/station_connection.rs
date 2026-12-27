@@ -28,7 +28,7 @@ pub async fn fetch_station_description(
 pub async fn fetch_station_description_with_roots(
     base: &Url,
     allow_insecure_loopback: bool,
-    roots: &[reqwest::Certificate],
+    roots: &[crate::TlsCertificate],
 ) -> Result<ServiceDescribe> {
     let policy = checked_egress_policy(base, allow_insecure_loopback)?;
     let mut endpoint = base.join("_arkret/describe")?;
@@ -68,12 +68,15 @@ fn native_builder(policy: OutboundPolicy) -> reqwest::ClientBuilder {
     arkret_egress_reqwest::EgressGuard::new(policy)
         .apply_to_client_builder(reqwest::Client::builder())
         .timeout(crate::SERVICE_RESOLUTION_FETCH_TIMEOUT)
-        .gzip(false)
+        .no_gzip()
+        .no_brotli()
+        .no_deflate()
+        .no_zstd()
 }
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
 fn native_client(
-    roots: &[reqwest::Certificate],
+    roots: &[crate::TlsCertificate],
     policy: OutboundPolicy,
 ) -> Result<reqwest::Client> {
     let builder = native_builder(policy);
@@ -82,7 +85,7 @@ fn native_client(
     } else {
         builder
             .tls_backend_rustls()
-            .tls_certs_only(roots.iter().cloned())
+            .tls_certs_only(crate::tls_roots::reqwest_roots(roots)?)
     };
     builder
         .build()

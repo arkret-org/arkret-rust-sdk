@@ -3095,9 +3095,9 @@
               "redacted_message": {
                 "name": "redacted_message",
                 "visibility": "pub",
-                "type": "Option<Value>",
+                "type": "Option<super::event_wire::Message>",
                 "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", with = \"redacted_message\")]"
                 ]
               },
               "redacted_event_stub": {
@@ -4746,7 +4746,7 @@
                 "visibility": "pub",
                 "type": "arkret_canonical::OptionalField<BTreeMap<String, Value>>",
                 "attributes": [
-                  "#[serde(default, skip_serializing_if = \"arkret_canonical::OptionalField::is_absent\")]"
+                  "#[serde(default, with = \"track_metadata\", skip_serializing_if = \"arkret_canonical::OptionalField::is_absent\")]"
                 ]
               },
               "content": {

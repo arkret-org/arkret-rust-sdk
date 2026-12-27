@@ -37,4 +37,39 @@ impl StationSearchArtifacts {
     pub const SCHEMA: &'static str = SchemaId::SEARCH_SERVICE_V1;
 }
 
+fn validate_track_metadata(fields: &BTreeMap<String, Value>) -> Result<(), &'static str> {
+    if fields.len() > 64
+        || fields.keys().any(|key| {
+            key.len() > 64
+                || !key.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+                || !key
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+                || key.starts_with("encrypted_")
+                || key.starts_with("ak_")
+                || key.starts_with("x_crit_")
+                || matches!(
+                    key.as_str(),
+                    "members" | "access" | "participants" | "watchers"
+                )
+        })
+    {
+        return Err("invalid track metadata fields");
+    }
+    if arkret_canonical::canonical_json_bytes(fields)
+        .map_err(|_| "invalid track metadata")?
+        .len()
+        > 16384
+    {
+        return Err("track metadata exceeds canonical byte limit");
+    }
+    Ok(())
+}
+
+arkret_wire::checked_wire_field!(
+    track_metadata,
+    arkret_canonical::OptionalField<std::collections::BTreeMap<String, serde_json::Value>>,
+    super::validate_track_metadata
+);
+
 include!("generated/object_facets_contracts.rs");

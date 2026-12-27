@@ -87,7 +87,7 @@ pub struct PlaintextVisibleService {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub expires_at: Option<arkret_canonical::Timestamp>,
 }
@@ -108,5 +108,29 @@ impl PlaintextVisibleService {
             visibility,
             expires_at: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn absent_expiry_is_omitted_and_explicit_null_is_invalid() {
+        let service = PlaintextVisibleService::new(
+            DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+            PlaintextVisibleServiceKind::Station,
+            Vec::new(),
+            Vec::new(),
+            PlaintextServiceVisibility::PrivatePlaintext,
+        );
+        let mut value = serde_json::to_value(&service).unwrap();
+        assert!(value.get("expires_at").is_none());
+        assert_eq!(
+            serde_json::from_value::<PlaintextVisibleService>(value.clone()).unwrap(),
+            service
+        );
+        value["expires_at"] = serde_json::Value::Null;
+        assert!(serde_json::from_value::<PlaintextVisibleService>(value).is_err());
     }
 }

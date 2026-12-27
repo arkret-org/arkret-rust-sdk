@@ -63,7 +63,6 @@ pub struct RecoveryReceiptSignatureProof {
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct RecoveryReceipt {
     pub schema: String,
     pub receipt_id: ReceiptId,
@@ -98,6 +97,8 @@ pub struct RecoveryReceipt {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub completed_at: Timestamp,
     pub signature_proof: RecoveryReceiptSignatureProof,
+    #[serde(default, flatten)]
+    pub extensions: arkret_wire::XExtensionMap,
 }
 
 impl RecoveryReceipt {

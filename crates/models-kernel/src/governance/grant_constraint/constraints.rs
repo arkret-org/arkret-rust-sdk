@@ -301,7 +301,6 @@ pub enum CapabilityGrantStatus {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct CapabilityGrant {
     pub id: GrantId,
     pub schema: String,
@@ -365,6 +364,8 @@ pub struct CapabilityGrant {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub revoked_at: Option<Timestamp>,
+    #[serde(default, flatten)]
+    pub extensions: arkret_wire::XExtensionMap,
 }
 
 pub(crate) fn validate_ghost_lookup(

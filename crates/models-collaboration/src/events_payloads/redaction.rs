@@ -9,6 +9,42 @@ use serde_json::{Map, Value, json};
 
 use super::message::MessageRedactPayload;
 
+mod redacted_message {
+    use serde::{Deserialize, Serialize};
+
+    use super::super::event_wire::{Message, MessageLifecycleState};
+
+    fn check(value: &Message) -> Result<(), &'static str> {
+        if value.state != MessageLifecycleState::Redacted
+            || value.revision_root_id.is_none()
+            || value.strand_id.is_none()
+            || !matches!(value.effective_scope, arkret_wire::ScopeRef::Realm { .. })
+        {
+            return Err("expected redacted message with revision root");
+        }
+        Ok(())
+    }
+
+    pub(super) fn serialize<S: serde::Serializer>(
+        value: &Option<Message>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        let message = value
+            .as_ref()
+            .ok_or_else(|| serde::ser::Error::custom("missing redacted message"))?;
+        check(message).map_err(serde::ser::Error::custom)?;
+        message.serialize(serializer)
+    }
+
+    pub(super) fn deserialize<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<Message>, D::Error> {
+        let message = <Message as Deserialize>::deserialize(deserializer)?;
+        check(&message).map_err(serde::de::Error::custom)?;
+        Ok(Some(message))
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CrossObjectRedactionPayloadWire {
@@ -176,7 +212,18 @@ impl ObjectRedactionCurrentValue {
             .err()
             .ok_or_else(|| WireError::Protocol("duplicate redaction dot".into()))?;
         if let Some(message) = &mut self.redacted_message {
-            project_redacted_object(message, entry.value.target_ref(), next, "", "");
+            if !next.iter().any(|p| p == "created_by") {
+                message.created_by = None;
+            }
+            if !next.iter().any(|p| p == "created_at") {
+                message.created_at = None;
+            }
+            if !next.iter().any(|p| p == "updated_by") {
+                message.updated_by = None;
+            }
+            if !next.iter().any(|p| p == "updated_at") {
+                message.updated_at = None;
+            }
         }
         if let Some(stub) = &mut self.redacted_event_stub {
             if !next.iter().any(|p| p == "actor_id") {
@@ -232,40 +279,21 @@ impl ObjectRedactionCurrentValue {
                     .iter()
                     .max_by_key(|a| a.value.paths().map_or(0, |p| p.len()))
                     .ok_or_else(invalid)?;
-                let mut projected = m.clone();
-                project_redacted_object(&mut projected, target, &keep, "", "");
-                if m != &projected
-                    || m["id"] != target
-                    || m["revision_root_id"] != target
-                    || m["schema"] != arkret_wire::SchemaId::MESSAGE_V1
-                    || m["redaction_event_id"] != first.tag_id.event_id().as_str()
+                let preserved = |key: &str| keep.iter().any(|p| p == key);
+                // Creation fields always existed. Edit attribution may never have existed.
+                if m.id.as_str() != target
+                    || m.revision_root_id.as_ref() != Some(&m.id)
+                    || m.schema != arkret_wire::SchemaId::MESSAGE_V1
+                    || m.redaction_ref.as_ref() != Some(first.tag_id.event_id())
+                    || m.strand_id.is_none()
+                    || !matches!(m.effective_scope, arkret_wire::ScopeRef::Realm { .. })
+                    || !m.extensions.is_empty()
+                    || m.created_by.is_some() != preserved("created_by")
+                    || m.created_at.is_some() != preserved("created_at")
+                    || m.updated_by.is_some() && !preserved("updated_by")
+                    || m.updated_at.is_some() && !preserved("updated_at")
                 {
                     return Err(invalid());
-                }
-                let _: arkret_wire::StrandId = serde_json::from_value(m["strand_id"].clone())?;
-                let scope: arkret_wire::ScopeRef =
-                    serde_json::from_value(m["effective_scope"].clone())?;
-                // Every active Message has both creation fields. Unlike edit
-                // attribution, their absence cannot mean "never written".
-                if !matches!(scope, arkret_wire::ScopeRef::Realm { .. })
-                    || ["created_at", "created_by"]
-                        .iter()
-                        .any(|field| keep.iter().any(|p| p == field) && m.get(*field).is_none())
-                {
-                    return Err(invalid());
-                }
-                for field in ["created_by", "updated_by"] {
-                    if let Some(actor) = m.get(field) {
-                        let _: arkret_wire::ActorId = serde_json::from_value(actor.clone())?;
-                    }
-                }
-                for field in ["state_changed_at", "created_at", "updated_at"] {
-                    if let Some(t) = m.get(field) {
-                        arkret_canonical::parse_timestamp_canonical(
-                            t.as_str().ok_or_else(invalid)?,
-                        )
-                        .map_err(|_| invalid())?;
-                    }
                 }
             }
             (Some("event"), None, Some(stub))
@@ -295,9 +323,7 @@ impl ObjectRedactionCurrentValue {
 
     pub fn validate_realm(&self, realm: &arkret_wire::RealmId) -> Result<()> {
         let scope = if let Some(m) = &self.redacted_message {
-            Some(serde_json::from_value::<arkret_wire::ScopeRef>(
-                m["effective_scope"].clone(),
-            )?)
+            Some(m.effective_scope.clone())
         } else {
             self.redacted_event_stub
                 .as_ref()
@@ -542,23 +568,17 @@ mod tests {
         state.validate_at_revision(target, &revision).unwrap();
         for field in ["created_at", "created_by"] {
             let mut missing = state.clone();
-            missing
-                .redacted_message
-                .as_mut()
-                .unwrap()
-                .as_object_mut()
-                .unwrap()
-                .remove(field);
+            let stub = missing.redacted_message.as_mut().unwrap();
+            if field == "created_by" {
+                stub.created_by = None;
+            } else {
+                stub.created_at = None;
+            }
             assert!(missing.validate_at_revision(target, &revision).is_err());
         }
-        let mut invalid_scope = state.clone();
-        invalid_scope.redacted_message.as_mut().unwrap()["effective_scope"]["kind"] =
-            json!("realm_control");
-        assert!(
-            invalid_scope
-                .validate_at_revision(target, &revision)
-                .is_err()
-        );
+        let mut invalid_scope = serde_json::to_value(&state).unwrap();
+        invalid_scope["redacted_message"]["effective_scope"]["kind"] = json!("realm_control");
+        assert!(serde_json::from_value::<ObjectRedactionCurrentValue>(invalid_scope).is_err());
         assert_eq!(
             arkret_canonical::canonical_json_bytes(state.redacted_message.as_ref().unwrap())
                 .unwrap()
@@ -568,8 +588,8 @@ mod tests {
         state.tighten(serde_json::from_value(json!({"tag_id":dot(b"later"),"value":{"message_id":message,"preserve":["created_at"]}})).unwrap()).unwrap();
         state.validate_at_revision(target, &revision).unwrap();
         let stub = state.redacted_message.as_mut().unwrap();
-        assert!(stub.get("created_by").is_none() && stub["created_at"].is_string());
-        stub["content"] = json!("leaked");
+        assert!(stub.created_by.is_none() && stub.created_at.is_some());
+        stub.edited_at = stub.created_at;
         assert!(state.validate_at_revision(target, &revision).is_err());
         state.redacted_message = None;
         assert!(state.validate_at_revision(target, &revision).is_err());
@@ -629,9 +649,9 @@ mod tests {
             .validate_at_revision(id.as_str(), &revision)
             .unwrap();
         let stub = message.redacted_message.unwrap();
-        assert_eq!(stub["created_by"], actor);
-        assert_eq!(stub["updated_by"], actor);
-        assert!(stub.get("created_at").is_none() && stub.get("updated_at").is_none());
+        assert_eq!(json!(stub.created_by), actor);
+        assert_eq!(json!(stub.updated_by), actor);
+        assert!(stub.created_at.is_none() && stub.updated_at.is_none());
         let event = id.event_id();
         let mut current:ObjectRedactionCurrentValue=serde_json::from_value(json!({
           "assertions":[{"tag_id":dot(b"created"),"value":{"target_ref":event,"preserve":["actor_id","created_at"]}}],

@@ -65,7 +65,6 @@ struct TransportConfig {
     proxies: Vec<reqwest::Proxy>,
     no_proxy: bool,
     redirect: Option<RedirectPolicy>,
-    gzip: Option<bool>,
     #[cfg(feature = "tls-rustls")]
     pq_hybrid_tls: bool,
 }
@@ -116,10 +115,9 @@ impl TransportConfig {
         if let Some(redirect) = self.redirect {
             builder = builder.redirect(redirect.into_reqwest());
         }
-        if let Some(gzip) = self.gzip {
-            builder = builder.gzip(gzip);
-        }
-        builder
+        // Other workspace consumers can enable codecs through feature unification.
+        // Preserve the wire headers until the operation policy has checked them.
+        builder.no_gzip().no_brotli().no_deflate().no_zstd()
     }
 }
 
@@ -140,8 +138,8 @@ impl TransportConfig {
 #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
 #[derive(Clone, Debug)]
 enum NativeRoots {
-    Exclusive(Vec<reqwest::Certificate>),
-    Additional(Vec<reqwest::Certificate>),
+    Exclusive(Vec<crate::TlsCertificate>),
+    Additional(Vec<crate::TlsCertificate>),
     Conflict,
 }
 
@@ -192,7 +190,7 @@ impl ClientBuilder {
     /// Replace native trust roots while retaining hostname checks, guarded
     /// resolution and the SDK's redirect, proxy and retry policy.
     #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
-    pub fn tls_certs_only(self, roots: Vec<reqwest::Certificate>) -> Self {
+    pub fn tls_certs_only(self, roots: Vec<crate::TlsCertificate>) -> Self {
         self.with_native_roots(NativeRoots::Exclusive(roots))
     }
 
@@ -200,7 +198,7 @@ impl ClientBuilder {
     /// Select one explicit root policy per builder. Without one, the SDK
     /// continues to honor the deployment's SSL_CERT_FILE setting.
     #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
-    pub fn tls_certs_merge(self, roots: Vec<reqwest::Certificate>) -> Self {
+    pub fn tls_certs_merge(self, roots: Vec<crate::TlsCertificate>) -> Self {
         self.with_native_roots(NativeRoots::Additional(roots))
     }
 
@@ -372,17 +370,6 @@ impl ClientBuilder {
         self
     }
 
-    /// Toggle gzip response decoding (the `gzip` feature is on by default
-    /// in `arkret-http-client`'s `reqwest` profile, so this method exists to
-    /// let callers turn it *off* when stricter content negotiation matters).
-    ///
-    /// Native-only: gzip negotiation is owned by the browser on wasm32.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn gzip(mut self, enabled: bool) -> Self {
-        self.transport.gzip = Some(enabled);
-        self
-    }
-
     /// Bind a known actor and verified destination to native retries. This
     /// local key never changes authentication or sends extra headers. Use it
     /// for ordinary account and DPoP clients. Station sessions and explicit
@@ -497,21 +484,19 @@ impl ClientBuilder {
         };
         #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
         let builder = match (use_pq_hybrid_tls, self.roots) {
-            (true, Some(_)) => {
-                return Err(Error::Protocol(
-                    "explicit TLS roots conflict with preconfigured hybrid transport".into(),
-                ));
-            }
-            (true, None) => {
-                builder.use_preconfigured_tls(crate::tls_roots::pq_hybrid_rustls_client_config()?)
-            }
-            (false, Some(NativeRoots::Exclusive(roots))) => {
-                builder.tls_backend_rustls().tls_certs_only(roots)
-            }
-            (false, Some(NativeRoots::Additional(roots))) => {
-                builder.tls_backend_rustls().tls_certs_merge(roots)
-            }
-            (false, Some(NativeRoots::Conflict)) => {
+            (true, Some(NativeRoots::Exclusive(roots))) => builder
+                .tls_backend_preconfigured(crate::tls_roots::pq_hybrid_with_certs(roots, false)?),
+            (true, Some(NativeRoots::Additional(roots))) => builder
+                .tls_backend_preconfigured(crate::tls_roots::pq_hybrid_with_certs(roots, true)?),
+            (true, None) => builder
+                .tls_backend_preconfigured(crate::tls_roots::pq_hybrid_rustls_client_config()?),
+            (false, Some(NativeRoots::Exclusive(roots))) => builder
+                .tls_backend_rustls()
+                .tls_certs_only(crate::tls_roots::reqwest_roots(&roots)?),
+            (false, Some(NativeRoots::Additional(roots))) => builder
+                .tls_backend_rustls()
+                .tls_certs_merge(crate::tls_roots::reqwest_roots(&roots)?),
+            (_, Some(NativeRoots::Conflict)) => {
                 return Err(Error::Protocol(
                     "TLS root policy specified more than once".into(),
                 ));

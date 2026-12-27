@@ -48,6 +48,7 @@ pub enum AgentIssuanceBudgetResult {
     NotApplicable,
     MissingEvidence,
     Bounded {
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         recompute_at: arkret_canonical::Timestamp,
     },
 }
@@ -151,6 +152,21 @@ mod tests {
 
     fn at(ms: i64) -> Timestamp {
         Timestamp::from_millisecond(ms).unwrap()
+    }
+
+    #[test]
+    fn bounded_recompute_time_uses_canonical_milliseconds() {
+        let bounded = Budget::Bounded {
+            recompute_at: at(1000),
+        };
+        let mut value = serde_json::to_value(bounded).unwrap();
+        assert_eq!(value["recompute_at"], "1970-01-01T00:00:01.000Z");
+        assert_eq!(
+            serde_json::from_value::<Budget>(value.clone()).unwrap(),
+            bounded
+        );
+        value["recompute_at"] = "1970-01-01T00:00:01Z".into();
+        assert!(serde_json::from_value::<Budget>(value).is_err());
     }
 
     #[test]

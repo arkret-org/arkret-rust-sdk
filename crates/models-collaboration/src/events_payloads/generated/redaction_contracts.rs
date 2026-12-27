@@ -55,9 +55,9 @@ pub struct ObjectRedactionCurrentValue {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        with = "redacted_message"
     )]
-    pub redacted_message: Option<Value>,
+    pub redacted_message: Option<super::event_wire::Message>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

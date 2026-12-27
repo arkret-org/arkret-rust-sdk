@@ -1047,6 +1047,24 @@ class SchemaResolver:
         ):
             additional = node.get("additionalProperties")
             properties = node.get("properties")
+            # Closed to unmatched names, but not a finite set of members.
+            # Only bounded dictionaries with explicit, anchored value contracts
+            # qualify. A closed struct with an extension bag stays closed.
+            patterns = node.get("patternProperties")
+            if (
+                additional is False
+                and not node.get("required")
+                and isinstance(node.get("maxProperties"), int)
+                and node["maxProperties"] > 0
+                and isinstance(patterns, dict)
+                and patterns
+                and all(
+                    name.startswith("^") and name.endswith("$")
+                    and isinstance(value, dict) and value
+                    for name, value in patterns.items()
+                )
+            ):
+                return "pattern_map"
             if additional is True or additional == {}:
                 return "open_map"
             # JSON Schema permits additional properties by default. A schema
@@ -1277,6 +1295,11 @@ def validate(
                 errors.append(
                     f"closed schema forbids open/Value exemption where a closed SDK model exists: {key}"
                 )
+        if entry["category"] == "public_value_field" and entry["schema_shape"] == "pattern_map":
+            if not re.search(r"\b(?:BTreeMap|HashMap|Map)\s*<", entry["rust_type"]) or entry["field"] == "extra":
+                errors.append(f"restricted dictionary must be a named map field: {key}")
+            if not allowed or not allowed.get("validator"):
+                errors.append(f"restricted dictionary has no validator: {key}")
         classification = entry["classification"]
         if classification == "unclassified":
             errors.append(f"unclassified public Value field: {key}")
@@ -1285,9 +1308,10 @@ def validate(
             entry["category"] == "public_value_field"
             and classification == "open_json"
             and entry["schema_shape"] not in {
-            "open_json",
-            "open_json_container",
-            "open_map",
+                "open_json",
+                "open_json_container",
+                "open_map",
+                "pattern_map",
             }
         ):
             errors.append(

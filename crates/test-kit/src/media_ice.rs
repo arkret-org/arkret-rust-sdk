@@ -22,12 +22,14 @@ pub fn signed_config(
         endpoint: request.endpoint.clone(),
         ice_servers: vec![
             MediaIceServer {
+                extensions: Default::default(),
                 urls: vec!["stun:stun.server.local:3478".into()],
                 username: None,
                 credential: None,
                 credential_type: None,
             },
             MediaIceServer {
+                extensions: Default::default(),
                 urls: vec!["turn:turn.server.local:3478?transport=udp".into()],
                 username: Some(format!(
                     "{}:{}",

@@ -680,8 +680,8 @@ impl MessageRevisePayload {
             || !matches!(scope, ScopeRef::Realm { .. })
             || original.state != super::event_wire::MessageLifecycleState::Active
             || original.strand_id.as_ref() != Some(&self.creation_context.strand_id)
-            || self.creation_context.created_by != original.created_by
-            || self.creation_context.created_at != original.created_at
+            || Some(&self.creation_context.created_by) != original.created_by.as_ref()
+            || Some(self.creation_context.created_at) != original.created_at
         {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::FailedPrecondition,

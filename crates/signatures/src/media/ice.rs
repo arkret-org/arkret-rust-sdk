@@ -141,12 +141,14 @@ mod tests {
             },
             ice_servers: vec![
                 MediaIceServer {
+                    extensions: Default::default(),
                     urls: vec!["stun:stun.example.com".to_owned()],
                     username: None,
                     credential: None,
                     credential_type: None,
                 },
                 MediaIceServer {
+                    extensions: Default::default(),
                     urls: vec!["turn:turn.example.com".to_owned()],
                     username: Some("1718000000:rand".to_owned()),
                     credential: Some("secret".to_owned()),

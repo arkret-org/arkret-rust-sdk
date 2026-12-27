@@ -107,6 +107,9 @@ pub const ALLOWED_EDGES: &[(&str, &[&str])] = &[
         &[
             "arkret-canonical",
             "arkret-identifiers",
+            // Agent runtime key evidence and WebVH registration anchors.
+            "arkret-models-collaboration",
+            "arkret-models-identity",
             "arkret-models-kernel",
             "arkret-wire",
         ],

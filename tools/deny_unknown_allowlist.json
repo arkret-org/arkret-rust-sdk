@@ -909,7 +909,8 @@
     {
       "rust_type": "crates/wire/src/websocket_binding.rs::WebSocketTransportError",
       "schema_owners": [
-        "websocket-frame.schema.json#/$defs/error_body"
+        "websocket-frame.schema.json#/$defs/channel_error_body",
+        "websocket-frame.schema.json#/$defs/connection_error_body"
       ],
       "rationale": "The named normative carrier or inline member has been matched to the source declaration by module context and every serialized property; audit verifies all listed closed branches on subsequent runs."
     },
@@ -2083,6 +2084,78 @@
       "rust_type": "crates/wire/src/authority_commit/snapshot_pages.rs::Stored",
       "classification": "sdk_local_contract",
       "rationale": "Private local persistence envelope inside stored_snapshot module for restoring compacted snapshot pages across restarts; explicitly documented as never sent to a peer."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/agent_runtime_key.rs::AgentRuntimeKeyRequest",
+      "classification": "deployment_private_contract",
+      "rationale": "Private same-station Account Authority and Station exchange. Issuer query for the current runtime authorization."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/agent_runtime_key.rs::AgentBirthAnchors",
+      "classification": "deployment_private_contract",
+      "rationale": "Private same-station Account Authority and Station exchange. Station birth evidence supplied to the issuer."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/agent_runtime_key.rs::RuntimeKeyEvaluation",
+      "classification": "deployment_private_contract",
+      "rationale": "Private same-station Account Authority and Station exchange. Issuer evaluation sample for an exact runtime key."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/agent_runtime_key.rs::AgentRuntimeKeySnapshot",
+      "classification": "deployment_private_contract",
+      "rationale": "Private same-station Account Authority and Station exchange. Station source snapshot for the issuer, never a grant."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/webvh.rs::WebvhAdmitRequest",
+      "classification": "deployment_private_contract",
+      "rationale": "Private same-station WebVH hosting contract. Admission of the registration anchor."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/webvh.rs::WebvhReadRequest",
+      "classification": "deployment_private_contract",
+      "rationale": "Private same-station WebVH hosting contract. Retrieval of the hosted registration anchor."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/webvh.rs::WebvhReceipt",
+      "classification": "deployment_private_contract",
+      "rationale": "Private same-station WebVH hosting contract. Hosting receipt for independently verified native history."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/erasure/snapshot.rs::AccountErasureHomeSeal",
+      "classification": "deployment_private_contract",
+      "rationale": "Home deployment seal over the signed peer manifest and local peer list, never exposed as a peer operation."
+    },
+    {
+      "rust_type": "crates/models-identity/src/identity.rs::WebvhHistory",
+      "classification": "sdk_local_contract",
+      "rationale": "Local WebVH verification input pairing the expected DID with native log entries. Individual entries retain method-specific validation."
+    },
+    {
+      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceDidVerificationMethod",
+      "classification": "external_method_record",
+      "rationale": "Closed DID WebVH method record. Service verification method with method-specific key material."
+    },
+    {
+      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceWebvhInceptionParameters",
+      "classification": "external_method_record",
+      "rationale": "Closed DID WebVH method record. Inception parameters for the supported service method."
+    },
+    {
+      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceWebvhDataIntegrityProof",
+      "classification": "external_method_record",
+      "rationale": "Closed DID WebVH method record. Native inception data integrity proof."
+    },
+    {
+      "rust_type": "crates/models-identity/src/service_identity.rs::ServiceWebvhInceptionOperation",
+      "classification": "external_method_record",
+      "rationale": "Closed DID WebVH method record. Service inception log record retaining the signed versionTime."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/erasure/snapshot.rs::AccountErasureAffectedPeerManifestProof",
+      "schema_owners": [
+        "account-operations.schema.json#/$defs/account_erasure_affected_peer_manifest/properties/proof"
+      ],
+      "rationale": "The manifest narrows the detached proof by excluding domain, audience and proof_purpose at the reference site."
     }
   ]
 }

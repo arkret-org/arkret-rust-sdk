@@ -21,9 +21,8 @@ default = []
 # Convenience TLS backend passthrough: enables reqwest's rustls backend so a
 # fresh downstream gets a working https client out of the box. This crate
 # stays TLS-neutral by default (downstream services pick their own backend /
-# crypto provider). NOTE: arkret transport-bindings section 5 makes
-# PQ-hybrid TLS (X25519MLKEM768) a MUST for ALL profiles, fail-closed — see
-# the crate docs for the recommended rustls provider configuration.
+# crypto provider). See transport-bindings section 5 and the crate docs for
+# profile-specific hybrid TLS requirements and fallback evidence.
 tls-rustls = [
     "reqwest/rustls",
     "arkret-egress-reqwest/tls-rustls",
@@ -55,7 +54,7 @@ arkret-wire = { workspace = true }
 jiff = { workspace = true }
 ed25519-dalek.workspace = true
 futures-util = { workspace = true, default-features = false, features = ["std"] }
-reqwest = { workspace = true, features = ["json", "gzip", "http2", "multipart", "stream"] }
+reqwest = { workspace = true, features = ["json", "http2", "multipart", "stream"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -80,6 +79,9 @@ rand_chacha.workspace = true
 rand_core.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+rcgen = { version = "0.14.10", default-features = false, features = ["aws_lc_rs", "pem"] }
+# Exercise Cargo feature unification with a gzip-enabled consumer.
+reqwest = { workspace = true, features = ["gzip"] }
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "net", "io-util", "test-util"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]

@@ -116,6 +116,32 @@ pub struct Child { pub payload: String }
                 with self.assertRaisesRegex(ValueError, "minimal branch drift"):
                     review(status, maximum)
 
+    def test_reviewed_references_apply_sibling_bans_and_check_every_pointer(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "crates" / "fixture" / "src" / "lib.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                '#[serde(deny_unknown_fields)]\npub struct Payload { pub value: String }\n',
+                encoding="utf-8",
+            )
+            site = scan_file(source, root)[0]
+            schema = root / "example.schema.json"
+            schema.write_text(json.dumps({
+                "$defs": {
+                    "base": {"type": "object", "additionalProperties": False,
+                             "properties": {"value": {}, "other": {}}},
+                    "restricted": {"$ref": "#/$defs/base", "not": {"required": ["other"]}},
+                },
+            }), encoding="utf-8")
+            resolver = SchemaResolver(root)
+            prefix = schema.name + "#/$defs/"
+            reviewed_schema_owner(resolver, site, root, [prefix + "restricted"])
+            with self.assertRaisesRegex(ValueError, "reviewed schema owner drift"):
+                reviewed_schema_owner(resolver, site, root, [prefix + "restricted", prefix + "base"])
+            with self.assertRaisesRegex(ValueError, "Payload.*missing"):
+                reviewed_schema_owner(resolver, site, root, [prefix + "restricted", prefix + "missing"])
+
     def test_reviewed_schema_owner_cannot_hide_a_field_drift(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

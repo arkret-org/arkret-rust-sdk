@@ -442,9 +442,15 @@ def reviewed_schema_owner(resolver: SchemaResolver, site: DenySite,
         raise ValueError(f"reviewed schema owner has no checkable closed struct: {key}")
     result = None
     for pointer in pointers:
-        path, node = resolver.pointer_node(pointer)
+        try:
+            path, node = resolver.pointer_node(pointer)
+        except (KeyError, IndexError, OSError, TypeError) as error:
+            raise ValueError(f"unresolved reviewed schema owner: {key} -> {pointer}") from error
+        # A reference can narrow the target with sibling constraints.
+        local_bans = forbidden_conjunct_members(resolver, path, {"not": node.get("not")}) if isinstance(node, dict) else set()
         path, node = resolver.resolve_ref(path, node)
         admissible = schema_property_names(resolver, path, node) - forbidden_conjunct_members(resolver, path, node)
+        admissible -= local_bans
         if minimal_when is not None:
             # A conditional maxProperties equal to the number of mandatory
             # fields leaves no room for optional members of the live carrier.
@@ -1000,7 +1006,11 @@ def main() -> int:
         mappings = {entry["rust_type"]: entry["schema"] for entry in registry["mappings"]}
         for entry in registry["mappings"]:
             mappings.update(entry.get("wire_branches", {}))
-    payload = report(sites, resolver, allowlist, mappings, args.source_root)
+    try:
+        payload = report(sites, resolver, allowlist, mappings, args.source_root)
+    except (KeyError, IndexError, OSError, ValueError) as error:
+        print(f"deny_unknown_fields audit failed: {error}", file=sys.stderr)
+        return 1
     rendered = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     if args.write_report:
         args.write_report.parent.mkdir(parents=True, exist_ok=True)

@@ -208,8 +208,8 @@ pub fn main_strand(
             },
         )]
         .into(),
-        created_by: owner,
-        created_at,
+        created_by: Some(owner),
+        created_at: Some(created_at),
         schema_refs: None,
         agent_participation: None,
         metadata: None,

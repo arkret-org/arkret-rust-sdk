@@ -2120,7 +2120,7 @@ impl LiveActorHandle {
 fn build_actor_handle(
     base_url: &Url,
     cfg: &DpopActorSessionConfig,
-    ca_certs: &[reqwest::Certificate],
+    ca_certs: &[arkret_http_client::TlsCertificate],
     allow_insecure_localhost: bool,
 ) -> Result<LiveActorHandle> {
     cfg.account_id.validate()?;
@@ -2144,7 +2144,10 @@ fn build_actor_handle(
 
     let mut raw_builder = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none());
     for cert in ca_certs {
-        raw_builder = raw_builder.add_root_certificate(cert.clone());
+        raw_builder = raw_builder.add_root_certificate(
+            reqwest::Certificate::from_der(cert)
+                .map_err(|err| ValidatorError::Protocol(format!("invalid TLS root: {err}")))?,
+        );
     }
     let raw_http = raw_builder.build().map_err(|err| {
         ValidatorError::Protocol(format!("failed to build raw HTTP client: {err}"))
@@ -2165,7 +2168,7 @@ fn build_actor_handle(
 fn build_arkret_client(
     base_url: &Url,
     auth: Option<Auth>,
-    ca_certs: &[reqwest::Certificate],
+    ca_certs: &[arkret_http_client::TlsCertificate],
     allow_insecure_localhost: bool,
 ) -> Result<Client> {
     let mut builder = ClientBuilder::new(base_url.clone());
@@ -2187,16 +2190,16 @@ fn build_arkret_client(
     Ok(builder.build()?)
 }
 
-fn load_optional_ca_certs(ca_path: Option<&Path>) -> Result<Vec<reqwest::Certificate>> {
+fn load_optional_ca_certs(
+    ca_path: Option<&Path>,
+) -> Result<Vec<arkret_http_client::TlsCertificate>> {
     let Some(path) = ca_path else {
         return Ok(Vec::new());
     };
     let pem = std::fs::read(path)?;
-    let certs = reqwest::Certificate::from_pem_bundle(&pem)
-        .or_else(|_| reqwest::Certificate::from_pem(&pem).map(|c| vec![c]))
-        .map_err(|err| {
-            ValidatorError::CliUsage(format!("invalid TLS CA PEM '{}': {err}", path.display()))
-        })?;
+    let certs = arkret_http_client::tls_certificates_from_pem(&pem).map_err(|err| {
+        ValidatorError::CliUsage(format!("invalid TLS CA PEM '{}': {err}", path.display()))
+    })?;
     Ok(certs)
 }
 

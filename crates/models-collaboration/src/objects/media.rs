@@ -116,7 +116,6 @@ pub enum MediaIceCredentialType {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MediaIceServer {
     #[serde(
@@ -130,6 +129,8 @@ pub struct MediaIceServer {
     pub credential: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub credential_type: Option<MediaIceCredentialType>,
+    #[serde(default, flatten)]
+    pub extensions: arkret_wire::XExtensionMap,
 }
 
 impl MediaIceServer {

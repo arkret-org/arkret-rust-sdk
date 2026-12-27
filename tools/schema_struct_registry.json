@@ -190,7 +190,9 @@
     },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/event_wire.rs::Message",
-      "schema": "message.schema.json"
+      "schema": "message.schema.json",
+      "comparison": "rust_fields_subset",
+      "reason": "The flattened extensions map accepts only the schema x_ pattern. All named members are declared separately."
     },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/generated/message_contracts.rs::MessageRedactPayload",
@@ -348,7 +350,9 @@
     },
     {
       "rust_type": "crates/models-kernel/src/governance/operation_wire.rs::Invite",
-      "schema": "invite.schema.json"
+      "schema": "invite.schema.json",
+      "comparison": "rust_fields_subset",
+      "reason": "The flattened extensions map accepts only the schema x_ pattern. All named members are declared separately."
     },
     {
       "rust_type": "crates/models-kernel/src/governance/generated/realm_governance_contracts.rs::RealmLinkPage",
@@ -2002,7 +2006,9 @@
     },
     {
       "rust_type": "crates/models-kernel/src/governance/grant_constraint/constraints.rs::CapabilityGrant",
-      "schema": "capability-grant.schema.json"
+      "schema": "capability-grant.schema.json",
+      "comparison": "rust_fields_subset",
+      "reason": "The flattened extensions map accepts only the schema x_ pattern. All named members are declared separately."
     },
     {
       "rust_type": "crates/models-kernel/src/governance/holder_quarantine.rs::HolderQuarantine",
@@ -2431,7 +2437,9 @@
     },
     {
       "rust_type": "crates/models-crypto/src/security_transaction/confirmation.rs::RecoveryReceipt",
-      "schema": "recovery-receipt.schema.json"
+      "schema": "recovery-receipt.schema.json",
+      "comparison": "rust_fields_subset",
+      "reason": "The flattened extensions map accepts only the schema x_ pattern. All named members are declared separately."
     },
     {
       "rust_type": "crates/models-identity/src/account.rs::AccountRegistrationPolicyEvidence",

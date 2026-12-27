@@ -24,7 +24,7 @@ pub enum MessageLifecycleState {
 
 /// Counterpart for `spec/v1/artifacts/schemas/message.schema.json`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(remote = "Self")]
 pub struct Message {
     pub id: MessageId,
     pub schema: String,
@@ -61,17 +61,73 @@ pub struct Message {
     #[serde(rename = "redaction_event_id")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub redaction_ref: Option<EventId>,
-    pub created_by: ActorId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: Timestamp,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub created_by: Option<ActorId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub created_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub updated_by: Option<ActorId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub updated_at: Option<Timestamp>,
+    #[serde(default, flatten)]
+    pub extensions: crate::objects::strand::CollaborationExtensions,
+}
+
+impl serde::Serialize for Message {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        if !self.valid_lifecycle() {
+            return Err(serde::ser::Error::custom(
+                "invalid Message lifecycle fields",
+            ));
+        }
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Message {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = Self::deserialize(deserializer)?;
+        if !value.valid_lifecycle() {
+            return Err(serde::de::Error::custom("invalid Message lifecycle fields"));
+        }
+        Ok(value)
+    }
 }
 
 impl Message {
+    fn valid_lifecycle(&self) -> bool {
+        match self.state {
+            MessageLifecycleState::Active => {
+                self.created_by.is_some()
+                    && self.created_at.is_some()
+                    && self.content.is_some() != self.encrypted_content.is_some()
+            }
+            MessageLifecycleState::Redacted => {
+                self.redaction_ref.is_some()
+                    && self.state_changed_at.is_some()
+                    && self.content.is_none()
+                    && self.edited_at.is_none()
+                    && self.encrypted_content.is_none()
+                    && self.encrypted_metadata.is_none()
+                    && self.metadata.is_none()
+            }
+        }
+    }
+
     pub const SCHEMA: &'static str = SchemaId::MESSAGE_V1;
 }

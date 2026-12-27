@@ -3,21 +3,16 @@
 //! # TLS backend and PQ-hybrid requirement
 //!
 //! This crate is TLS-neutral by default: no TLS backend is compiled in, and
-//! the deploying service picks its own (`reqwest/rustls-tls` or the
+//! the deploying service picks its own (`reqwest/rustls` or the
 //! `tls-rustls` passthrough feature here / on the umbrella `arkret` crate).
 //!
-//! **PQ-hybrid TLS is a protocol MUST**: `arkret`
-//! `transport-bindings` §5 (2026-06-13 ruling) requires post-quantum hybrid
-//! key exchange (X25519MLKEM768) for **all** profiles, fail-closed — a
-//! deployment MUST NOT fall back to classical-only key exchange. When using
-//! rustls, configure a crypto provider whose `kx_groups` includes
-//! `X25519MLKEM768` and excludes classical-only groups, e.g. via
-//! `rustls::crypto::aws_lc_rs` (which ships X25519MLKEM768) and a
-//! `ClientConfig` built with `with_kx_groups(&[&X25519MLKEM768])`. reqwest's
-//! `use_preconfigured_tls` accepts such a `ClientConfig`. A connection-time
-//! negotiated-group assertion is not provided by this crate (reqwest does
-//! not expose the negotiated kx group); enforce the MUST at configuration
-//! time as described.
+//! Under transport-bindings §5, production connections SHOULD prefer
+//! `X25519MLKEM768`. The default profile permits classical TLS 1.3 fallback
+//! with deployment evidence recording `transport_pq=not_negotiated`.
+//! High-security organization, sovereign deployment and derived profiles
+//! MUST negotiate the hybrid group or fail closed. On native rustls builds,
+//! use `ClientBuilder::require_pq_hybrid_tls` and verify negotiation with
+//! a deployment probe. This works with either explicit trust-root policy.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -80,8 +75,8 @@ pub use key_backup_client::{KeyBackupClient, verify_sidecar_deposit};
 pub use service_resolution_fetcher::{MaterializedServiceResolution, ServiceResolutionFetcher};
 #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
 pub use tls_roots::{
-    pq_hybrid_crypto_provider, pq_hybrid_rustls_client_config,
-    pq_hybrid_rustls_client_config_with_roots,
+    TlsCertificate, pq_hybrid_crypto_provider, pq_hybrid_rustls_client_config,
+    pq_hybrid_rustls_client_config_with_roots, tls_certificates_from_pem,
 };
 
 pub const SERVICE_RESOLUTION_FETCH_MAX_BYTES: usize = 1024 * 1024;

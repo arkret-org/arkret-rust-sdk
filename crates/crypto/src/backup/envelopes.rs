@@ -541,6 +541,7 @@ pub(super) fn build_key_backup_envelope_in_series(
         })?,
         plaintext_commitment: None,
         signature_proof: KeyBackupSignatureProof {
+            extensions: Default::default(),
             device_id: Some(auth.device_id.clone()),
             verification_method: auth.verification_method.clone(),
             signature_algorithm: auth.signature_algorithm,

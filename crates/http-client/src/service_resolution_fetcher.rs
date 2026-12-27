@@ -191,7 +191,10 @@ impl ServiceResolutionFetcher {
             .connect_timeout(timeout)
             .redirect(reqwest::redirect::Policy::none())
             .no_proxy()
-            .gzip(false);
+            .no_gzip()
+            .no_brotli()
+            .no_deflate()
+            .no_zstd();
         let builder = crate::tls_roots::apply_explicit_tls_roots(builder)?;
         let client = target
             .apply_to_client_builder(builder)

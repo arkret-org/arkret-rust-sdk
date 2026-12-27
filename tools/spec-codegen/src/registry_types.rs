@@ -3280,8 +3280,6 @@ struct ManagedDeviceRule {
     mode: String,
     actions: Vec<String>,
     control_rule: Option<String>,
-    #[serde(default)]
-    binding: Option<String>,
 }
 
 fn managed_device_rules(auth: &Value) -> Result<Vec<ManagedDeviceRule>> {
