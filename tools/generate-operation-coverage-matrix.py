@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Generate the claimable-profile operation coverage matrix.
 
-The matrix does not infer implementation from registry constants. Coverage is
-credited only when tools/operation-coverage-evidence.json names an explicit SDK
-API, handler, or test location containing the canonical operation id.
+Check explicitly registered Rust symbols against the current operation registry.
+Static bindings and test source are not receipts of an executed service.
 """
 
 from __future__ import annotations
@@ -13,7 +12,14 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
+from collections import Counter
+
+if __package__:
+    from .wire_value_audit import mask_non_code, matching_brace, matching_delimiter
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from wire_value_audit import mask_non_code, matching_brace, matching_delimiter
 
 
 REPO = Path(__file__).resolve().parent.parent
@@ -59,77 +65,170 @@ def load_json(path: Path) -> dict[str, Any]:
     return value
 
 
-def evidence_path(reference: str) -> Path:
-    relative = reference.split("::", 1)[0]
-    return REPO / relative
+KINDS = ("interface", "client", "support", "model_test", "client_test", "support_test")
+TEST_FN = re.compile(r"#\s*\[\s*(?:tokio::)?test(?:\([^]]*\))?\s*\]\s*(?:async\s+)?$")
+ASSERTION = re.compile(r"\bassert(?:_eq|_ne|_matches)?\s*!")
+FUNCTION = re.compile(r"\bfn\s+(\w+)\b[^{;]*([;{])")
+OWNER = re.compile(r"^\s*(?:pub\s+)?(?:impl|trait)\s+(\w+)\b[^;{}]*\{", re.M)
 
 
-RUST_ITEM_DECLARATION = re.compile(
-    r"\b(?:fn|struct|enum|trait|type|const|static|mod)\s+([A-Za-z_][A-Za-z0-9_]*)\b"
-)
+class Function(NamedTuple):
+    owner: str
+    name: str
+    signature: str
+    body: str | None
+    test: bool
 
 
-def evidence_symbol(reference: str) -> str:
+def rust_functions(source: str) -> list[Function]:
+    code = mask_non_code(source)
+    owners = [(m.start(), matching_brace(code, m.end() - 1), m[1]) for m in OWNER.finditer(code)]
+    result = []
+    end = 0
+    for match in FUNCTION.finditer(code):
+        if match.start() < end:
+            continue
+        owner = next((name for a, b, name in owners if a < match.start() < b), "")
+        body = None
+        if match[2] == "{":
+            end = matching_brace(code, match.end() - 1)
+            body = code[match.end():end]
+            # A nested item is not a call by its enclosing function.
+            if FUNCTION.search(body):
+                body = None
+        result.append(Function(owner, match[1], match[0], body, bool(TEST_FN.search(code[:match.start()]))))
+    return result
+
+
+def find_function(reference: str, functions: list[Function]) -> Function:
     parts = reference.split("::")
-    if len(parts) < 2 or not parts[-1]:
-        raise ValueError(f"evidence reference must end in a symbol: {reference}")
-    return parts[-1]
-
-
-def validate_evidence_symbol(reference: str, source: str) -> None:
-    symbol = evidence_symbol(reference)
-    declared = {match.group(1) for match in RUST_ITEM_DECLARATION.finditer(source)}
-    if symbol not in declared:
+    if len(parts) not in (2, 3):
+        raise ValueError(f"expected file::[owner::]function: {reference}")
+    owner = parts[1] if len(parts) == 3 else ""
+    matches = [item for item in functions if (item.owner, item.name) == (owner, parts[-1])]
+    if not matches:
         raise ValueError(f"evidence symbol does not exist: {reference}")
+    if len(matches) != 1:
+        raise ValueError(f"ambiguous evidence symbol: {reference}")
+    return matches[0]
 
 
-def operation_id_spellings(operation_id: str) -> tuple[str, str]:
-    """Every way an evidence file may name one operation.
+def reachable_bodies(item: Function, functions: list[Function]) -> list[str]:
+    """Follow only unqualified calls to unique, file-local non-test helpers."""
+    pending = [item]
+    seen = set()
+    bodies = []
+    while pending:
+        current = pending.pop()
+        if current.name in seen or current.body is None:
+            continue
+        seen.add(current.name)
+        bodies.append(current.body)
+        for name in set(re.findall(r"(?<![\w.:])(\w+)\s*\(", current.body)):
+            candidates = [f for f in functions if not f.owner and f.name == name and not f.test]
+            if len(candidates) == 1:
+                pending.append(candidates[0])
+    return bodies
 
-    Rust sources name operations through the generated
-    `ServiceOperationId` associated constant rather than a bare wire literal,
-    so both spellings prove the same binding.
-    """
-    associated = operation_id.removeprefix("ak.").replace(".", "_").upper()
-    return operation_id, associated
+
+def model_names(operation: dict, artifacts: Path, mappings: dict[str, str]) -> set[str]:
+    """Only direct DTOs and explicit top-level union alternatives bind a model test."""
+    names = set()
+    for field in ("request_schema_ref", "response_schema_ref"):
+        if not (ref := operation.get(field)):
+            continue
+        key = ref.removeprefix("schemas/")
+        if key in mappings:
+            names.add(mappings[key])
+        path, _, pointer = ref.partition("#")
+        node = load_json(artifacts / path)
+        for part in pointer.strip("/").split("/") if pointer else ():
+            node = node[part]
+        # Tagged unions are enums, outside the struct mapping inventory.
+        if key not in mappings and "oneOf" in node and pointer.startswith("/$defs/"):
+            names.add("".join(word.capitalize() for word in pointer.split("/")[-1].split("_")))
+        for branch in node.get("oneOf", []):
+            for entry in (branch, *branch.get("allOf", [])):
+                target = entry.get("$ref", "").removeprefix("./")
+                if target in mappings:
+                    names.add(mappings[target])
+    return names
 
 
-def validate_evidence(
-    evidence: dict[str, Any], operation_ids: set[str]
-) -> dict[str, dict[str, list[str]]]:
-    operations = evidence.get("operations")
-    if not isinstance(operations, dict):
+def awaits_call(body: str, pattern: str) -> bool:
+    for call in re.finditer(pattern, body):
+        end = matching_delimiter(body, body.index("(", call.start()))
+        if re.match(r"\s*\.\s*await\b", body[end + 1:]):
+            return True
+    return False
+
+
+def validate_binding(operation_id: str, kind: str, reference: str, functions: list[Function],
+                     models: set[str], evidence: dict[str, list[str]]) -> None:
+    item = find_function(reference, functions)
+    parts = operation_id.removeprefix("ak.").split(".")
+    variant = "".join(part.capitalize() for word in parts for part in word.split("_"))
+    constant = "_".join(parts).upper()
+    typed = rf"\b(?:ServiceOperationId|Operation)::(?:{variant}|{constant})\b"
+    transport = rf"\.(?:operation_request|send_operation(?:_with_options)?)\s*\(\s*{typed}"
+    if kind == "interface":
+        valid = item.body is None and item.signature.endswith(";") and item.owner and any(
+            re.search(rf"\b{name}\b", item.signature) for name in models
+        )
+    elif kind == "client":
+        valid = item.owner == "Client" and not item.test and re.search(transport, item.body or "")
+    elif kind == "support":
+        valid = not item.test and re.search(typed, item.body or "")
+    else:
+        bodies = reachable_bodies(item, functions)
+        if not item.test or not any(ASSERTION.search(body) for body in bodies):
+            raise ValueError(f"expected an asserting test: {reference}")
+        if kind == "model_test":
+            valid = any(re.search(rf"\b{name}\b", body) for body in bodies for name in models)
+        elif kind == "client_test":
+            methods = [ref.split("::")[-1] for ref in evidence.get("client", [])]
+            valid = any(
+                awaits_call(body, transport) or
+                any(awaits_call(body, rf"\.\s*{re.escape(method)}\s*\(") for method in methods)
+                for body in bodies
+            )
+        else:
+            calls = [ref.split("::", 1)[1] for ref in evidence.get("support", [])]
+            valid = any(re.search(rf"\b{re.escape(call)}\s*\(", body) for call in calls for body in bodies)
+    if not valid:
+        raise ValueError(f"{reference} has no {kind} binding to {operation_id}")
+
+
+def validate_evidence(evidence: dict, operations: dict, artifacts: Path) -> dict[str, dict[str, list[str]]]:
+    entries = evidence.get("operations")
+    if not isinstance(entries, dict):
         raise ValueError("operation coverage evidence missing operations object")
-    normalized: dict[str, dict[str, list[str]]] = {}
-    for operation_id, entry in operations.items():
-        if operation_id not in operation_ids:
+    mappings = {row["schema"]: row["rust_type"].split("::")[-1]
+                for row in load_json(REPO / "tools/schema_struct_registry.json")["mappings"]}
+    normalized = {}
+    sources = {}
+    for operation_id, entry in entries.items():
+        if operation_id not in operations:
             raise ValueError(f"evidence references unknown operation {operation_id}")
-        if not isinstance(entry, dict) or set(entry) != {"api", "handler", "test"}:
-            raise ValueError(f"evidence for {operation_id} must have api/handler/test")
+        if not isinstance(entry, dict) or not entry or entry.keys() - set(KINDS):
+            raise ValueError(f"invalid evidence categories for {operation_id}")
+        models = model_names(operations[operation_id], artifacts, mappings)
+        if not all(isinstance(refs, list) and all(isinstance(r, str) and r for r in refs)
+                   for refs in entry.values()):
+            raise ValueError(f"{operation_id} evidence must use string arrays")
         normalized[operation_id] = {}
-        for kind in ("api", "handler", "test"):
-            references = entry[kind]
-            if not isinstance(references, list) or not all(
-                isinstance(reference, str) and reference for reference in references
-            ):
-                raise ValueError(f"{operation_id}.{kind} must be a string array")
-            if len(references) != len(set(references)):
+        for kind in KINDS:
+            refs = entry.get(kind, [])
+            if len(refs) != len(set(refs)):
                 raise ValueError(f"{operation_id}.{kind} contains duplicate evidence")
-            for reference in references:
-                path = evidence_path(reference)
-                if not path.is_file():
-                    raise ValueError(f"evidence path does not exist: {reference}")
-                source = path.read_text(encoding="utf-8")
-                if path.suffix == ".rs":
-                    validate_evidence_symbol(reference, source)
-                if not any(
-                    spelling in source
-                    for spelling in operation_id_spellings(operation_id)
-                ):
-                    raise ValueError(
-                        f"evidence path {reference} does not contain {operation_id}"
-                    )
-            normalized[operation_id][kind] = sorted(references)
+            for reference in refs:
+                path = (REPO / reference.split("::", 1)[0]).resolve()
+                if not path.is_relative_to(REPO / "crates") or path.suffix != ".rs" or not path.is_file():
+                    raise ValueError(f"invalid SDK evidence path: {reference}")
+                if path not in sources:
+                    sources[path] = rust_functions(path.read_text(encoding="utf-8"))
+                validate_binding(operation_id, kind, reference, sources[path], models, entry)
+            normalized[operation_id][kind] = sorted(refs)
     return normalized
 
 
@@ -178,13 +277,13 @@ def generate(artifacts: Path, evidence_path_value: Path) -> str:
         for entry in registry.get("operations", [])
         if isinstance(entry, dict) and isinstance(entry.get("operation"), str)
     }
-    evidence = validate_evidence(load_json(evidence_path_value), set(operations))
+    evidence = validate_evidence(load_json(evidence_path_value), operations, artifacts)
     claimable = claimable_profiles(profiles)
     requirements = profiles["profile_requirements"]
     roles = profiles["profile_roles"]
 
     cache: dict[str, set[str]] = {}
-    rows: list[tuple[str, str, str, str, dict[str, list[str]], str]] = []
+    rows: list[tuple[str, str, str, str, str]] = []
     for profile_id in claimable:
         role = roles[profile_id]
         for operation_id in sorted(
@@ -195,16 +294,14 @@ def generate(artifacts: Path, evidence_path_value: Path) -> str:
                 raise ValueError(
                     f"profile {profile_id} requires unknown operation {operation_id}"
                 )
-            proof = evidence.get(operation_id, {"api": [], "handler": [], "test": []})
-            present = sum(bool(proof[kind]) for kind in ("api", "handler", "test"))
-            status = "complete" if present == 3 else "partial" if present else "gap"
+            proof = evidence.get(operation_id, {})
+            status = "partial" if any(proof.values()) else "gap"
             rows.append(
                 (
                     profile_id,
                     role,
                     operation_id,
                     operation.get("http", "non-http"),
-                    proof,
                     status,
                 )
             )
@@ -217,32 +314,36 @@ def generate(artifacts: Path, evidence_path_value: Path) -> str:
         "",
         f"- Claimable profiles: {len(claimable)} (implementation + deployment + hardening profiles)",
         f"- Effective profile/operation requirements: {len(rows)}",
-        f"- Complete rows: {sum(row[-1] == 'complete' for row in rows)}",
+        f"- Distinct operations: {len({row[2] for row in rows})}",
         f"- Partial rows: {sum(row[-1] == 'partial' for row in rows)}",
         f"- Gap rows: {sum(row[-1] == 'gap' for row in rows)}",
         "",
-        "`gap` is an explicit non-claim: registry recognition or a generated constant is not SDK implementation evidence. Inherited requirements are expanded into every claiming child profile.",
+        "## SDK evidence by operation",
         "",
-        "| Profile | Role | Operation | Binding | SDK API | Handler | Test | Status |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        "Each entry is a source binding. Interface declarations and support utilities do not establish handler execution. "
+        "Test columns identify assertions or calls in source, without attributing a run to them. "
+        "Service execution requires separate downstream receipts.",
+        "",
+        "| Operation | Profile rows | Interface | Client | Support | Model test | Client test | Support test | Handler execution |",
+        "| --- | ---: | --- | --- | --- | --- | --- | --- | --- |",
     ]
-    for profile_id, role, operation_id, binding, proof, status in rows:
-        lines.append(
-            "| "
-            + " | ".join(
-                [
-                    f"`{profile_id}`",
-                    f"`{role}`",
-                    f"`{operation_id}`",
-                    f"`{binding}`",
-                    short_evidence(proof["api"]),
-                    short_evidence(proof["handler"]),
-                    short_evidence(proof["test"]),
-                    status,
-                ]
-            )
-            + " |"
-        )
+    counts = Counter(row[2] for row in rows)
+    for op, proof in sorted(evidence.items()):
+        count = counts[op]
+        columns = [f"`{op}`", str(count), *(short_evidence(proof[k]) for k in KINDS), "Unverified"]
+        lines.append("| " + " | ".join(columns) + " |")
+    lines.extend([
+        "",
+        "## Effective profile requirements",
+        "",
+        "Inherited requirements share the evidence above. `partial` indicates a scoped static binding. "
+        "`gap` means no SDK evidence was registered. Neither status certifies an operational deployment.",
+        "",
+        "| Profile | Role | Operation | Binding | Static coverage |",
+        "| --- | --- | --- | --- | --- |",
+    ])
+    for profile_id, role, operation_id, binding, status in rows:
+        lines.append(f"| `{profile_id}` | `{role}` | `{operation_id}` | `{binding}` | {status} |")
     return "\n".join(lines) + "\n"
 
 

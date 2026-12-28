@@ -46,18 +46,71 @@ class ProfileCatalogTests(unittest.TestCase):
 
 
 class EvidenceSymbolTests(unittest.TestCase):
-    def test_accepts_declared_method(self) -> None:
-        MODULE.validate_evidence_symbol(
-            "crates/server/src/applet.rs::AppletHandler::ping",
-            "pub trait AppletHandler { fn ping(&self); }",
-        )
+    operation = "ak.self.mls.first_leaf.command.reconcile.v1"
+    send = "client.send_operation(Operation::SelfMlsFirstLeafCommandReconcileV1, data).await"
+    sample = "example.rs::exercise"
 
-    def test_rejects_stale_symbol_in_live_operation_file(self) -> None:
-        with self.assertRaisesRegex(ValueError, "evidence symbol does not exist"):
-            MODULE.validate_evidence_symbol(
-                "crates/server/src/applet.rs::ping_handler",
-                'pub const OPERATION_ID: &str = "ak.edge.applet.read.ping.v1";',
-            )
+    def check(self, source, kind="client_test"):
+        MODULE.validate_binding(self.operation, kind, self.sample, MODULE.rust_functions(source),
+                                {"MlsFirstLeafRequestBody"}, {})
+
+    def test_requires_exact_owner_and_unique_symbol(self):
+        source = "pub trait AppletHandler { fn ping(&self); }"
+        functions = MODULE.rust_functions(source)
+        ref = "crates/server/src/applet.rs::AppletHandler::ping"
+        self.assertIsNone(MODULE.find_function(ref, functions).body)
+        for bad in (ref.replace("ping", "stale"), ref.replace("AppletHandler", "Other")):
+            with self.assertRaisesRegex(ValueError, "evidence symbol does not exist"):
+                MODULE.find_function(bad, functions)
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            MODULE.find_function(ref, functions * 2)
+
+    def test_ignores_comments_literals_unrelated_helpers_and_uninvoked_items(self):
+        for noise in ("// " + self.send + "\n", "/* nested /* brace } */ " + self.send + " */",
+                      'r#" } // ' + self.send + '"#', 'fn nested() { ' + self.send + '; }',
+                      self.send.replace("SelfMls", "PeerMls"), self.send.removesuffix(".await"),
+                      self.send.removesuffix(".await") + "; unrelated().await"):
+            with self.subTest(noise=noise), self.assertRaises(ValueError):
+                self.check("async fn other() {" + self.send + ";}\n#[tokio::test]\n"
+                           "async fn exercise() { assert!(ok); " + noise + "; }")
+
+    def test_requires_assertion_and_test_attribute(self):
+        for source in ("async fn exercise() {assert!(ok); " + self.send + ";}",
+                       "#[tokio::test] async fn exercise() {" + self.send + ";}"):
+            with self.assertRaisesRegex(ValueError, "asserting test"):
+                self.check(source)
+
+    def test_unique_called_helper_is_traced_but_ambiguous_and_cyclic_helpers_are_not(self):
+        test = "#[tokio::test] async fn exercise() { assert!(call().await); }"
+        helper = "async fn call() { " + self.send + " }"
+        self.check(test + helper)
+        for defs in (helper * 2, "fn call(){ again() } fn again(){ call() }"):
+            with self.assertRaisesRegex(ValueError, "no client_test binding"):
+                self.check(test + defs)
+
+    def test_model_check_does_not_count_as_a_client_call(self):
+        source = "#[test] fn exercise() { let x: MlsFirstLeafRequestBody = fixture(); assert!(x.validate().is_ok()); }"
+        self.check(source, "model_test")
+        with self.assertRaisesRegex(ValueError, "no client_test binding"):
+            self.check(source)
+        with self.assertRaisesRegex(ValueError, "no model_test binding"):
+            self.check(source.replace("MlsFirstLeafRequestBody", "Unrelated"), "model_test")
+
+    def test_operation_scoped_evidence_is_reused_across_inherited_rows(self):
+        doc = MODULE.generate(MODULE.DEFAULT_ARTIFACTS, MODULE.DEFAULT_EVIDENCE)
+        summary, requirements = doc.split("## Effective profile requirements")
+        for operation, method in (("ak.self.events.command.submit.v1", "submit_to_realm_authority"),
+                                  ("ak.self.committed_event.read.scan.v1", "scan_commit_stream")):
+            rows = [line for line in requirements.splitlines() if operation in line]
+            self.assertTrue(rows and all(row.endswith(" partial |") for row in rows))
+            evidence, = [line for line in summary.splitlines() if operation in line]
+            self.assertIn(f"| {len(rows)} |", evidence)
+            self.assertIn(f"::Client::{method}", evidence)
+            self.assertTrue(evidence.endswith(" Unverified |"))
+        for line in summary.splitlines():
+            if "first_leaf.command.reconcile" in line:
+                self.assertIn("existing_member_claim", line)
+                self.assertTrue(line.endswith(" | — | — | Unverified |"))
 
 
 if __name__ == "__main__":

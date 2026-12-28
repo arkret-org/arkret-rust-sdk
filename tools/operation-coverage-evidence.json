@@ -1,77 +1,94 @@
 {
   "operations": {
-    "ak.self.mls.first_leaf.command.reconcile.v1": {
-      "api": ["crates/http-client/src/endpoints/mls.rs::Client::self_mls_first_leaf"],
-      "handler": [],
-      "test": ["crates/models-crypto/tests/first_join_claim.rs::existing_member_claim_binds_the_private_authorization_to_both_transcripts"]
-    },
-    "ak.self.mls.recovery_scope.command.reconcile.v1": {
-      "api": [
-        "crates/http-client/src/endpoints/mls.rs::Client::self_mls_reconcile_recovery_scope"
-      ],
-      "handler": [],
-      "test": [
-        "crates/http-client/tests/recovery_scope_cleanup.rs::cleanup_post_uses_full_request_and_refuses_wrong_proof_or_pending_disclosure"
+    "ak.edge.applet.actor.read.resolve.v1": {
+      "interface": [
+        "crates/server/src/applet.rs::AppletHandler::resolve_actor"
       ]
     },
-    "ak.peer.mls.first_leaf.command.reconcile.v1": {
-      "api": ["crates/http-client/src/endpoints/mls.rs::Client::peer_mls_first_leaf"],
-      "handler": [],
-      "test": ["crates/models-crypto/tests/first_join_claim.rs::existing_member_claim_binds_the_private_authorization_to_both_transcripts"]
-    },
-    "ak.peer.mls.recovery_scope.command.reconcile.v1": {
-      "api": [
-        "crates/http-client/src/endpoints/mls.rs::Client::peer_mls_reconcile_recovery_scope"
-      ],
-      "handler": [],
-      "test": []
-    },
-    "ak.edge.applet.read.ping.v1": {
-      "api": [
-        "crates/server/src/applet.rs::AppletHandler::ping"
-      ],
-      "handler": [],
-      "test": []
+    "ak.edge.applet.protocol.resource.get.v1": {
+      "interface": [
+        "crates/server/src/applet.rs::AppletHandler::resolve_protocol"
+      ]
     },
     "ak.edge.applet.read.describe.v1": {
-      "api": [
+      "interface": [
         "crates/server/src/applet.rs::AppletHandler::describe"
-      ],
-      "handler": [],
-      "test": []
+      ]
+    },
+    "ak.edge.applet.read.ping.v1": {
+      "interface": [
+        "crates/server/src/applet.rs::AppletHandler::ping"
+      ]
+    },
+    "ak.edge.applet.realm.read.resolve.v1": {
+      "interface": [
+        "crates/server/src/applet.rs::AppletHandler::resolve_realm"
+      ]
     },
     "ak.edge.applet.transaction.command.submit.v1": {
-      "api": [
+      "interface": [
         "crates/server/src/applet.rs::AppletHandler::handle_transaction"
       ],
-      "handler": [
+      "support": [
         "crates/server/src/idempotency.rs::IdempotencyIdentity::applet_transaction"
       ],
-      "test": [
+      "support_test": [
         "crates/server/src/idempotency.rs::completed_claim_replays_outcome_to_exact_duplicates",
         "crates/server/src/idempotency.rs::mismatched_body_digest_or_anchor_is_duplicate_conflict"
       ]
     },
-    "ak.edge.applet.actor.read.resolve.v1": {
-      "api": [
-        "crates/server/src/applet.rs::AppletHandler::resolve_actor"
+    "ak.peer.mls.first_leaf.command.reconcile.v1": {
+      "client": [
+        "crates/http-client/src/endpoints/mls.rs::Client::peer_mls_first_leaf"
       ],
-      "handler": [],
-      "test": []
+      "model_test": [
+        "crates/models-crypto/tests/first_join_claim.rs::existing_member_claim_binds_the_private_authorization_to_both_transcripts"
+      ]
     },
-    "ak.edge.applet.realm.read.resolve.v1": {
-      "api": [
-        "crates/server/src/applet.rs::AppletHandler::resolve_realm"
-      ],
-      "handler": [],
-      "test": []
+    "ak.peer.mls.recovery_scope.command.reconcile.v1": {
+      "client": [
+        "crates/http-client/src/endpoints/mls.rs::Client::peer_mls_reconcile_recovery_scope"
+      ]
     },
-    "ak.edge.applet.protocol.resource.get.v1": {
-      "api": [
-        "crates/server/src/applet.rs::AppletHandler::resolve_protocol"
+    "ak.self.committed_event.read.scan.v1": {
+      "client": [
+        "crates/http-client/src/endpoints/authority.rs::Client::scan_commit_stream"
       ],
-      "handler": [],
-      "test": []
+      "model_test": [
+        "crates/wire/src/authority_commit/tests.rs::scan_request_has_exactly_one_present_direction_even_when_null",
+        "crates/wire/src/authority_commit/tests.rs::scan_without_after_position_starts_at_that_streams_genesis"
+      ],
+      "client_test": [
+        "crates/http-client/src/own_station_results.rs::own_station_actual_http_rejects_late_session_and_preserves_original"
+      ]
+    },
+    "ak.self.events.command.submit.v1": {
+      "client": [
+        "crates/http-client/src/endpoints/authority.rs::Client::submit_to_realm_authority"
+      ],
+      "model_test": [
+        "crates/wire/src/event_submission.rs::submit_envelope_is_the_only_commit_submission_shape",
+        "crates/wire/src/authority_commit/tests.rs::approval_submission_carrier_accepts_omission_or_array_but_rejects_null"
+      ],
+      "client_test": [
+        "crates/http-client/src/endpoints/applet/native_retry_tests.rs::managed_device_attempts_refresh_nonce_without_changing_original_event_or_idempotency"
+      ]
+    },
+    "ak.self.mls.first_leaf.command.reconcile.v1": {
+      "client": [
+        "crates/http-client/src/endpoints/mls.rs::Client::self_mls_first_leaf"
+      ],
+      "model_test": [
+        "crates/models-crypto/tests/first_join_claim.rs::existing_member_claim_binds_the_private_authorization_to_both_transcripts"
+      ]
+    },
+    "ak.self.mls.recovery_scope.command.reconcile.v1": {
+      "client": [
+        "crates/http-client/src/endpoints/mls.rs::Client::self_mls_reconcile_recovery_scope"
+      ],
+      "client_test": [
+        "crates/http-client/tests/recovery_scope_cleanup.rs::cleanup_post_uses_full_request_and_refuses_wrong_proof_or_pending_disclosure"
+      ]
     }
   }
 }
