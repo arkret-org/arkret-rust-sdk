@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-import importlib.util
 import json
 import re
 import posixpath
@@ -14,11 +13,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-MODULE_PATH = Path(__file__).with_name("compatibility_gate.py")
-SPEC = importlib.util.spec_from_file_location("compatibility_gate", MODULE_PATH)
-assert SPEC is not None and SPEC.loader is not None
-gate = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(gate)
+if __package__:
+    from . import compatibility_gate as gate
+else:
+    import compatibility_gate as gate
 
 
 class ManifestFixture:
@@ -237,6 +235,33 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
             self.assertEqual(results, json.loads(report.read_text(encoding="utf-8"))["checks"])
         self.assertEqual([row["status"] for row in results], ["not_run", "passed"])
         self.assertEqual(results[0]["reason"], "check not selected")
+
+    def test_exact_checks_must_all_be_eligible_before_execution(self) -> None:
+        pair = {"sdk.operation-coverage", "sdk.protocol-type-names"}
+        with patch.object(gate.subprocess, "run") as execute:
+            execute.return_value.returncode = 0
+            results = gate.run_checks(self.manifest, self.workspace_root, {"static"}, set(), selected=pair)
+            self.assertEqual({r["check_id"] for r in results if r["status"] == "passed"}, pair)
+            execute.reset_mock()
+            for selected, skipped, reason in [
+                (pair | {"sdk.compile-default"}, set(), "sdk.compile-default requires category compile"),
+                (pair, {"sdk.operation-coverage"}, "sdk.operation-coverage explicitly skipped"),
+                (pair, pair, "sdk.protocol-type-names explicitly skipped"),
+            ]:
+                with self.subTest(reason=reason), self.assertRaisesRegex(gate.CompatibilityError, reason):
+                    gate.run_checks(self.manifest, self.workspace_root, {"static"}, skipped, selected=selected)
+            execute.assert_not_called()
+
+    def test_repository_allows_category_and_skip_filters(self) -> None:
+        with patch.object(gate.subprocess, "run") as execute:
+            execute.return_value.returncode = 0
+            results = gate.run_checks(self.manifest, self.workspace_root, {"static"},
+                                      {"sdk.operation-coverage"}, repository="arkret-rust-sdk")
+        self.assertEqual({row["check_id"] for row in results if row["status"] == "passed"}, {
+            check["id"] for check in self.manifest["checks"]
+            if check["repository"] == "arkret-rust-sdk" and check["category"] == "static"
+            and check["id"] != "sdk.operation-coverage"
+        })
 
     def test_unknown_exact_selection_fails_before_execution(self) -> None:
         with patch.object(gate.subprocess, "run") as execute:

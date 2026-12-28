@@ -274,7 +274,10 @@ def check_artifacts(document: dict[str, Any], workspace_root: Path) -> None:
 
 
 def check_source_guards(document: dict[str, Any], workspace_root: Path) -> None:
-    from wire_value_audit import mask_non_code
+    if __package__:
+        from .wire_value_audit import mask_non_code
+    else:
+        from wire_value_audit import mask_non_code
 
     excluded_directories = {".git", "node_modules", "target", "vendor"}
     source_suffixes = {".rs", ".ts", ".tsx"}
@@ -456,11 +459,28 @@ def run_checks(
     skipped: set[str],
     report_path: Path | None = None,
     selected: set[str] | None = None,
+    *,
+    repository: str | None = None,
 ) -> list[dict[str, Any]]:
     known_checks = {check["id"] for check in document["checks"]}
     unknown = (selected or set()) - known_checks
     if unknown:
         raise CompatibilityError("unknown selected checks: " + ", ".join(sorted(unknown)))
+    if repository is not None:
+        if selected:
+            raise CompatibilityError("select by repository or exact checks, not both")
+        if not any(check["repository"] == repository for check in document["checks"]):
+            raise CompatibilityError(f"unknown repository: {repository}")
+    conflicts = []
+    for check in document["checks"]:
+        if not selected or check["id"] not in selected:
+            continue
+        if check["id"] in skipped:
+            conflicts.append(f"{check['id']} explicitly skipped")
+        if check["category"] not in categories:
+            conflicts.append(f"{check['id']} requires category {check['category']}")
+    if conflicts:
+        raise CompatibilityError("conflicting exact checks: " + ", ".join(conflicts))
     results: list[dict[str, Any]] = []
     statuses: dict[str, str] = {}
     failures: list[dict[str, Any]] = []
@@ -474,7 +494,9 @@ def run_checks(
                    if statuses.get(dependency) != "passed"]
         if check["id"] in skipped:
             result.update(status="not_run", reason="explicitly skipped")
-        elif selected and check["id"] not in selected:
+        elif (selected and check["id"] not in selected) or (
+            repository is not None and check["repository"] != repository
+        ):
             result.update(status="not_run", reason="check not selected")
         elif check["category"] not in categories:
             result.update(status="not_run", reason="category not selected")
@@ -664,16 +686,8 @@ def main(argv: list[str] | None = None) -> int:
             unknown_skips = set(arguments.skip) - known_checks
             if unknown_skips:
                 raise CompatibilityError("unknown skipped checks: " + ", ".join(sorted(unknown_skips)))
-            selected = set(arguments.check)
-            if arguments.repository:
-                if selected:
-                    raise CompatibilityError("select by repository or exact checks, not both")
-                selected = {check["id"] for check in document["checks"]
-                            if check["repository"] == arguments.repository}
-                if not selected:
-                    raise CompatibilityError(f"unknown repository: {arguments.repository}")
             run_checks(document, arguments.workspace_root, categories, set(arguments.skip), arguments.report,
-                       selected)
+                       set(arguments.check), repository=arguments.repository)
             print("selected compatibility checks passed")
         elif arguments.command == "negative-mutation":
             failure = negative_mutation(document, arguments.workspace_root)
