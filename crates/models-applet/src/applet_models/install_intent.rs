@@ -248,7 +248,7 @@ impl AppletInstallIntent {
             }
             if actions
                 .iter()
-                .any(|action| action == "ak.realm.ghost.create")
+                .any(|action| action == arkret_wire::CapabilityActionId::REALM_GHOST_CREATE)
                 && authority.ghost_external_namespace.is_none()
             {
                 return Err(invalid_install(

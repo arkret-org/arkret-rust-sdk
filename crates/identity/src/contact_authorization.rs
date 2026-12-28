@@ -415,7 +415,7 @@ pub fn authenticate_contact_event_carrier(
         let request: ContactRequestedPayload = payload(operation.event())?;
         let digest = Hash::new(
             arkret_canonical::domain_prefixed_canonical_sha256(
-                "ak.contact.introduction_evidence.v1",
+                arkret_wire::DomainSeparationId::CONTACT_INTRODUCTION_EVIDENCE_V1,
                 introduction_evidence,
             )
             .map_err(invalid)?,

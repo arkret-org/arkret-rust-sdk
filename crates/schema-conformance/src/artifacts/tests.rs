@@ -38,7 +38,7 @@ fn policy_selector_branches_match_the_formal_current_state_schema() {
         "kind": "policy_action",
         "target_kind": "policy_ref",
         "policy_id": policy["policy_id"],
-        "action": "ak.message.send"
+        "action": "ak.message.create"
     });
     let realm_action = serde_json::json!({
         "kind": "policy_action",
@@ -51,7 +51,7 @@ fn policy_selector_branches_match_the_formal_current_state_schema() {
     });
     let policy_value = serde_json::json!({
         "policy_kind": "access",
-        "rules": [{"rule_key":"allow_send","kind":"action","effect":"allow","actions":["ak.message.send"]}],
+        "rules": [{"rule_key":"allow_send","kind":"action","effect":"allow","actions":["ak.message.create"]}],
         "default_effect": "deny",
         "created_by": {"kind":"account","account_id": {
             "principal_id":"ak:did_core:web:alice.example",
@@ -60,7 +60,7 @@ fn policy_selector_branches_match_the_formal_current_state_schema() {
         "created_at":"2026-09-23T00:00:00.000Z"
     });
     let action_value = serde_json::json!({
-        "action":"ak.message.send",
+        "action":"ak.message.create",
         "approval_required":true,
         "min_approver_count":1,
         "policy_scope":"did:web:example.com"
@@ -85,7 +85,7 @@ fn policy_selector_branches_match_the_formal_current_state_schema() {
     }
     for invalid in [
         serde_json::json!({"kind":"policy_action","branch":"realm_action","policy_action_name":"local_approval"}),
-        serde_json::json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":"ak:policy:01904100-0000-7000-8000-000000000001","action":"ak.message.send","policy_action_name":"local_approval"}),
+        serde_json::json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":"ak:policy:01904100-0000-7000-8000-000000000001","action":"ak.message.create","policy_action_name":"local_approval"}),
         serde_json::json!({"kind":"policy_action","target_kind":"realm_action","policy_action_name":"local_approval","policy_id":"ak:policy:01904100-0000-7000-8000-000000000001"}),
         serde_json::json!({"kind":"policy_action","target_kind":"realm_action","policy_action_name":"ak:policy:typed"}),
     ] {

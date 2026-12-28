@@ -118,7 +118,7 @@ mod tests {
     #[test]
     fn policy_action_selects_exactly_one_tagged_subject() {
         let document = json!({
-            "action": "ak.realm.configure",
+            "action": "ak.realm.admin",
             "approval_required": true,
             "min_approver_count": 2,
             "policy_scope": "ak:realm:AUGIFvQctz4TjQTmvvO4Wdy-xdc5XP2ZnJ5Qpbh4s8Ru"

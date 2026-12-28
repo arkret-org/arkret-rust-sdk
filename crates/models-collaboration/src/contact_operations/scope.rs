@@ -499,7 +499,7 @@ impl PeerContactControlReceipt {
             issuer_id: &'a DidCoreId,
         }
         let bytes = contact_signature_bytes(
-            "ak.peer_contact.control_receipt.v1",
+            arkret_wire::DomainSeparationId::PEER_CONTACT_CONTROL_RECEIPT_V1,
             &Body {
                 request_kind: &request_kind,
                 request_digest: &request_digest,

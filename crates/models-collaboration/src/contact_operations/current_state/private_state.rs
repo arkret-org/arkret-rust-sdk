@@ -617,7 +617,7 @@ pub fn peer_contact_control_result_digest(
         ));
     }
     Hash::new(arkret_canonical::domain_prefixed_canonical_sha256(
-        "ak.peer_contact.control_result.v1",
+        arkret_wire::DomainSeparationId::PEER_CONTACT_CONTROL_RESULT_V1,
         &ResultTranscript {
             request_digest,
             operation_kind,
@@ -630,6 +630,9 @@ pub fn peer_contact_control_result_digest(
 
 impl PeerContactControlReceipt {
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
-        canonical_signing_bytes_without_signature(self, "ak.peer_contact.control_receipt.v1")
+        canonical_signing_bytes_without_signature(
+            self,
+            arkret_wire::DomainSeparationId::PEER_CONTACT_CONTROL_RECEIPT_V1,
+        )
     }
 }

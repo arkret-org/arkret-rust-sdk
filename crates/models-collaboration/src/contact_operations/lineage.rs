@@ -82,7 +82,7 @@ impl RejectAcceptanceReceipt {
             issuer_id,
         };
         let signature = sign(&contact_signature_bytes(
-            "ak.contact.reject_acceptance_receipt.v1",
+            arkret_wire::DomainSeparationId::CONTACT_REJECT_ACCEPTANCE_RECEIPT_V1,
             &unsigned,
         )?)?;
         validate_contact_signature(&signature)?;
@@ -101,7 +101,7 @@ impl RejectAcceptanceReceipt {
     }
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
         contact_signature_bytes(
-            "ak.contact.reject_acceptance_receipt.v1",
+            arkret_wire::DomainSeparationId::CONTACT_REJECT_ACCEPTANCE_RECEIPT_V1,
             &UnsignedRejectAcceptanceReceipt {
                 trust_domain_id: self.trust_domain_id.clone(),
                 initial_contact_round_digest: self.initial_contact_round_digest.clone(),
@@ -220,7 +220,7 @@ impl ContactLineage {
             accepted_at,
         };
         let signature = sign(&contact_signature_bytes(
-            "ak.contact.contact_lineage.v1",
+            arkret_wire::DomainSeparationId::CONTACT_CONTACT_LINEAGE_V1,
             &unsigned,
         )?)?;
         validate_contact_signature(&signature)?;
@@ -241,7 +241,7 @@ impl ContactLineage {
     }
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
         contact_signature_bytes(
-            "ak.contact.contact_lineage.v1",
+            arkret_wire::DomainSeparationId::CONTACT_CONTACT_LINEAGE_V1,
             &UnsignedContactLineage {
                 trust_domain_id: self.trust_domain_id.clone(),
                 initial_contact_round_digest: self.initial_contact_round_digest.clone(),

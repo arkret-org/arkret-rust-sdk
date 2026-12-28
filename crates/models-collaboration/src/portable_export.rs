@@ -21,7 +21,7 @@ const MAX_ARCHIVE_PATH_LEN: usize = 512;
 pub struct PortableExportArchiveSchema;
 
 impl PortableExportArchiveSchema {
-    pub const WIRE_ID: &'static str = "ak.schema.portable_export_archive.v1";
+    pub const WIRE_ID: &'static str = arkret_wire::SchemaId::PORTABLE_EXPORT_ARCHIVE_V1;
 }
 
 impl Serialize for PortableExportArchiveSchema {

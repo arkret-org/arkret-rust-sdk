@@ -34,8 +34,8 @@ mod tests {
     #[test]
     fn the_label_separates_two_otherwise_identical_bodies() {
         let body = serde_json::json!({"request_id": "ak:request:a"});
-        let left = framed_request_digest("ak.left.v1", &body).expect("digest");
-        let right = framed_request_digest("ak.right.v1", &body).expect("digest");
+        let left = framed_request_digest("test.left.v1", &body).expect("digest");
+        let right = framed_request_digest("test.right.v1", &body).expect("digest");
         assert_ne!(left, right);
     }
 
@@ -43,8 +43,8 @@ mod tests {
     fn the_zero_byte_stops_label_body_confusion() {
         // Without the separator, a label ending in the first canonical byte of
         // one body would collide with a shorter label and a longer body.
-        let digest = framed_request_digest("ak.x", &serde_json::json!({})).expect("digest");
-        let mut preimage = b"ak.x".to_vec();
+        let digest = framed_request_digest("test.x", &serde_json::json!({})).expect("digest");
+        let mut preimage = b"test.x".to_vec();
         preimage.push(0);
         preimage.extend(b"{}");
         assert_eq!(

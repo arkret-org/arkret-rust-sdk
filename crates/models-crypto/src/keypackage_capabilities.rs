@@ -4,8 +4,8 @@ use std::sync::OnceLock;
 
 use regex::Regex;
 
-pub const ARKRET_CONTENT_V1: &str = "ak.content.v1";
-pub const MIMI_CONTENT_V1: &str = "mimi.content.v1";
+pub const ARKRET_CONTENT_V1: &str = arkret_wire::profile_tables::AK_CONTENT_V1;
+pub const MIMI_CONTENT_V1: &str = arkret_wire::profile_tables::MIMI_CONTENT_V1;
 pub const ACTIVE_KEYPACKAGE_CAPABILITIES: &[&str] = &[ARKRET_CONTENT_V1, MIMI_CONTENT_V1];
 pub const REQUIRED_ARKRET_GROUP_CAPABILITIES: &[&str] = &[ARKRET_CONTENT_V1];
 

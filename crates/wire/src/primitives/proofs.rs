@@ -12,7 +12,7 @@ pub enum EncryptedPayloadScheme {
 impl EncryptedPayloadScheme {
     pub fn as_str(&self) -> &'static str {
         match self {
-            Self::EpochContentAead => "ak.encryption.epoch_content_aead.v1",
+            Self::EpochContentAead => crate::profile_tables::AK_ENCRYPTION_EPOCH_CONTENT_AEAD_V1,
         }
     }
 }
@@ -27,7 +27,7 @@ pub enum EncryptionBackupStrategy {
 
 impl EncryptionBackupStrategy {
     pub const fn as_str(self) -> &'static str {
-        "ak.encryption_backup.epoch_content_roots.v1"
+        crate::profile_tables::AK_ENCRYPTION_BACKUP_EPOCH_CONTENT_ROOTS_V1
     }
 }
 

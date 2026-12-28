@@ -398,7 +398,7 @@ validated_wire_string!(
 validated_wire_string!(
     /// Native room bindings use the registered v1 interop profile.
     MimiInteropProfileId,
-    |value: &str| value == "ak.profile.mimi_interop.v1",
+    |value: &str| value == crate::ProfileId::MIMI_INTEROP_V1,
     "invalid native MIMI interop profile"
 );
 

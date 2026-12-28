@@ -21,7 +21,7 @@ impl PeerContactMirrorReceipt {
             issuer_id: &'a DidCoreId,
         }
         let bytes = contact_signature_bytes(
-            "ak.peer_contact.mirror_receipt.v1",
+            arkret_wire::DomainSeparationId::PEER_CONTACT_MIRROR_RECEIPT_V1,
             &Body {
                 request_digest: &request_digest,
                 signed_event_id: &signed_event_ref,
@@ -51,7 +51,10 @@ impl PeerContactMirrorReceipt {
     }
 
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
-        canonical_signing_bytes_without_signature(self, "ak.peer_contact.mirror_receipt.v1")
+        canonical_signing_bytes_without_signature(
+            self,
+            arkret_wire::DomainSeparationId::PEER_CONTACT_MIRROR_RECEIPT_V1,
+        )
     }
 }
 

@@ -273,7 +273,9 @@ fn transcript<T: Serialize>(value: &T, domain: &str) -> Result<Vec<u8>> {
         .remove("proof");
     use arkret_canonical::generated::binding_prefixes::DomainPrefix;
     let prefix = match domain {
-        "ak.applet.configuration_outcome.v1" => DomainPrefix::AK_APPLET_CONFIGURATION_OUTCOME_V1,
+        arkret_wire::DomainSeparationId::APPLET_CONFIGURATION_OUTCOME_V1 => {
+            DomainPrefix::AK_APPLET_CONFIGURATION_OUTCOME_V1
+        }
         _ => return Err(invalid("unregistered Applet configuration signing domain")),
     };
     let mut bytes = prefix.to_vec();

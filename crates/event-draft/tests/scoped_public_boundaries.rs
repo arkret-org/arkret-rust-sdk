@@ -60,7 +60,7 @@ where
     }
 }
 fn base() -> Value {
-    json!({"agent_id":"ak:did_core:web:agent.example","controller_account_id":{"principal_id":"ak:did_core:web:controller.example","station_id":"ak:did_core:web:station.example"},"proposed_action":"ak.message.create","target":{"kind":"service_operation","operation":"ak.self.session.command.issue.v1"},"expires_at":"2026-11-13T00:00:00.000Z"})
+    json!({"agent_id":"ak:did_core:web:agent.example","controller_account_id":{"principal_id":"ak:did_core:web:controller.example","station_id":"ak:did_core:web:station.example"},"proposed_action":"ak.message.create","target":{"kind":"service_operation","operation":"ak.gate.account.session_grant.command.issue.v1"},"expires_at":"2026-11-13T00:00:00.000Z"})
 }
 #[test]
 fn agent_action_and_draft_handles_cannot_bypass_serde_via_typed_authoring() {

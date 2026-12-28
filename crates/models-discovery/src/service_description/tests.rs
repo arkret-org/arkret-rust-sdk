@@ -23,7 +23,7 @@ fn station_account_authority_description() -> ServiceDescribe {
         TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
         ServiceKind::Station,
         vec![
-            "ak.operation_bundle.station.account_authority_support.v1".to_owned(),
+            "ak.operation_bundle.station.account_authority_support_current.v1".to_owned(),
             "ak.operation_bundle.station.core_base.v1".to_owned(),
         ],
         vec![TransportBinding::HttpJson {

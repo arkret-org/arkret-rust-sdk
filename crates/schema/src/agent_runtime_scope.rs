@@ -205,7 +205,7 @@ mod tests {
     #[test]
     fn a_new_key_selects_its_own_capabilities() {
         assert!(
-            assess_agent_runtime_provision_scope(["ak.self.authz.read.check.v1"])
+            assess_agent_runtime_provision_scope(["ak.self.authz.effective_grant.read.resolve.v1"])
                 .unwrap()
                 .is_none()
         );
@@ -221,9 +221,10 @@ mod tests {
 
     #[test]
     fn a_session_cannot_suppress_the_key_capability_floor() {
-        let missing = assess_agent_runtime_scopes(CHAT, ["ak.self.authz.read.check.v1"])
-            .unwrap()
-            .unwrap();
+        let missing =
+            assess_agent_runtime_scopes(CHAT, ["ak.self.authz.effective_grant.read.resolve.v1"])
+                .unwrap()
+                .unwrap();
         assert_eq!(missing.layer, AgentRuntimeScopeLayer::Session);
         assert_eq!(missing.reason, ReasonCode::AgentSessionScopeRefreshRequired);
         assert_eq!(missing.missing_operations.len(), CHAT.len());
@@ -244,7 +245,7 @@ mod tests {
 
     #[test]
     fn authoring_completion_only_expands_selected_capabilities() {
-        let unrelated = "ak.self.authz.read.check.v1";
+        let unrelated = "ak.self.authz.effective_grant.read.resolve.v1";
         assert_eq!(
             complete_agent_runtime_scope([unrelated]).unwrap(),
             [unrelated]

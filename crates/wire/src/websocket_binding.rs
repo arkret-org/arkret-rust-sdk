@@ -38,9 +38,6 @@ pub const WEBSOCKET_AUTHENTICATION: &str = "challenge_dpop_session_v1";
 /// MUST NOT accept it.
 pub const WEBSOCKET_AUTH_METHOD_TOKEN: &str = "ARKRET-WEBSOCKET-AUTH";
 
-/// Legacy replay context label retained only for local connection-slot diagnostics.
-pub const WEBSOCKET_AUTH_REPLAY_CONTEXT: &str = "ak.websocket_auth.v1";
-
 /// Hard ceiling on one reassembled text message, independent of what discovery
 /// or `welcome` advertise (§4). The effective limit is the minimum of the
 /// three; exceeding it closes with [`WebSocketCloseCode::MessageTooBig`].
@@ -778,14 +775,12 @@ impl WebSocketChallengeRecord {
     }
 }
 
-/// Replay ledger key written in the same atomic step that marks a challenge
-/// consumed (§3.1). Reusing the same key, the same nonce or the same
-/// `(connection_id, nonce)` pair MUST fail.
+/// Proof identity checked while the connection owner atomically consumes
+/// its pending `(connection_nonce, nonce)` challenge slot (§3.1).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct WebSocketReplayLedgerKey {
     pub cnf_jkt: String,
     pub jti: String,
-    pub context: String,
 }
 
 impl WebSocketReplayLedgerKey {
@@ -793,17 +788,7 @@ impl WebSocketReplayLedgerKey {
         Self {
             cnf_jkt: cnf_jkt.into(),
             jti: jti.into(),
-            context: WEBSOCKET_AUTH_REPLAY_CONTEXT.to_owned(),
         }
-    }
-
-    /// The ordered triple the fixture pins.
-    pub fn as_triple(&self) -> [&str; 3] {
-        [
-            self.cnf_jkt.as_str(),
-            self.jti.as_str(),
-            self.context.as_str(),
-        ]
     }
 }
 

@@ -2420,10 +2420,28 @@ fn generate_profile_tables(artifacts_dir: &Path) -> Result<GeneratedOutput> {
             .iter()
             .map(|row| string(row, key).map(str::to_owned))
             .collect::<Result<Vec<_>>>()?;
+        if name == "STRING_PROFILES" {
+            writeln!(
+                output,
+                "pub const {name}: &[&str] = {};",
+                string_slice(&values)
+            )?;
+            continue;
+        }
+        let mut names = Vec::new();
+        for value in &values {
+            let constant = associated_name(value, &[]);
+            writeln!(
+                output,
+                "pub const {constant}: &str = {};",
+                rust_string(value)
+            )?;
+            names.push(constant);
+        }
         writeln!(
             output,
-            "pub const {name}: &[&str] = {};",
-            string_slice(&values)
+            "pub const {name}: &[&str] = &[{}];",
+            names.join(", ")
         )?;
     }
     Ok(GeneratedOutput {

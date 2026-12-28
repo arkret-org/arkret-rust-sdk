@@ -73,6 +73,10 @@ fn verification_method() -> DidUrl {
 }
 
 fn accepted(document: &W3cDidDocument) -> AcceptedDidBinding {
+    accepted_for(document, DidBindingPurpose::Principal)
+}
+
+fn accepted_for(document: &W3cDidDocument, purpose: DidBindingPurpose) -> AcceptedDidBinding {
     let receipt = DidBindingEvidenceReceipt::new(
         did().method(),
         document_canonical_digest(document).expect("digest"),
@@ -82,7 +86,7 @@ fn accepted(document: &W3cDidDocument) -> AcceptedDidBinding {
         document,
         VerifiedDidBindingDocumentInput {
             trust_domain: trust_domain(),
-            purpose: DidBindingPurpose::Principal,
+            purpose,
             verification_method: Some(verification_method()),
             history_head: None,
             version_id: None,
@@ -386,6 +390,49 @@ fn verify_with_binding_round_trips() {
     let canonical = br#"{"hello":"world"}"#;
     let jws = sign_native_ed25519(&signing_key(), canonical);
     verify_native_with_binding(canonical, &jws, &verification_method(), &accepted).expect("verify");
+}
+
+#[test]
+fn account_proof_checks_the_signed_challenge_window_only_for_account_binding() {
+    let document = document(&format!("{}#key-1", did()));
+    let binding = accepted_for(&document, DidBindingPurpose::AccountBinding);
+    let at = protocol_now();
+    let challenge = |issued: i64, expires: i64| {
+        arkret_canonical::canonical_json_bytes(&serde_json::json!({
+            "purpose": "account_binding",
+            "issued_at": at + SignedDuration::from_millis(issued),
+            "expires_at": at + SignedDuration::from_millis(expires),
+        }))
+        .unwrap()
+    };
+    for (issued, expires, valid) in [
+        (30_000, 330_000, true),
+        (30_001, 330_001, false),
+        (-299_999, 1, true),
+        (-300_000, 0, false),
+        (0, 300_001, false),
+        (1, 1, false),
+    ] {
+        assert_eq!(
+            verify_account_proof_window(&challenge(issued, expires), at).is_ok(),
+            valid,
+            "issued={issued}, expires={expires}",
+        );
+    }
+    for (issued, expires, valid) in [(0, 60_000, true), (-60_000, 0, false)] {
+        let bytes = challenge(issued, expires);
+        let signature = sign_native_ed25519(&signing_key(), &bytes);
+        let result =
+            verify_native_with_binding(&bytes, &signature, &verification_method(), &binding);
+        if valid {
+            result.unwrap();
+        } else {
+            assert!(matches!(
+                result,
+                Err(BindingVerifyError::AccountProofWindow)
+            ));
+        }
+    }
 }
 
 #[test]

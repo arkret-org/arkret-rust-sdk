@@ -104,6 +104,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn successor_snapshot_and_revoke_use_the_receiving_cut_without_expiry_grace() {
+        let stamp = |ms| Timestamp::from_millisecond(ms).unwrap();
+        for scenario in [
+            Scenario::ActorNewService,
+            Scenario::RealmSnapshot,
+            Scenario::DeviceRevoke,
+        ] {
+            assert!(scenario.accepts_at(stamp(30_000), stamp(0)));
+            assert!(!scenario.accepts_at(stamp(30_001), stamp(0)));
+        }
+        assert!(Scenario::DeviceRevoke.accepts_window(stamp(-60_000), stamp(1), stamp(0)));
+        assert!(!Scenario::DeviceRevoke.accepts_window(stamp(-60_000), stamp(0), stamp(0)));
+        assert!(!Scenario::DeviceRevoke.accepts_window(stamp(1), stamp(1), stamp(0)));
+    }
+
+    #[test]
     fn request_budget_is_not_an_expiry_grace() {
         let stamp = |ms| Timestamp::from_millisecond(ms).unwrap();
         let realm = Scenario::RealmCurrentAssertion;

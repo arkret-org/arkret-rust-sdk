@@ -425,8 +425,8 @@ pub fn spec_json_artifact(path: &str) -> Result<Value> {
 /// Registration wire example based on the protocol's first-generation KAT.
 pub fn registration_authorization_example() -> Result<Value> {
     let vectors = spec_json_artifact("fixtures/crypto-signature-fixture.json")?;
-    let cert =
-        &vectors["transcript_kats"]["ak.endpoint_auth.account_generation_cert.v1"]["carrier"];
+    let cert = &vectors["transcript_kats"]
+        [arkret_wire::DomainSeparationId::ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1]["carrier"];
     Ok(serde_json::json!({
         "device_id": cert["anchor_device_id"],
         "device_public_key_did": "did:key:z6Mko9hTggMwjSTEaJaPUfE6tqcy2xvU6BnNq3e3o8qVBiyH",

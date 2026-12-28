@@ -24,7 +24,7 @@ pub(crate) fn recovery_unlock_method() -> serde_json::Value {
                 "key_agreement_ref": "did:webvh:z6mkfixture:alice.example#backup-hpke-1",
                 "key_agreement_algorithm": "X25519",
                 "public_key_multibase": "z6LSqJx82hap7xzqc4dRzHR7HFy2WCH8Nh7MtyLHwxcxwcTm",
-                "hpke_suites": ["ak.hpke_x25519_aead_chacha20poly1305.v1"],
+                "hpke_suites": [arkret_wire::HpkeSuiteId::X25519_AEAD_CHACHA20POLY1305_V1],
                 "use": "backup_hpke",
                 "not_before": "2026-08-01T00:00:00.000Z",
                 "expires_at": "2027-08-01T00:00:00.000Z"
@@ -35,7 +35,7 @@ pub(crate) fn recovery_unlock_method() -> serde_json::Value {
 
 pub(crate) fn policy() -> serde_json::Value {
     json!({
-        "schema": "ak.schema.recovery_policy.v1",
+        "schema": arkret_wire::SchemaId::RECOVERY_POLICY_V1,
         "policy_id": POLICY_ID,
         "account_id": account_id(),
         "policy_revision": 1,

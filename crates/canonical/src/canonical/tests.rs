@@ -490,17 +490,17 @@ fn domain_prefixed_canonical_digest_matches_registry_known_answer() {
 fn domain_prefixed_canonical_digest_is_order_stable_and_domain_bound() {
     let first = serde_json::json!({"b": 2, "a": 1});
     let reordered = serde_json::json!({"a": 1, "b": 2});
-    let digest = domain_prefixed_canonical_sha256("ak.example.v1", &first).unwrap();
+    let digest = domain_prefixed_canonical_sha256("test.example.v1", &first).unwrap();
     assert_eq!(
         digest,
-        domain_prefixed_canonical_sha256("ak.example.v1", &reordered).unwrap()
+        domain_prefixed_canonical_sha256("test.example.v1", &reordered).unwrap()
     );
     assert_ne!(
         digest,
-        domain_prefixed_canonical_sha256("ak.other.v1", &first).unwrap()
+        domain_prefixed_canonical_sha256("test.other.v1", &first).unwrap()
     );
     assert!(domain_prefixed_canonical_sha256("", &first).is_err());
-    assert!(domain_prefixed_canonical_sha256("ak.example.v1\n", &first).is_err());
+    assert!(domain_prefixed_canonical_sha256("test.example.v1\n", &first).is_err());
 }
 
 #[test]

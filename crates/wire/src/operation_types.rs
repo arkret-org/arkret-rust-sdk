@@ -7,6 +7,22 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
 use crate::DidUrl;
 
+impl crate::ServiceOperationId {
+    /// Stable endpoint projection for OpenAPI and local idempotency keys.
+    pub fn endpoint_id(self) -> &'static str {
+        self.as_str()
+            .strip_suffix(".v1")
+            .expect("registered Service operations are versioned")
+    }
+}
+
+#[test]
+fn endpoint_projections_preserve_each_registered_operation() {
+    for op in crate::ServiceOperationId::ALL {
+        assert_eq!(format!("{}.v1", op.endpoint_id()), op.as_str());
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ProtocolOpaqueId(String);

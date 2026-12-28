@@ -171,6 +171,9 @@ pub enum BindingVerifyError {
     /// The Event envelope could not be canonicalized into signing bytes.
     #[error("event envelope canonicalization failed: {0}")]
     EventCanonicalization(String),
+    /// An organizational account-binding challenge was malformed or outside its signed window.
+    #[error("account binding proof has an invalid issuance or expiry window")]
+    AccountProofWindow,
 }
 
 /// DID Core verification relationship required by a signed object family.
@@ -469,7 +472,9 @@ fn verification_method_controller<'a>(
 ///    `Quarantined` binding stops authorizing signatures without any resolver call);
 /// 2. the presented `verification_method` is the one the binding accepted, when the binding is
 ///    key-specific;
-/// 3. the pinned document still hashes to the binding's `document_digest`.
+/// 3. the pinned document still hashes to the binding's `document_digest`;
+/// 4. an organizational account-binding challenge is current at receipt. The caller still binds the
+///    challenge to the original request and consumes it exactly once.
 pub fn verify_native_with_binding(
     canonical_bytes: &[u8],
     signature: &str,
@@ -505,7 +510,31 @@ pub fn verify_native_with_binding(
         verification_method,
         binding.did(),
         accepted.document(),
-    )
+    )?;
+    if binding.purpose() == DidBindingPurpose::AccountBinding {
+        verify_account_proof_window(canonical_bytes, Timestamp::now())?;
+    }
+    Ok(())
+}
+
+// Existing-identity challenges (identity-did §5.1) carry a signed window.
+// Identity creation uses a separate lease and never enters this path.
+fn verify_account_proof_window(signed: &[u8], now: Timestamp) -> Result<(), BindingVerifyError> {
+    #[derive(serde::Deserialize)]
+    struct Window {
+        issued_at: Timestamp,
+        expires_at: Timestamp,
+    }
+    let window: Window =
+        serde_json::from_slice(signed).map_err(|_| BindingVerifyError::AccountProofWindow)?;
+    if !arkret_wire::ProtocolTimeToleranceScenario::AccountProof.accepts_window(
+        window.issued_at,
+        window.expires_at,
+        now,
+    ) {
+        return Err(BindingVerifyError::AccountProofWindow);
+    }
+    Ok(())
 }
 
 // ============================================================================

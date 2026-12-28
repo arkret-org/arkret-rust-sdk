@@ -136,7 +136,7 @@ pub struct WebSocketAuthVerificationRequest<'a> {
     pub challenge_elapsed: std::time::Duration,
     /// `cnf.jkt` of the presented session grant.
     pub grant_cnf_jkt: &'a str,
-    /// Whether the replay ledger already holds `(cnf.jkt, jti, context)`.
+    /// Whether the replay ledger already holds `(cnf.jkt, jti)`.
     pub replay_ledger_hit: bool,
     pub now: Timestamp,
 }
@@ -382,12 +382,11 @@ mod tests {
         let verified = verify_websocket_auth_proof(&verification(EXPECTED_JWS, &challenge))
             .expect("the KAT verifies");
         assert_eq!(
-            verified.replay_ledger_key.as_triple(),
             [
-                "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k",
-                JTI,
-                "ak.websocket_auth.v1",
-            ]
+                verified.replay_ledger_key.cnf_jkt.as_str(),
+                verified.replay_ledger_key.jti.as_str()
+            ],
+            ["kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k", JTI,]
         );
     }
 

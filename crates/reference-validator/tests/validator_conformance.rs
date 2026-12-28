@@ -768,9 +768,12 @@ fn core_fixtures_and_signed_interop_evidence_verify_cleanly() {
 }
 
 #[tokio::test]
-async fn run_core_interop_fails_closed_when_dpop_session_file_is_missing() {
+async fn run_core_interop_rejects_missing_or_invalid_sessions_without_manufacturing_evidence() {
     let spec_dir = spec_artifacts_dir();
-    let report = run_tier_0_core_interop(&CoreInteropRunConfig {
+    let transcripts = std::env::current_exe()
+        .unwrap()
+        .with_extension("prereq-transcripts");
+    let mut config = CoreInteropRunConfig {
         station_url: "https://127.0.0.1:18443".to_owned(),
         spec_artifacts_dir: spec_dir,
         implementation_id: "coland".to_owned(),
@@ -779,10 +782,40 @@ async fn run_core_interop_fails_closed_when_dpop_session_file_is_missing() {
         dpop_session_file: None,
         tls_ca_pem: None,
         allow_insecure_localhost: false,
-        transcript_output_dir: None,
-    })
-    .await
-    .unwrap();
-    assert_eq!(report.runner_result, "fail");
-    assert!(report.passed_suites.is_empty());
+        transcript_output_dir: Some(transcripts.clone()),
+    };
+    for (file, diagnostic) in [
+        (None, "missing_dpop_session_file"),
+        (
+            Some(transcripts.join("absent.json")),
+            "unreadable_dpop_session_file",
+        ),
+        (
+            Some(config.spec_artifacts_dir.join("README.md")),
+            "invalid_dpop_session_file",
+        ),
+    ] {
+        config.dpop_session_file = file;
+        let err = run_tier_0_core_interop(&config).await.unwrap_err();
+        assert!(
+            matches!(err, arkret_reference_validator::ValidatorError::CliUsage(ref message) if message.starts_with(diagnostic)),
+            "{err}"
+        );
+        for suite in REQUIRED_TIER_0_SUITES {
+            let path = transcripts.join(format!("coland-{suite}-transcript.json"));
+            let records: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            assert_eq!(records.as_array().unwrap().len(), 1);
+            assert_eq!(records[0]["case_id"], format!("{suite}_prerequisite"));
+            assert_eq!(records[0]["passed"], false);
+            assert!(
+                records[0]["detail"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with(diagnostic)
+            );
+            std::fs::remove_file(path).unwrap();
+        }
+        std::fs::remove_dir(&transcripts).unwrap();
+    }
 }

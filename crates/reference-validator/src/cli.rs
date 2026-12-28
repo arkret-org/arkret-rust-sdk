@@ -36,7 +36,7 @@ Subcommands:
   evaluate-authz <authz-input.json|->
   replay-reducer --spec-artifacts <dir> <transcript.json|->
   verify-fixture --spec-artifacts <dir> (<fixture.json> | --all-core)
-  run-core-interop --station-url <url> --spec-artifacts <dir> --implementation-id <id> --implementation-version <ver> --artifact-digest <sha256:64hex> [--dpop-session-file <path>] [--tls-ca-pem <path>] [--allow-insecure-localhost] [--transcript-dir <dir>] --output <report.json>
+  run-core-interop --station-url <url> --spec-artifacts <dir> --implementation-id <id> --implementation-version <ver> --artifact-digest <sha256:64hex> --dpop-session-file <path> [--tls-ca-pem <path>] [--allow-insecure-localhost] [--transcript-dir <dir>] --output <report.json>
   merge-evidence --spec-artifacts <dir> --specification-revision <40hex> [--runner-artifact-digest <sha256:64hex>] [--signing-key-file <path> --issuer-did <did_core_id> --verification-method <did_url>] [--allow-published-fixture-material] --output <core-interop-evidence.json> <report1.json> <report2.json> [reportN.json...]
   verify-evidence --spec-artifacts <dir> [--public-key <multibase|hex|base64url>] [--require-signature] [--allow-published-fixture-material] <core-interop-evidence.json|->
 ";

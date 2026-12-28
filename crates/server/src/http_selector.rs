@@ -82,8 +82,11 @@ pub fn check<'a>(
             Unauthenticated
         });
     }
-    let signed_session =
-        selected == SESSION && high_security && operation.as_str().starts_with("ak.self.");
+    let signed_session = selected == SESSION
+        && high_security
+        && operation
+            .as_str()
+            .starts_with(arkret_wire::runtime_contracts::HIGH_SECURITY_SESSION_OPERATION_PREFIX);
     if signed_session && dpop {
         return Err(Unauthenticated);
     }

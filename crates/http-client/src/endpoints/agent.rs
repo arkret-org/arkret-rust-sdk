@@ -714,8 +714,7 @@ mod tests {
         } = &mut changed
         {
             *agent_key_scope_digest = arkret_wire::Hash::new(
-                arkret_canonical::canonical_sha256(&json!({"actions":["ak.realm.manage"]}))
-                    .unwrap(),
+                arkret_canonical::canonical_sha256(&json!({"actions":["ak.realm.admin"]})).unwrap(),
             )
             .unwrap();
         }

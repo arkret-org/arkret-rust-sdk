@@ -204,12 +204,12 @@ pub use signal::{
 pub use signer_evidence::SignerEvidenceRef;
 pub use string_profiles::*;
 pub use websocket_binding::{
-    WEBSOCKET_AUTH_METHOD_TOKEN, WEBSOCKET_AUTH_REPLAY_CONTEXT, WEBSOCKET_AUTHENTICATION,
-    WEBSOCKET_AUTHENTICATION_DEADLINE_MS, WEBSOCKET_HARD_MAX_FRAME_BYTES,
-    WEBSOCKET_REPLAY_LEDGER_RETENTION_SECONDS, WEBSOCKET_SUBPROTOCOL, WebSocketChallengeRecord,
-    WebSocketCloseCode, WebSocketDpopClaims, WebSocketDpopProof, WebSocketDpopProtectedHeader,
-    WebSocketDpopPublicJwk, WebSocketOperationId, WebSocketReplayLedgerKey,
-    WebSocketTransportError, canonical_http_origin, validate_websocket_base_url,
+    WEBSOCKET_AUTH_METHOD_TOKEN, WEBSOCKET_AUTHENTICATION, WEBSOCKET_AUTHENTICATION_DEADLINE_MS,
+    WEBSOCKET_HARD_MAX_FRAME_BYTES, WEBSOCKET_REPLAY_LEDGER_RETENTION_SECONDS,
+    WEBSOCKET_SUBPROTOCOL, WebSocketChallengeRecord, WebSocketCloseCode, WebSocketDpopClaims,
+    WebSocketDpopProof, WebSocketDpopProtectedHeader, WebSocketDpopPublicJwk, WebSocketOperationId,
+    WebSocketReplayLedgerKey, WebSocketTransportError, canonical_http_origin,
+    validate_websocket_base_url,
 };
 pub use webvh_parameters::{
     did_webvh_v1_effective_portable, validate_did_webvh_v1_parameter_names,

@@ -177,7 +177,7 @@ impl ContactCeremonyFixture {
                 granted_to_peer_scopes: vec![ContactScope::Invite, ContactScope::DirectMessage],
                 introduction_evidence_digest: Hash::new(
                     arkret_canonical::domain_prefixed_canonical_sha256(
-                        "ak.contact.introduction_evidence.v1",
+                        arkret_wire::DomainSeparationId::CONTACT_INTRODUCTION_EVIDENCE_V1,
                         &intro,
                     )?,
                 )?,
@@ -213,7 +213,7 @@ impl ContactCeremonyFixture {
         };
         core.validate_canonical_order()?;
         let round_id = Hash::new(arkret_canonical::domain_prefixed_canonical_sha256(
-            "ak.contact.round.v1",
+            arkret_wire::DomainSeparationId::CONTACT_ROUND_V1,
             &core,
         )?)?;
         let accepted = responder.event::<event_spec::ContactAccepted>(

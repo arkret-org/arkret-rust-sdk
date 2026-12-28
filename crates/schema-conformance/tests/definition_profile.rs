@@ -37,7 +37,7 @@ fn definition_matches_wrapper_and_independent_meta_schema() {
         "ak.schema..v1",
         "ak.schema.UPPER.v1",
         "ak.schema.foo.v",
-        "ak.schema.x_0.y.v10",
+        "ak.schema.x_0.y.v1",
         "",
     ] {
         payload["value"]["$id"] = json!(id);

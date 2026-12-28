@@ -68,7 +68,10 @@ fn owner_role_must_not_cover(
     action.root_control_only
         || action.subject_only
         || action.category == "personal"
-        || action.action.as_str().starts_with("ak.self.")
+        || action
+            .action
+            .as_str()
+            .starts_with(arkret_wire::runtime_contracts::HIGH_SECURITY_SESSION_OPERATION_PREFIX)
 }
 
 fn descriptor(

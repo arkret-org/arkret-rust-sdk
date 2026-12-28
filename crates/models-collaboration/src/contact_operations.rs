@@ -311,7 +311,7 @@ impl RequestAcceptanceReceipt {
         core.validate()?;
         let unsigned = UnsignedRequestAcceptanceReceipt { core };
         let signature = sign(&contact_signature_bytes(
-            "ak.contact.request_acceptance_receipt.v1",
+            arkret_wire::DomainSeparationId::CONTACT_REQUEST_ACCEPTANCE_RECEIPT_V1,
             &unsigned,
         )?)?;
         validate_contact_signature(&signature)?;
@@ -324,7 +324,7 @@ impl RequestAcceptanceReceipt {
     /// Exact non-recursive transcript signed by the accepting source Station.
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
         contact_signature_bytes(
-            "ak.contact.request_acceptance_receipt.v1",
+            arkret_wire::DomainSeparationId::CONTACT_REQUEST_ACCEPTANCE_RECEIPT_V1,
             &UnsignedRequestAcceptanceReceipt {
                 core: self.core.clone(),
             },
@@ -493,7 +493,7 @@ impl ContactCurrentProof {
             cache_expires_at,
         };
         let signature = sign(&contact_signature_bytes(
-            "ak.contact.contact_current_proof.v1",
+            arkret_wire::DomainSeparationId::CONTACT_CONTACT_CURRENT_PROOF_V1,
             &unsigned,
         )?)?;
         validate_contact_signature(&signature)?;
@@ -515,7 +515,7 @@ impl ContactCurrentProof {
     }
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
         contact_signature_bytes(
-            "ak.contact.contact_current_proof.v1",
+            arkret_wire::DomainSeparationId::CONTACT_CONTACT_CURRENT_PROOF_V1,
             &UnsignedContactCurrentProof {
                 trust_domain_id: self.trust_domain_id.clone(),
                 holder: self.holder.clone(),
@@ -568,7 +568,7 @@ impl ContactRound {
     pub fn compute_id(&self) -> arkret_wire::Result<Hash> {
         self.validate_canonical_order()?;
         Hash::new(arkret_canonical::domain_prefixed_canonical_sha256(
-            "ak.contact.round.v1",
+            arkret_wire::DomainSeparationId::CONTACT_ROUND_V1,
             self,
         )?)
         .map_err(Into::into)
@@ -702,7 +702,7 @@ impl NormalResponseAcceptanceReceipt {
             issuer_id,
         };
         let signature = sign(&contact_signature_bytes(
-            "ak.contact.normal_response_acceptance_receipt.v1",
+            arkret_wire::DomainSeparationId::CONTACT_NORMAL_RESPONSE_ACCEPTANCE_RECEIPT_V1,
             &unsigned,
         )?)?;
         validate_contact_signature(&signature)?;
@@ -722,7 +722,7 @@ impl NormalResponseAcceptanceReceipt {
     }
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
         contact_signature_bytes(
-            "ak.contact.normal_response_acceptance_receipt.v1",
+            arkret_wire::DomainSeparationId::CONTACT_NORMAL_RESPONSE_ACCEPTANCE_RECEIPT_V1,
             &UnsignedNormalResponseAcceptanceReceipt {
                 trust_domain_id: self.trust_domain_id.clone(),
                 initial_contact_round_digest: self.initial_contact_round_digest.clone(),

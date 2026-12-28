@@ -15,7 +15,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use ed25519_dalek::Signer as _;
 use serde::Serialize;
 
-const SERVER_TRANSCRIPT: &str = "ak.device_pairing.challenge.v1";
+const SERVER_TRANSCRIPT: &str = arkret_wire::DomainSeparationId::DEVICE_PAIRING_CHALLENGE_V1;
 
 #[derive(Clone, Debug)]
 pub struct ServerDevicePairingChallenge {

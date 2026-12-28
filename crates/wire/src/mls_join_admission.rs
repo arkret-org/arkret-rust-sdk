@@ -404,7 +404,7 @@ impl MlsJoinKeypackageGrant {
         event.verify_event_id_matches_content_with_digest_suite(DigestSuite::Sha256)?;
         let target = &self.target.actor_id;
         let membership = match event.kind.as_str() {
-            "ak.member.state" => {
+            crate::event_kind_str::MEMBER_STATE => {
                 event
                     .payload
                     .get("membership")
@@ -414,12 +414,12 @@ impl MlsJoinKeypackageGrant {
             }
             // governance-objects §5.3: a directed acceptance names its
             // account only in the envelope. Admission checks the stored target.
-            "ak.invite.accept" => {
+            crate::event_kind_str::INVITE_ACCEPT => {
                 &event.actor_id == target
                     && target.as_account_id().is_some()
                     && event.payload.get("invitee_account_id").is_none()
             }
-            "ak.realm_invite_link.accept" => {
+            crate::event_kind_str::REALM_INVITE_LINK_ACCEPT => {
                 // The link proof binds the signed envelope's complete account.
                 // Only the accepted use record carries a separate subject.
                 &event.actor_id == target

@@ -88,6 +88,14 @@ pub fn validate_hlc_future_drift(hlc: &str, current_time_ms: u64) -> Result<HlcF
     validate_physical_drift(parts.physical_ms, current_time_ms)
 }
 
+/// Whether a host should flag this observation alongside its independent hard-limit decision.
+pub fn physical_drift_warning(physical_ms: u64, current_time_ms: u64) -> bool {
+    let ahead = physical_ms.saturating_sub(current_time_ms);
+    !crate::ProtocolTimeToleranceScenario::HlcWarning
+        .rule()
+        .accepts_future_offset_ms(i64::try_from(ahead).unwrap_or(i64::MAX))
+}
+
 /// Validate a physical input or durable floor before any state is published.
 pub fn validate_physical_drift(physical_ms: u64, current_time_ms: u64) -> Result<HlcFutureDrift> {
     use crate::ProtocolTimeToleranceScenario as Clock;
@@ -213,6 +221,11 @@ mod tests {
             validate_hlc_future_drift(&within_expected, current).unwrap(),
             HlcFutureDrift::Accept
         );
+        let limit = current + AUTHORIZATION_START_MS as u64;
+        assert!(!physical_drift_warning(current - 1, current));
+        assert!(!physical_drift_warning(limit, current));
+        assert!(physical_drift_warning(limit + 1, current));
+        assert!(physical_drift_warning(u64::MAX, current));
         assert!(validate_hlc_future_drift(&hard_reject, current).is_err());
     }
 

@@ -181,8 +181,8 @@ impl RealmAuthorityKeyDirectory for KeyDirAdapter<'_> {
 
 /// Execute all five Tier 0 behavioral suites against `--station-url`.
 ///
-/// Fails closed (`runner_result: "fail"`, never fabricating `"pass"`) whenever
-/// `--dpop-session-file` is omitted, unreadable, or any required suite case fails.
+/// A report requires the digest of an observed Station Describe response.
+/// Failed prerequisites produce diagnostics only, never synthetic evidence.
 pub async fn run_tier_0_core_interop(
     config: &CoreInteropRunConfig,
 ) -> Result<ImplementationInteropReport> {
@@ -202,45 +202,20 @@ pub async fn run_tier_0_core_interop(
     let (tier_0_profiles, _) = load_tier_0_contract_node(&config.spec_artifacts_dir)?;
     let verifier = ReferenceEventVerifier::from_spec_artifacts(&config.spec_artifacts_dir)?;
 
-    let fallback_describe_digest = sha256_digest(
-        format!(
-            "unavailable_describe:{}:{}",
-            config.implementation_id, config.station_url
-        )
-        .as_bytes(),
-    );
-
-    // Fail-closed immediately if --dpop-session-file is missing or invalid.
-    let Some(session_path) = config.dpop_session_file.as_ref() else {
-        return Ok(build_failed_prereq_report(
+    let session_path = config.dpop_session_file.as_ref().ok_or_else(|| {
+        prerequisite_failure(config, "missing_dpop_session_file: Tier 0 requires RFC 9449 DPoP credentials (--dpop-session-file)".to_owned())
+    })?;
+    let session_bytes = std::fs::read(session_path).map_err(|err| {
+        prerequisite_failure(
             config,
-            fallback_describe_digest,
-            "missing_dpop_session_file: Tier 0 requires RFC 9449 DPoP credentials (--dpop-session-file)",
-        ));
-    };
-    let session_bytes = match std::fs::read(session_path) {
-        Ok(bytes) => bytes,
-        Err(err) => {
-            return Ok(build_failed_prereq_report(
-                config,
-                fallback_describe_digest,
-                &format!(
-                    "unreadable_dpop_session_file '{}': {err}",
-                    session_path.display()
-                ),
-            ));
-        }
-    };
-    let session_cfg = match parse_dpop_session_file(&session_bytes) {
-        Ok(cfg) => cfg,
-        Err(err) => {
-            return Ok(build_failed_prereq_report(
-                config,
-                fallback_describe_digest,
-                &format!("invalid_dpop_session_file: {err}"),
-            ));
-        }
-    };
+            format!(
+                "unreadable_dpop_session_file '{}': {err}",
+                session_path.display()
+            ),
+        )
+    })?;
+    let session_cfg = parse_dpop_session_file(&session_bytes)
+        .map_err(|err| prerequisite_failure(config, format!("invalid_dpop_session_file: {err}")))?;
 
     let ca_certs = load_optional_ca_certs(config.tls_ca_pem.as_deref())?;
     let unauthenticated_client =
@@ -262,10 +237,9 @@ pub async fn run_tier_0_core_interop(
     };
 
     let mut suite_results = Vec::with_capacity(REQUIRED_TIER_0_SUITES.len());
-    let mut service_describe_digest = fallback_describe_digest;
 
     // Suite 1: core_event_store
-    let (s1_report, s1_describe_digest, claimed_tier_0_profiles, mut shared_state) =
+    let (s1_report, service_describe_digest, claimed_tier_0_profiles, mut shared_state) =
         execute_core_event_store_suite(
             config,
             &verifier,
@@ -274,10 +248,7 @@ pub async fn run_tier_0_core_interop(
             &primary,
             &session_cfg,
         )
-        .await;
-    if let Some(d) = s1_describe_digest {
-        service_describe_digest = d;
-    }
+        .await?;
     suite_results.push(s1_report);
 
     // Suite 2: sync
@@ -287,20 +258,22 @@ pub async fn run_tier_0_core_interop(
         &primary,
         shared_state.as_mut(),
     )
-    .await;
+    .await?;
     suite_results.push(s2_report);
 
     // Suite 3: state
-    let s3_report = execute_state_suite(config, &verifier, &primary, shared_state.as_mut()).await;
+    let s3_report = execute_state_suite(config, &verifier, &primary, shared_state.as_mut()).await?;
     suite_results.push(s3_report);
 
     // Suite 4: capability
     let s4_report =
-        execute_capability_suite(config, &primary, secondary.as_ref(), shared_state.as_mut()).await;
+        execute_capability_suite(config, &primary, secondary.as_ref(), shared_state.as_mut())
+            .await?;
     suite_results.push(s4_report);
 
     // Suite 5: security_negative
-    let s5_report = execute_security_negative_suite(config, &primary, shared_state.as_ref()).await;
+    let s5_report =
+        execute_security_negative_suite(config, &primary, shared_state.as_ref()).await?;
     suite_results.push(s5_report);
 
     let passed_suites: Vec<String> = suite_results
@@ -336,19 +309,18 @@ async fn execute_core_event_store_suite(
     unauth_client: &Client,
     primary: &LiveActorHandle,
     session_cfg: &DpopSessionFileConfig,
-) -> (
+) -> Result<(
     SuiteExecutionReport,
-    Option<String>,
+    String,
     Vec<String>,
     Option<SharedInteropState>,
-) {
+)> {
     let mut records = Vec::new();
-    let mut describe_digest_opt: Option<String> = None;
     let mut claimed_tier_0 = Vec::new();
 
     // Case 1: GET /_arkret/describe?service_kind=station schema + Tier 0 profile closure + no Tier
     // 2 bridge lock.
-    let describe = match unauth_client.describe_for_role(ServiceKind::Station).await {
+    let (describe, digest) = match unauth_client.describe_for_role(ServiceKind::Station).await {
         Ok(desc) => {
             let desc_val = serde_json::to_value(&desc).unwrap_or(Value::Null);
             let schema_ok = verifier
@@ -356,9 +328,7 @@ async fn execute_core_event_store_suite(
                 .validate_value(SchemaId::SERVICE_DESCRIBE_V1, &desc_val)
                 .is_ok();
             let proto_ok = desc.protocol_version == ServiceProtocolVersion::V1;
-            if let Ok(jcs) = canonical_json_bytes(&desc) {
-                describe_digest_opt = Some(sha256_digest(&jcs));
-            }
+            let digest = sha256_digest(&canonical_json_bytes(&desc)?);
             for prof in &desc.supported_profiles {
                 let s = prof.as_str();
                 if tier_0_profiles.contains(s) {
@@ -380,7 +350,7 @@ async fn execute_core_event_store_suite(
                         claimed_tier_0.len()
                     ),
                 });
-                Some(desc)
+                (Some(desc), digest)
             } else {
                 records.push(CaseTranscriptRecord {
                     case_id: "service_describe_station_tier_0_contract".to_owned(),
@@ -389,22 +359,24 @@ async fn execute_core_event_store_suite(
                         "describe failed Tier 0 check: schema_ok={schema_ok}, proto_ok={proto_ok}, has_core_profile={has_core_profile}"
                     ),
                 });
-                None
+                (None, digest)
             }
         }
         Err(err) => {
+            let detail = format!("GET /_arkret/describe?service_kind=station failed: {err}");
             records.push(CaseTranscriptRecord {
                 case_id: "service_describe_station_tier_0_contract".to_owned(),
                 passed: false,
-                detail: format!("GET /_arkret/describe?service_kind=station failed: {err}"),
+                detail: detail.clone(),
             });
-            None
+            write_transcript("core_event_store", &records, config);
+            return Err(ValidatorError::Protocol(detail));
         }
     };
 
     let Some(describe) = describe else {
-        let report = finalize_suite_report("core_event_store", &records, config);
-        return (report, describe_digest_opt, claimed_tier_0, None);
+        let report = finalize_suite_report("core_event_store", &records, config)?;
+        return Ok((report, digest, claimed_tier_0, None));
     };
 
     // Resolve Station authority signing keys via open_service_resolution + session overrides.
@@ -464,8 +436,8 @@ async fn execute_core_event_store_suite(
                 passed: false,
                 detail: format!("failed to build signed realm bootstrap: {err}"),
             });
-            let report = finalize_suite_report("core_event_store", &records, config);
-            return (report, describe_digest_opt, claimed_tier_0, None);
+            let report = finalize_suite_report("core_event_store", &records, config)?;
+            return Ok((report, digest, claimed_tier_0, None));
         }
     };
 
@@ -522,8 +494,8 @@ async fn execute_core_event_store_suite(
     };
 
     let Some(commits) = commits else {
-        let report = finalize_suite_report("core_event_store", &records, config);
-        return (report, describe_digest_opt, claimed_tier_0, None);
+        let report = finalize_suite_report("core_event_store", &records, config)?;
+        return Ok((report, digest, claimed_tier_0, None));
     };
     let genesis_commit = commits[0].clone();
     let last_bootstrap_commit = commits
@@ -644,8 +616,8 @@ async fn execute_core_event_store_suite(
         primary_strand_commit: None,
     };
 
-    let report = finalize_suite_report("core_event_store", &records, config);
-    (report, describe_digest_opt, claimed_tier_0, Some(shared))
+    let report = finalize_suite_report("core_event_store", &records, config)?;
+    Ok((report, digest, claimed_tier_0, Some(shared)))
 }
 
 async fn execute_sync_suite(
@@ -653,7 +625,7 @@ async fn execute_sync_suite(
     unauth_client: &Client,
     primary: &LiveActorHandle,
     shared: Option<&mut SharedInteropState>,
-) -> SuiteExecutionReport {
+) -> Result<SuiteExecutionReport> {
     let mut records = Vec::new();
     let Some(shared) = shared else {
         records.push(CaseTranscriptRecord {
@@ -842,7 +814,7 @@ async fn execute_state_suite(
     verifier: &ReferenceEventVerifier,
     primary: &LiveActorHandle,
     shared: Option<&mut SharedInteropState>,
-) -> SuiteExecutionReport {
+) -> Result<SuiteExecutionReport> {
     let mut records = Vec::new();
     let Some(shared) = shared else {
         records.push(CaseTranscriptRecord {
@@ -860,17 +832,17 @@ async fn execute_state_suite(
     // Issue self-grant to founder for collaboration object actions not directly covered by
     // ak.realm.owner.
     let needed_kinds = [
-        "ak.space.create",
-        "ak.space.update",
-        "ak.space.archive",
-        "ak.space.restore",
-        "ak.strand.create",
-        "ak.strand.update",
-        "ak.strand.archive",
-        "ak.strand.restore",
-        "ak.message.create",
-        "ak.message.revise",
-        "ak.reaction.add",
+        arkret_wire::event_kind_str::SPACE_CREATE,
+        arkret_wire::event_kind_str::SPACE_UPDATE,
+        arkret_wire::event_kind_str::SPACE_ARCHIVE,
+        arkret_wire::event_kind_str::SPACE_RESTORE,
+        arkret_wire::event_kind_str::STRAND_CREATE,
+        arkret_wire::event_kind_str::STRAND_UPDATE,
+        arkret_wire::event_kind_str::STRAND_ARCHIVE,
+        arkret_wire::event_kind_str::STRAND_RESTORE,
+        arkret_wire::event_kind_str::MESSAGE_CREATE,
+        arkret_wire::event_kind_str::MESSAGE_REVISE,
+        arkret_wire::event_kind_str::REACTION_ADD,
     ];
     let mut self_actions = Vec::new();
     for kind in needed_kinds {
@@ -957,7 +929,7 @@ async fn execute_state_suite(
         scope.clone(),
         SpaceCreatePayload::new(space_obj),
         founder_stamp_for(
-            "ak.space.create",
+            arkret_wire::event_kind_str::SPACE_CREATE,
             &shared.realm_id,
             shared.founder_grant_id.as_ref(),
         ),
@@ -985,7 +957,7 @@ async fn execute_state_suite(
             scope.clone(),
             space_upd_payload,
             founder_stamp_for(
-                "ak.space.update",
+                arkret_wire::event_kind_str::SPACE_UPDATE,
                 &shared.realm_id,
                 shared.founder_grant_id.as_ref(),
             ),
@@ -1007,7 +979,7 @@ async fn execute_state_suite(
                         effective_at: None,
                     },
                     founder_stamp_for(
-                        "ak.space.archive",
+                        arkret_wire::event_kind_str::SPACE_ARCHIVE,
                         &shared.realm_id,
                         shared.founder_grant_id.as_ref(),
                     ),
@@ -1028,7 +1000,7 @@ async fn execute_state_suite(
                                 effective_at: None,
                             },
                             founder_stamp_for(
-                                "ak.space.restore",
+                                arkret_wire::event_kind_str::SPACE_RESTORE,
                                 &shared.realm_id,
                                 shared.founder_grant_id.as_ref(),
                             ),
@@ -1077,7 +1049,7 @@ async fn execute_state_suite(
         scope.clone(),
         strand_payload,
         founder_stamp_for(
-            "ak.strand.create",
+            arkret_wire::event_kind_str::STRAND_CREATE,
             &shared.realm_id,
             shared.founder_grant_id.as_ref(),
         ),
@@ -1106,7 +1078,7 @@ async fn execute_state_suite(
                 scope.clone(),
                 strand_upd,
                 founder_stamp_for(
-                    "ak.strand.update",
+                    arkret_wire::event_kind_str::STRAND_UPDATE,
                     &shared.realm_id,
                     shared.founder_grant_id.as_ref(),
                 ),
@@ -1128,7 +1100,7 @@ async fn execute_state_suite(
                             reason: Some("archive strand".to_owned()),
                         },
                         founder_stamp_for(
-                            "ak.strand.archive",
+                            arkret_wire::event_kind_str::STRAND_ARCHIVE,
                             &shared.realm_id,
                             shared.founder_grant_id.as_ref(),
                         ),
@@ -1148,7 +1120,7 @@ async fn execute_state_suite(
                                     reason: Some("restore strand".to_owned()),
                                 },
                                 founder_stamp_for(
-                                    "ak.strand.restore",
+                                    arkret_wire::event_kind_str::STRAND_RESTORE,
                                     &shared.realm_id,
                                     shared.founder_grant_id.as_ref(),
                                 ),
@@ -1195,7 +1167,7 @@ async fn execute_state_suite(
                         scope.clone(),
                         stale_upd,
                         founder_stamp_for(
-                            "ak.strand.update",
+                            arkret_wire::event_kind_str::STRAND_UPDATE,
                             &shared.realm_id,
                             shared.founder_grant_id.as_ref(),
                         ),
@@ -1241,7 +1213,7 @@ async fn execute_state_suite(
             scope.clone(),
             msg_payload,
             founder_stamp_for(
-                "ak.message.create",
+                arkret_wire::event_kind_str::MESSAGE_CREATE,
                 &shared.realm_id,
                 shared.founder_grant_id.as_ref(),
             ),
@@ -1276,7 +1248,7 @@ async fn execute_state_suite(
                     scope.clone(),
                     revise_payload,
                     founder_stamp_for(
-                        "ak.message.revise",
+                        arkret_wire::event_kind_str::MESSAGE_REVISE,
                         &shared.realm_id,
                         shared.founder_grant_id.as_ref(),
                     ),
@@ -1302,7 +1274,7 @@ async fn execute_state_suite(
                     scope,
                     reaction_payload,
                     founder_stamp_for(
-                        "ak.reaction.add",
+                        arkret_wire::event_kind_str::REACTION_ADD,
                         &shared.realm_id,
                         shared.founder_grant_id.as_ref(),
                     ),
@@ -1343,7 +1315,7 @@ async fn execute_capability_suite(
     primary: &LiveActorHandle,
     secondary: Option<&LiveActorHandle>,
     shared: Option<&mut SharedInteropState>,
-) -> SuiteExecutionReport {
+) -> Result<SuiteExecutionReport> {
     let mut records = Vec::new();
     let Some(shared) = shared else {
         records.push(CaseTranscriptRecord {
@@ -1422,8 +1394,8 @@ async fn execute_capability_suite(
         return finalize_suite_report("capability", &records, config);
     }
 
-    let msg_action = registered_grant_action_for_kind("ak.message.create")
-        .unwrap_or_else(|| "ak.message.create".to_owned());
+    let msg_action = registered_grant_action_for_kind(arkret_wire::event_kind_str::MESSAGE_CREATE)
+        .unwrap_or_else(|| arkret_wire::CapabilityActionId::MESSAGE_CREATE.to_owned());
     let target_selector = WireResourceSelector::strand(shared.realm_id.clone(), strand_id.clone());
     let grant_body = CapabilityGrantCreateBody {
         schema: SchemaId::CAPABILITY_V1.to_owned(),
@@ -1570,7 +1542,7 @@ async fn execute_security_negative_suite(
     config: &CoreInteropRunConfig,
     primary: &LiveActorHandle,
     shared: Option<&SharedInteropState>,
-) -> SuiteExecutionReport {
+) -> Result<SuiteExecutionReport> {
     let mut records = Vec::new();
     let viewer_url = primary
         .base_url
@@ -2246,7 +2218,7 @@ fn finalize_suite_report(
     suite_name: &str,
     records: &[CaseTranscriptRecord],
     config: &CoreInteropRunConfig,
-) -> SuiteExecutionReport {
+) -> Result<SuiteExecutionReport> {
     let executed = records.len() as u64;
     let passed = records.iter().filter(|r| r.passed).count() as u64;
     let failed = executed.saturating_sub(passed);
@@ -2256,10 +2228,24 @@ fn finalize_suite_report(
         "fail"
     };
 
-    let jcs_transcript =
-        canonical_json_bytes(&records).unwrap_or_else(|_| suite_name.as_bytes().to_vec());
-    let transcript_digest = sha256_digest(&jcs_transcript);
+    let transcript_digest = sha256_digest(&canonical_json_bytes(&records)?);
+    write_transcript(suite_name, records, config);
 
+    Ok(SuiteExecutionReport {
+        suite: suite_name.to_owned(),
+        verdict: verdict.to_owned(),
+        executed_cases: executed,
+        passed_cases: passed,
+        failed_cases: failed,
+        transcript_digest,
+    })
+}
+
+fn write_transcript(
+    suite_name: &str,
+    records: &[CaseTranscriptRecord],
+    config: &CoreInteropRunConfig,
+) {
     if let Some(dir) = &config.transcript_output_dir
         && std::fs::create_dir_all(dir).is_ok()
     {
@@ -2271,43 +2257,18 @@ fn finalize_suite_report(
             let _ = std::fs::write(out_path, pretty);
         }
     }
-
-    SuiteExecutionReport {
-        suite: suite_name.to_owned(),
-        verdict: verdict.to_owned(),
-        executed_cases: executed,
-        passed_cases: passed,
-        failed_cases: failed,
-        transcript_digest,
-    }
 }
 
-fn build_failed_prereq_report(
-    config: &CoreInteropRunConfig,
-    describe_digest: String,
-    diagnostic: &str,
-) -> ImplementationInteropReport {
-    let suite_results: Vec<SuiteExecutionReport> = REQUIRED_TIER_0_SUITES
-        .iter()
-        .map(|suite| {
-            let rec = vec![CaseTranscriptRecord {
+fn prerequisite_failure(config: &CoreInteropRunConfig, diagnostic: String) -> ValidatorError {
+    if config.transcript_output_dir.is_some() {
+        for suite in REQUIRED_TIER_0_SUITES {
+            let records = [CaseTranscriptRecord {
                 case_id: format!("{suite}_prerequisite"),
                 passed: false,
-                detail: diagnostic.to_owned(),
+                detail: diagnostic.clone(),
             }];
-            finalize_suite_report(suite, &rec, config)
-        })
-        .collect();
-
-    ImplementationInteropReport {
-        implementation_id: config.implementation_id.clone(),
-        implementation_version: config.implementation_version.clone(),
-        artifact_digest: config.artifact_digest.clone(),
-        service_describe_digest: describe_digest,
-        client_session_authentication: "rfc9449_dpop".to_owned(),
-        claimed_tier_0_profiles: Vec::new(),
-        runner_result: "fail".to_owned(),
-        passed_suites: Vec::new(),
-        suite_results,
+            write_transcript(suite, &records, config);
+        }
     }
+    ValidatorError::CliUsage(diagnostic)
 }

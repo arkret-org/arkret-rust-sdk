@@ -157,7 +157,7 @@ impl RecoveryCompletionGrantRequestBody {
     pub fn operation_identity(&self, issuer_id: &DidCoreId) -> Result<Vec<u8>> {
         arkret_canonical::canonical_json_bytes(&serde_json::json!({
             "issuer_id": issuer_id,
-            "operation": "ak.gate.account.recovery_completion_grant.command.issue.v1",
+            "operation": arkret_wire::ServiceOperationId::GATE_ACCOUNT_RECOVERY_COMPLETION_GRANT_COMMAND_ISSUE_V1,
             "account_id": self.accepted_device_possession_proof.account_id,
             "transaction_id": self.transaction_id,
         }))

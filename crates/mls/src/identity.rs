@@ -191,7 +191,8 @@ fn project_claim_key_package(
 /// upstream drift fails loudly rather than reaching the wire.
 pub const ARKRET_MLS_CIPHERSUITE_CANONICAL_ID: &str =
     "MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519";
-pub const ARKRET_MLS_KEY_PACKAGE_CAPABILITIES: &[&str] = &["ak.content.v1", "mimi.content.v1"];
+pub const ARKRET_MLS_KEY_PACKAGE_CAPABILITIES: &[&str] =
+    arkret_models_crypto::ACTIVE_KEYPACKAGE_CAPABILITIES;
 
 const ARKRET_OPENMLS_IDENTITY_STATE_SNAPSHOT: &str = "arkret-openmls-identity-state-v1";
 
