@@ -361,6 +361,23 @@ pub(super) fn validate_peer_claim_fields(
     {
         return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
     }
+    if let Some(allocation) = &request.sidecar_device_allocation
+        && (!(1..=arkret_canonical::serde_helpers::json_safe_u64::MAX_JSON_SAFE_UINT)
+            .contains(&allocation.device_generation)
+            || request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
+            || !matches!(request.intended_scope, ScopeRef::Realm { .. })
+            || request.target_account_id.is_none()
+            || request.target_account_id != request.requester_account_id
+            || request.target_device_ids.len() != 1
+            || request.leaf_allocation.is_some()
+            || request.target_membership_commit_id.is_some()
+            || request.target_keypackage_ref.is_some()
+            || request.last_resort_allowed == Some(true)
+            || request.pair_key.is_some()
+            || request.strand_id.is_some())
+    {
+        return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
+    }
     if request.leaf_allocation.is_some()
         && (request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
             || !matches!(request.intended_scope, ScopeRef::Realm { .. })

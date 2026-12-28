@@ -20433,6 +20433,12 @@
       "reason": "MlsReplacedLeaf belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
     },
     {
+      "rust_type": "crates/models-crypto/src/http_bodies/claim.rs::SidecarDeviceAllocation",
+      "schema": "keypackage-operations.schema.json#/$defs/sidecar_device_allocation",
+      "category": "domain_semantics",
+      "reason": "SidecarDeviceAllocation binds the exact device generation, MLS state and permission revision in the signed owner claim. The claim model validates mutually exclusive allocation paths."
+    },
+    {
       "rust_type": "crates/wire/src/mls_join_admission.rs::MlsLeafAllocation",
       "schema": "keypackage-operations.schema.json#/$defs/mls_leaf_allocation",
       "category": "domain_semantics",

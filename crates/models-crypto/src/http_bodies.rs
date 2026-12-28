@@ -247,8 +247,8 @@ impl KeyPackagesUploadResponseBody {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PeerKeyPackageClaimPurpose {
-    /// For a personal Sidecar, the owner claims locally at H for the exact
-    /// private group and enrolled Agent under the owner's Human PCR.
+    /// Personal Sidecar claims are local to the owner's home Station and
+    /// target an enrolled Agent or an explicitly authorized sibling device.
     RealmMembership,
     DirectConversation,
     CallParticipation,
@@ -388,6 +388,12 @@ pub struct PeerKeyPackagesClaimFields {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub leaf_allocation: Option<Box<arkret_wire::MlsLeafAllocation>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sidecar_device_allocation: Option<Box<SidecarDeviceAllocation>>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

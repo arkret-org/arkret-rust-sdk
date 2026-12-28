@@ -40,6 +40,12 @@ pub(crate) fn validate_record_for_request(
         .as_ref()
         .map(arkret_wire::Hash::as_str)
         != digest.as_deref()
+        || request
+            .sidecar_device_allocation
+            .as_ref()
+            .is_some_and(|allocation| {
+                allocation.device_authorize_event_id != attestation.authorization_event_ref
+            })
         || attestation.target_membership_commit_id != request.target_membership_commit_id
         || attestation.intended_scope != request.intended_scope
         || attestation.mls_group_id != request.mls_group_id

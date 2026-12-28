@@ -300,3 +300,122 @@ fn portable_claim_uses_the_original_destination_signature_and_exact_membership()
             .is_err()
     );
 }
+
+fn sibling_request() -> Value {
+    let mut value = fixture()["request"].clone();
+    value["target_account_id"] = value["requester_account_id"].clone();
+    value["service_binding"]["destination_id"] = value["service_binding"]["source_id"].clone();
+    let event = |b| {
+        arkret_wire::EventId::from_digest(arkret_canonical::canonical::DigestSuite::Sha256, [b; 32])
+    };
+    value["sidecar_device_allocation"] = json!({
+        "device_generation": 2,
+        "device_authorize_event_id": event(1),
+        "genesis_event_id": event(2),
+        "base_group_state_event_id": event(3),
+        "epoch": "0"
+    });
+    value
+}
+
+#[test]
+fn sidecar_sibling_authorization_and_digest_cover_the_complete_allocation() {
+    let value = sibling_request();
+    let inputs = |v: Value| {
+        let body: KeyPackagesClaimRequestBody = serde_json::from_value(v.clone()).unwrap();
+        body.validate_shape().unwrap();
+        assert_eq!(serde_json::to_value(&body).unwrap(), v);
+        let unsigned = body.unsigned_request();
+        assert_eq!(
+            serde_json::to_value(&unsigned).unwrap()["sidecar_device_allocation"],
+            v["sidecar_device_allocation"]
+        );
+        (
+            keypackage_claim_authorization_signing_bytes(
+                &unsigned,
+                &body.service_binding,
+                &body.requester_authorization,
+            )
+            .unwrap(),
+            arkret_canonical::canonical_sha256(&body).unwrap(),
+        )
+    };
+    let baseline = inputs(value.clone());
+    let event = json!(arkret_wire::EventId::from_digest(
+        arkret_canonical::canonical::DigestSuite::Sha256,
+        [9; 32]
+    ));
+    for (key, alternate) in [
+        ("device_generation", json!(3)),
+        ("device_authorize_event_id", event.clone()),
+        ("genesis_event_id", event.clone()),
+        ("base_group_state_event_id", event),
+        ("epoch", json!("18446744073709551615")),
+        (
+            "permission_commit_id",
+            json!(arkret_wire::StreamCommitId::from_digest([8; 32])),
+        ),
+    ] {
+        let mut changed = value.clone();
+        changed["sidecar_device_allocation"][key] = alternate;
+        let other = inputs(changed);
+        assert_ne!(baseline.0, other.0, "{key}");
+        assert_ne!(baseline.1, other.1, "{key}");
+    }
+}
+
+#[test]
+fn sibling_claim_rejects_mixed_authorities_and_malformed_allocations() {
+    let original = sibling_request();
+    for (field, bad) in [
+        ("device_generation", json!(0)),
+        ("device_generation", json!(9_007_199_254_740_992u64)),
+        ("permission_commit_id", Value::Null),
+        ("epoch", json!(1)),
+        ("epoch", json!("01")),
+        ("unknown", json!(false)),
+    ] {
+        let mut changed = original.clone();
+        changed["sidecar_device_allocation"][field] = bad;
+        assert!(
+            serde_json::from_value::<KeyPackagesClaimRequestBody>(changed).is_err(),
+            "{field}"
+        );
+    }
+    let requester = original["requester_authorization"]["requester_device_id"].clone();
+    for (key, bad) in [
+        (
+            "target_account_id",
+            fixture()["request"]["target_account_id"].clone(),
+        ),
+        (
+            "service_binding",
+            fixture()["request"]["service_binding"].clone(),
+        ),
+        ("target_device_ids", json!([requester])),
+        (
+            "target_device_ids",
+            json!([requester, original["target_device_ids"][0]]),
+        ),
+        (
+            "target_membership_commit_id",
+            json!(arkret_wire::StreamCommitId::from_digest([7; 32])),
+        ),
+        ("last_resort_allowed", json!(true)),
+        ("claim_kind", json!("call_participation")),
+    ] {
+        let mut changed = original.clone();
+        changed[key] = bad;
+        let body: KeyPackagesClaimRequestBody = serde_json::from_value(changed).unwrap();
+        assert!(body.validate_shape().is_err(), "{key}");
+        assert!(
+            keypackage_claim_authorization_signing_bytes(
+                &body.unsigned_request(),
+                &body.service_binding,
+                &body.requester_authorization
+            )
+            .is_err(),
+            "{key}"
+        );
+    }
+}

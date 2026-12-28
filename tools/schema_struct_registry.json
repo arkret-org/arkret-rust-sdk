@@ -3519,6 +3519,10 @@
       "schema": "keypackage-operations.schema.json#/$defs/mls_replaced_leaf"
     },
     {
+      "rust_type": "crates/models-crypto/src/http_bodies/claim.rs::SidecarDeviceAllocation",
+      "schema": "keypackage-operations.schema.json#/$defs/sidecar_device_allocation"
+    },
+    {
       "rust_type": "crates/wire/src/mls_join_admission.rs::MlsLeafAllocation",
       "schema": "keypackage-operations.schema.json#/$defs/mls_leaf_allocation"
     },

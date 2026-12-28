@@ -1,5 +1,49 @@
 use super::*;
 
+/// The exact owner device, group state and permission cut covered by a
+/// Personal Sidecar claim. The home Station verifies each against live state.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarDeviceAllocation {
+    #[serde(with = "device_generation")]
+    pub device_generation: u64,
+    pub device_authorize_event_id: EventId,
+    pub genesis_event_id: EventId,
+    pub base_group_state_event_id: EventId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub epoch: u64,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub permission_commit_id: Option<arkret_wire::StreamCommitId>,
+}
+
+mod device_generation {
+    use arkret_canonical::serde_helpers::json_safe_u64;
+
+    pub(super) fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+        let value = json_safe_u64::deserialize(d)?;
+        if value == 0 {
+            return Err(serde::de::Error::custom(
+                "device generation must be positive",
+            ));
+        }
+        Ok(value)
+    }
+
+    pub(super) fn serialize<S: serde::Serializer>(value: &u64, s: S) -> Result<S::Ok, S::Error> {
+        if *value == 0 {
+            return Err(serde::ser::Error::custom(
+                "device generation must be positive",
+            ));
+        }
+        json_safe_u64::serialize(value, s)
+    }
+}
+
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -106,6 +150,12 @@ pub struct KeyPackagesClaimRequestBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub leaf_allocation: Option<Box<arkret_wire::MlsLeafAllocation>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sidecar_device_allocation: Option<Box<SidecarDeviceAllocation>>,
 }
 
 impl KeyPackagesClaimRequestBody {
@@ -119,6 +169,7 @@ impl KeyPackagesClaimRequestBody {
             intended_scope: self.intended_scope.clone(),
             mls_group_id: self.mls_group_id.clone(),
             leaf_allocation: self.leaf_allocation.clone(),
+            sidecar_device_allocation: self.sidecar_device_allocation.clone(),
             target_membership_commit_id: self.target_membership_commit_id.clone(),
             claim_purpose: self.claim_purpose,
             required_capabilities: self.required_capabilities.clone(),
@@ -157,6 +208,13 @@ pub(super) fn validate_key_packages_claim_request_shape(
     binding: &KeyPackagesClaimServiceBinding,
 ) -> Result<(), PeerKeyPackageClaimShapeError> {
     validate_peer_claim_fields(unsigned_request)?;
+    if unsigned_request.sidecar_device_allocation.is_some()
+        && !matches!(requester_authorization,
+            PeerKeyPackageRequesterAuthorization::Device { requester_device_id, .. }
+                if !unsigned_request.target_device_ids.contains(requester_device_id))
+    {
+        return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
+    }
     if unsigned_request
         .requester_account_id
         .as_ref()
@@ -297,7 +355,9 @@ impl KeyPackagesClaimResponseBody {
                     && original.target_account_id.is_some()
                     && original.target_device_ids.len() == 1)
                 && receipt.expires_at != original.expires_at)
-            || (original.target_keypackage_ref.is_some() && self.claims.len() != 1)
+            || ((original.target_keypackage_ref.is_some()
+                || original.sidecar_device_allocation.is_some())
+                && self.claims.len() != 1)
         {
             return Err(PeerKeyPackageClaimShapeError::InvalidClaimOutcome);
         }
