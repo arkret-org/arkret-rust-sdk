@@ -19,6 +19,7 @@
 /// The signed Event refs are the only digest carrier.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MlsGroupStateMaterial {
     pub group_info_base64url: String,
     pub ratchet_tree_base64url: String,
