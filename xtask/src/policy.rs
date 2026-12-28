@@ -262,8 +262,6 @@ pub const ALLOWED_EDGES: &[(&str, &[&str])] = &[
             "arkret-identifiers",
             "arkret-identity",
             "arkret-models-collaboration",
-            "arkret-models-discovery",
-            "arkret-models-identity",
             "arkret-models-kernel",
             "arkret-policy",
             "arkret-schema",

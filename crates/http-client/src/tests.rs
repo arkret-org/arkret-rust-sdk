@@ -484,35 +484,18 @@ fn retry_after_http_date_form_is_parsed_as_relative_delay() {
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn transport_options_apply_without_panic() {
+fn explicit_transport_timeout_replaces_the_per_request_default() {
     let client = Client::builder(Url::parse("https://alice.example/arkret/").unwrap())
         .timeout(Duration::from_secs(30))
         .connect_timeout(Duration::from_secs(5))
         .pool_idle_timeout(Duration::from_secs(60))
         .pool_max_idle_per_host(8)
-        .tcp_nodelay(true)
-        .tcp_keepalive(Duration::from_secs(45))
-        .http2_keep_alive_interval(Duration::from_secs(30))
-        .http2_keep_alive_timeout(Duration::from_secs(10))
-        .http2_keep_alive_while_idle(true)
-        .redirect(RedirectPolicy::None)
-        .no_proxy()
         .build()
         .unwrap();
 
-    assert_eq!(client.base_url().as_str(), "https://alice.example/arkret/");
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-#[test]
-fn proxy_is_refused_by_guarded_builder() {
-    let proxy = reqwest::Proxy::http("http://proxy.example:3128").unwrap();
-    assert!(
-        Client::builder(Url::parse("https://alice.example/arkret/").unwrap())
-            .proxy(proxy)
-            .build()
-            .is_err()
-    );
+    assert_eq!(client.default_timeout, None);
+    let default = Client::new(client.base_url().clone()).unwrap();
+    assert_eq!(default.default_timeout, Some(DEFAULT_REQUEST_TIMEOUT));
 }
 
 #[test]
@@ -669,15 +652,6 @@ fn custom_retry_caps_and_zero_delay_keep_their_existing_meaning() {
         disabled.retry_delay_with_seed(1, Some(Duration::from_secs(3)), None),
         Duration::from_secs(3)
     );
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-#[test]
-fn guarded_transport_refuses_redirect_opt_in() {
-    let result = Client::builder("https://alice.example/".parse().unwrap())
-        .redirect(RedirectPolicy::Limited(2))
-        .build();
-    assert!(matches!(result, Err(Error::Protocol(reason)) if reason.contains("redirect")));
 }
 
 #[test]

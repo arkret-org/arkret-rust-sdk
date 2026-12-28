@@ -372,64 +372,6 @@ impl From<DidUrl> for AuthorizationRef {
     }
 }
 
-macro_rules! non_empty_wire_string {
-    ($(#[$meta:meta])* $name:ident) => {
-        $(#[$meta])*
-        #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-        #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-        #[serde(transparent)]
-        pub struct $name(NonEmptyString);
-
-        impl $name {
-            pub fn new(value: impl Into<String>) -> Result<Self, &'static str> {
-                NonEmptyString::new(value).map(Self)
-            }
-
-            pub fn as_str(&self) -> &str {
-                self.0.as_str()
-            }
-
-            pub fn into_string(self) -> String {
-                self.0.into_string()
-            }
-        }
-
-        impl AsRef<str> for $name {
-            fn as_ref(&self) -> &str {
-                self.as_str()
-            }
-        }
-
-        impl Deref for $name {
-            type Target = str;
-
-            fn deref(&self) -> &Self::Target {
-                self.as_str()
-            }
-        }
-
-        impl fmt::Display for $name {
-            fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter.write_str(self.as_str())
-            }
-        }
-
-        impl TryFrom<String> for $name {
-            type Error = &'static str;
-
-            fn try_from(value: String) -> Result<Self, Self::Error> {
-                Self::new(value)
-            }
-        }
-
-        impl From<$name> for String {
-            fn from(value: $name) -> Self {
-                value.into_string()
-            }
-        }
-    };
-}
-
 /// `common-ids.schema.json#/$defs/mls_group_id`: `^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$`.
 ///
 /// 43 canonical characters without padding encode a 32-byte SHA-256 digest with

@@ -1,8 +1,4 @@
 //! [`ClientBuilder`] and its native/wasm transport configuration.
-//!
-//! `RedirectPolicy` and `ClientBuilder` are part of the public API and are
-//! re-exported at the crate root from `lib.rs`. `TransportConfig` is an
-//! internal helper and stays private to this module.
 
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
@@ -15,33 +11,6 @@ use crate::client_internals::{
 use crate::{Auth, Client, Error, HttpMessageSigner, Result, RetryConfig};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::{DEFAULT_CONNECT_TIMEOUT, DEFAULT_REQUEST_TIMEOUT};
-
-/// Named redirect policies. `reqwest::redirect::Policy` is not `Clone`, so
-/// we model the supported choices as a small enum and materialise a Policy
-/// at `build()` time.
-///
-/// Native-only: `reqwest`'s `redirect` module is not compiled into the
-/// wasm32 fetch backend (the browser handles redirects transparently), so
-/// this enum and the corresponding [`ClientBuilder::redirect`] method are
-/// gated out on wasm32.
-#[cfg(not(target_arch = "wasm32"))]
-#[derive(Clone, Debug)]
-pub enum RedirectPolicy {
-    /// Refuse to follow any redirects (typical service-to-service).
-    None,
-    /// Follow up to `limit` redirects, then return the last response.
-    Limited(usize),
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-impl RedirectPolicy {
-    fn into_reqwest(self) -> reqwest::redirect::Policy {
-        match self {
-            RedirectPolicy::None => reqwest::redirect::Policy::none(),
-            RedirectPolicy::Limited(limit) => reqwest::redirect::Policy::limited(limit),
-        }
-    }
-}
 
 /// Native transport configuration applied to the underlying `reqwest::Client`.
 ///
@@ -57,14 +26,6 @@ struct TransportConfig {
     connect_timeout: Option<Duration>,
     pool_idle_timeout: Option<Duration>,
     pool_max_idle_per_host: Option<usize>,
-    tcp_nodelay: Option<bool>,
-    tcp_keepalive: Option<Duration>,
-    http2_keep_alive_interval: Option<Duration>,
-    http2_keep_alive_timeout: Option<Duration>,
-    http2_keep_alive_while_idle: Option<bool>,
-    proxies: Vec<reqwest::Proxy>,
-    no_proxy: bool,
-    redirect: Option<RedirectPolicy>,
     #[cfg(feature = "tls-rustls")]
     pq_hybrid_tls: bool,
 }
@@ -72,8 +33,6 @@ struct TransportConfig {
 #[cfg(not(target_arch = "wasm32"))]
 impl TransportConfig {
     fn apply(self, mut builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
-        // Protocol-level transport retries must not bypass the Arkret budget.
-        builder = builder.retry(reqwest::retry::never());
         // An explicit total timeout applies client-wide (including the
         // subscribe streams — the caller asked for it). When unset, the
         // bounded [`DEFAULT_REQUEST_TIMEOUT`] is applied *per request*
@@ -90,30 +49,6 @@ impl TransportConfig {
         }
         if let Some(pool_max_idle_per_host) = self.pool_max_idle_per_host {
             builder = builder.pool_max_idle_per_host(pool_max_idle_per_host);
-        }
-        if let Some(tcp_nodelay) = self.tcp_nodelay {
-            builder = builder.tcp_nodelay(tcp_nodelay);
-        }
-        if let Some(tcp_keepalive) = self.tcp_keepalive {
-            builder = builder.tcp_keepalive(tcp_keepalive);
-        }
-        if let Some(http2_keep_alive_interval) = self.http2_keep_alive_interval {
-            builder = builder.http2_keep_alive_interval(http2_keep_alive_interval);
-        }
-        if let Some(http2_keep_alive_timeout) = self.http2_keep_alive_timeout {
-            builder = builder.http2_keep_alive_timeout(http2_keep_alive_timeout);
-        }
-        if let Some(http2_keep_alive_while_idle) = self.http2_keep_alive_while_idle {
-            builder = builder.http2_keep_alive_while_idle(http2_keep_alive_while_idle);
-        }
-        for proxy in self.proxies {
-            builder = builder.proxy(proxy);
-        }
-        if self.no_proxy {
-            builder = builder.no_proxy();
-        }
-        if let Some(redirect) = self.redirect {
-            builder = builder.redirect(redirect.into_reqwest());
         }
         // Other workspace consumers can enable codecs through feature unification.
         // Preserve the wire headers until the operation policy has checked them.
@@ -293,83 +228,6 @@ impl ClientBuilder {
         self
     }
 
-    /// Enable / disable TCP_NODELAY on connections. Defaults to reqwest's
-    /// choice (currently enabled).
-    ///
-    /// Native-only: the wasm32 fetch backend doesn't expose TCP-level knobs.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn tcp_nodelay(mut self, tcp_nodelay: bool) -> Self {
-        self.transport.tcp_nodelay = Some(tcp_nodelay);
-        self
-    }
-
-    /// Enable TCP keepalive with the given interval. Useful when the path
-    /// includes long-lived NAT mappings or stateful firewalls that drop
-    /// silent connections.
-    ///
-    /// Native-only: see [`Self::tcp_nodelay`].
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn tcp_keepalive(mut self, interval: Duration) -> Self {
-        self.transport.tcp_keepalive = Some(interval);
-        self
-    }
-
-    /// Send an HTTP/2 PING frame at this interval.
-    ///
-    /// Native-only: HTTP/2 framing is invisible behind the browser fetch
-    /// pipeline on wasm32.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn http2_keep_alive_interval(mut self, interval: Duration) -> Self {
-        self.transport.http2_keep_alive_interval = Some(interval);
-        self
-    }
-
-    /// Drop the HTTP/2 connection if a PING is unanswered within this window.
-    ///
-    /// Native-only: see [`Self::http2_keep_alive_interval`].
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn http2_keep_alive_timeout(mut self, timeout: Duration) -> Self {
-        self.transport.http2_keep_alive_timeout = Some(timeout);
-        self
-    }
-
-    /// Whether to keep sending HTTP/2 PINGs while idle.
-    ///
-    /// Native-only: see [`Self::http2_keep_alive_interval`].
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn http2_keep_alive_while_idle(mut self, enabled: bool) -> Self {
-        self.transport.http2_keep_alive_while_idle = Some(enabled);
-        self
-    }
-
-    /// SDK-managed transports reject proxies at build time because proxy-side resolution bypasses
-    /// the connection guard.
-    ///
-    /// Native-only: the browser owns proxy selection on wasm32.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn proxy(mut self, proxy: reqwest::Proxy) -> Self {
-        self.transport.proxies.push(proxy);
-        self
-    }
-
-    /// Explicitly disable system proxies. This is already the native default.
-    ///
-    /// Native-only: see [`Self::proxy`].
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn no_proxy(mut self) -> Self {
-        self.transport.no_proxy = true;
-        self
-    }
-
-    /// Native SDK transports reject automatic redirects at build time.
-    ///
-    /// Native-only: the browser handles redirects transparently on wasm32.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn redirect(mut self, policy: RedirectPolicy) -> Self {
-        self.transport.redirect = Some(policy);
-        self
-    }
-
     /// Bind a known actor and verified destination to native retries. This
     /// local key never changes authentication or sends extra headers. Use it
     /// for ordinary account and DPoP clients. Station sessions and explicit
@@ -412,11 +270,7 @@ impl ClientBuilder {
         self
     }
 
-    // `mut self` is only used by the native redirect-hardening block below;
-    // on wasm32 the browser owns redirect/header-stripping so the binding is
-    // intentionally unused there.
-    #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
-    pub fn build(mut self) -> Result<Client> {
+    pub fn build(self) -> Result<Client> {
         validate_client_egress_url(
             &self.base_url,
             self.allow_insecure_localhost,
@@ -428,18 +282,7 @@ impl ClientBuilder {
         if let Some(user_agent) = &self.user_agent {
             validate_header_value("user agent", user_agent)?;
         }
-        // Automatic redirects and proxies bypass the connect-time DNS guard.
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            if !self.transport.proxies.is_empty()
-                || matches!(self.transport.redirect, Some(RedirectPolicy::Limited(_)))
-            {
-                return Err(Error::Protocol(
-                    "guarded SDK transports do not support proxies or automatic redirects".into(),
-                ));
-            }
-            self.transport.redirect = Some(RedirectPolicy::None);
-        }
+        // The egress guard disables proxies, redirects and transport-level retries.
         #[cfg(not(target_arch = "wasm32"))]
         let egress_guard = arkret_egress_reqwest::EgressGuard::scoped_development(
             self.allow_insecure_localhost,

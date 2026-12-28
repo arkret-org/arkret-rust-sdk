@@ -24,11 +24,9 @@ use arkret_models_kernel::mls_roster_authority::{
 };
 use arkret_wire::{
     ActorId, AppletId, CommittedEventView, CurrentState, DeviceId, EventId, RealmSnapshotId,
-    RealmStateSnapshot, ScopeRef, ServiceOperationId as Operation, StreamRef,
-    StreamScanRequestBody, StreamScanResponseBody,
+    RealmStateSnapshot, ScopeRef, StreamRef, StreamScanRequestBody, StreamScanResponseBody,
 };
 
-use crate::request::bind;
 use crate::{Client, Error, Result};
 
 /// Shape/data-scope check only. Authorization still comes from the bound

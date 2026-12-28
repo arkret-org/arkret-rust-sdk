@@ -561,15 +561,25 @@ mod tests {
     }
 
     #[test]
-    fn preference_round_trips_through_account_data_json() {
-        let preference = PresencePreference {
-            manual_state: Some(ManualPresenceState::Dnd),
-            status_message: Some("开会中，稍后回复".to_owned()),
-            clears_at: Some("2026-07-03T12:00:00.000Z".parse().unwrap()),
-        };
-        let json = serde_json::to_value(&preference).unwrap();
-        assert_eq!(json["manual_state"], "dnd");
-        let back: PresencePreference = serde_json::from_value(json).unwrap();
-        assert_eq!(back, preference);
+    fn preference_matches_the_closed_account_data_contract() {
+        let wire = r#"{"clears_at":"2026-07-03T12:00:00.000Z","manual_state":"dnd","status_message":"In a meeting"}"#;
+        let preference: PresencePreference = serde_json::from_str(wire).unwrap();
+        assert_eq!(preference.manual_state, Some(ManualPresenceState::Dnd));
+        assert_eq!(preference.status_message.as_deref(), Some("In a meeting"));
+        assert_eq!(
+            arkret_canonical::canonical::canonical_json_string(&preference).unwrap(),
+            wire
+        );
+        assert_eq!(
+            serde_json::to_string(&PresencePreference::default()).unwrap(),
+            "{}"
+        );
+        for invalid in [
+            r#"{"manual_state":"offline"}"#,
+            r#"{"clears_at":null}"#,
+            r#"{"status":"busy"}"#,
+        ] {
+            assert!(serde_json::from_str::<PresencePreference>(invalid).is_err());
+        }
     }
 }

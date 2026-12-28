@@ -21,7 +21,7 @@ fn interop_surface_entry_is_closed_and_supports_delegated_resolver() {
 }
 
 #[test]
-fn service_describe_round_trips_interop_surfaces() {
+fn service_describe_requires_v1_and_closed_interop_surfaces() {
     let mut description = ServiceDescribe::development(
         Did::new("did:webvh:z6mkfixture:service.example").unwrap(),
         TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
@@ -36,9 +36,22 @@ fn service_describe_round_trips_interop_surfaces() {
         InteropSurfaceEntry::delegated_resolver("station_did_resolver"),
         InteropSurfaceEntry::mimi_passthrough("mimi_bridge"),
     ];
-    let decoded: ServiceDescribe =
-        serde_json::from_value(serde_json::to_value(&description).unwrap()).unwrap();
+    let mut wire = serde_json::to_value(&description).unwrap();
+    assert_eq!(wire["protocol_version"], "1.0");
+    assert_eq!(
+        wire["interop_surfaces"],
+        json!([
+            {"name": "station_did_resolver", "kind": "delegated_resolver"},
+            {"name": "mimi_bridge", "kind": "mimi_passthrough"}
+        ])
+    );
+    let decoded: ServiceDescribe = serde_json::from_value(wire.clone()).unwrap();
     assert_eq!(decoded.interop_surfaces, description.interop_surfaces);
+    wire["protocol_version"] = json!("unsupported");
+    assert!(serde_json::from_value::<ServiceDescribe>(wire.clone()).is_err());
+    wire["protocol_version"] = json!("1.0");
+    wire.as_object_mut().unwrap().remove("interop_surfaces");
+    assert!(serde_json::from_value::<ServiceDescribe>(wire).is_err());
 }
 
 #[test]

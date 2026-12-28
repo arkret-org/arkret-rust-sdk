@@ -27,8 +27,6 @@ arkret-http-client = { workspace = true, features = ["tls-rustls"] }
 arkret-identifiers = { workspace = true }
 arkret-identity = { workspace = true, features = ["extension-submission"] }
 arkret-models-collaboration = { workspace = true }
-arkret-models-discovery = { workspace = true }
-arkret-models-identity = { workspace = true }
 arkret-models-kernel = { workspace = true }
 arkret-policy = { workspace = true }
 arkret-schema = { workspace = true }
@@ -40,7 +38,6 @@ blake3 = { workspace = true }
 ed25519-dalek = { workspace = true }
 getrandom = { workspace = true }
 hex = { workspace = true }
-jiff = { workspace = true }
 reqwest = { workspace = true, features = ["json", "rustls"] }
 serde = { workspace = true }
 serde_json = { workspace = true }

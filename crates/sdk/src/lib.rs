@@ -449,10 +449,6 @@ pub use arkret_signatures::keypackages::{
     verify_keypackage_signing_input,
 };
 pub use arkret_signatures::push_registration_receipt::verify_push_registration_installation_receipt;
-// Shared `did:webvh` inception builder + organization statement signer, surfaced
-// at the SDK root so clients (codmin / inkson) and servers (coland / coauth)
-// reach one implementation: `arkret_sdk::webvh::prepare_principal_inception`,
-// `arkret_sdk::realm_organization_statement_sign`.
 pub use arkret_signatures::{realm_organization, realm_organization_statement_sign, webvh};
 pub use arkret_wire::accepted_device_possession::*;
 pub use arkret_wire::applet_revoke_mode::{AppletFenceRef, AppletFenceScope, AppletRevokeMode};
@@ -528,21 +524,10 @@ pub mod sync {
     pub use arkret_models_discovery::presence::{PresenceStatus, aggregate_presence_states};
 }
 
-// Platform-native KeyStore backends. The glob import above already
-// re-exports these symbols, but listing them explicitly keeps them
-// visible in `cargo doc` and signals the supported surface to
-// downstream crates that depend only on the `arkret` umbrella.
-// RFC 9421 HTTP Message Signatures (Ed25519) + RFC 9530 Content-Digest.
-// The single source of truth is `arkret-signatures`, surfaced here as
-// `arkret::http_signature::*` / `arkret_sdk::http_signature::*`.
 // Native HTTP transport uses pinned sockets. Browser embedders implement AsyncDidResolver with
 // fetch.
 #[cfg(all(feature = "client", not(target_arch = "wasm32")))]
 pub use arkret_http_client::http_did_resolver;
-/// RFC 7515 detached Ed25519 JWS verifier (see [`jws`] module docs).
-/// Lives at the SDK root so station-style consumers (inkson,
-/// floria, cotest, flagon, coland) all reach the same verifier. Depends
-/// on `identity::DidResolver`.
 pub use arkret_signatures::{dpop, http_signature};
 // The MLS (RFC 9420) behavior layer lives in the standalone `arkret-mls` crate
 // (the sole OpenMLS boundary), surfaced here as `arkret::mls::*` under the

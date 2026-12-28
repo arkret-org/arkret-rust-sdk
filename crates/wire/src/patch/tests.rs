@@ -54,16 +54,12 @@ fn direct_value_sugar_round_trips() {
 }
 
 #[test]
-fn explicit_set_round_trips() {
-    let mut p = Patch::new();
-    p.insert_op("counts.pending", PatchOp::set(42)).unwrap();
-    let json_text = serde_json::to_string(&p).unwrap();
-    // Direct-value sugar is preferred over explicit set when both
-    // would serialise to the same shape; but PatchOp::set() builds
-    // an explicit Explicit variant, so we expect explicit output.
-    assert!(json_text.contains(r#""$op":"set""#));
-    let parsed: Patch = serde_json::from_str(&json_text).unwrap();
-    assert_eq!(parsed, p);
+fn explicit_set_uses_the_registered_operator_and_value_keys() {
+    let mut patch = Patch::new();
+    patch.insert_op("counts.pending", PatchOp::set(42)).unwrap();
+    let wire = json!({"counts.pending": {"$op": "set", "value": 42}});
+    assert_eq!(serde_json::to_value(&patch).unwrap(), wire);
+    assert_eq!(serde_json::from_value::<Patch>(wire).unwrap(), patch);
 }
 
 #[test]

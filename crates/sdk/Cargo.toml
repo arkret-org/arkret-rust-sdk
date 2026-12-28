@@ -44,10 +44,6 @@ keystore-linux = ["arkret-keystore/keystore-linux"]
 keystore-windows = ["arkret-keystore/keystore-windows"]
 
 [dependencies]
-
-# openmls is split per-target because the upstream crate hard-requires the
-# `js` cargo feature on wasm32 (it pulls fluvio_wasm_timer + js-sys for time
-# and randomness). Native targets must NOT enable `js` (no js-sys available).
 arkret-models-kernel = { workspace = true }
 arkret-canonical = { workspace = true }
 arkret-crypto = { workspace = true, features = ["account-data", "aead", "hpke", "identity-root"] }

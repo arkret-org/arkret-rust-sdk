@@ -53,8 +53,6 @@ mod tls_roots;
 pub use account_subscribe::AccountSubscribeFolder;
 pub use arkret_wire::problem_details::RetryHint;
 pub use builder::ClientBuilder;
-#[cfg(not(target_arch = "wasm32"))]
-pub use builder::RedirectPolicy;
 // Re-exported at crate root so the in-crate test module (which references
 // these via bare names through `use super::*`) and sibling endpoint modules
 // can reach the internal helpers. `pub(crate)` keeps them out of the public

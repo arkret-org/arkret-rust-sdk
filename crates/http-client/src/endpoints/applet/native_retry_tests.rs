@@ -10,8 +10,8 @@ use arkret_signatures::{
     verify_ed25519_event_proof_with_digest_suite,
 };
 use arkret_wire::{
-    AccountId, ActorId, AppletId, AuthoredEvent, DeviceId, DidCoreId, Event,
-    EventAdmissionSubmission, EventId, EventKind, ScopeRef, StrandId,
+    ActorId, AppletId, AuthoredEvent, DeviceId, DidCoreId, Event, EventAdmissionSubmission,
+    EventId, EventKind, ScopeRef, StrandId,
 };
 use ed25519_dalek::SigningKey;
 use serde_json::{Value, json};
@@ -72,10 +72,6 @@ async fn managed_device_attempts_refresh_nonce_without_changing_original_event_o
             arkret_canonical::ed25519_pubkey_to_did_key_multibase(public_key.as_bytes());
         let method = format!("did:key:{fingerprint}#{fingerprint}");
         let station = DidCoreId::new("ak:did_core:web:station.example").unwrap();
-        let account = AccountId::new(
-            DidCoreId::new("ak:did_core:webvh:zmanaged").unwrap(),
-            station.clone(),
-        );
         let realm = arkret_wire::RealmId::from_event_id(&EventId::from_digest(
             arkret_canonical::DigestSuite::Sha256,
             [82; 32],
@@ -308,10 +304,6 @@ async fn managed_device_claim_retries_original_body_with_fresh_transport_nonce()
     let fingerprint = arkret_canonical::ed25519_pubkey_to_did_key_multibase(public.as_bytes());
     let transport_method = format!("did:key:{fingerprint}#{fingerprint}");
     let station = DidCoreId::new("ak:did_core:web:station.example").unwrap();
-    let account = AccountId::new(
-        DidCoreId::new("ak:did_core:webvh:zmanaged").unwrap(),
-        station.clone(),
-    );
     let device = DeviceId::new("ak:device:01964137-0000-7000-8000-000000000092").unwrap();
     let authorization = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [93; 32]);
     let scope = ScopeRef::Realm {

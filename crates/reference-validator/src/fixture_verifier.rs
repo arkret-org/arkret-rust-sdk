@@ -1,6 +1,5 @@
 //! Conformance fixture digest, strict JSON, and semantic vector verifier (`verify-fixture`).
 
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use arkret_canonical::{

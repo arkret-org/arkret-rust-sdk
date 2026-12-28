@@ -512,7 +512,7 @@ fn rejection(
     now: Timestamp,
 ) -> Option<ErrorCode> {
     let bundles = std::slice::from_ref(entry);
-    verify_forwarded_account_device_producer(
+    let error = verify_forwarded_account_device_producer(
         (evidence, &Some(resolution.clone()), bundles),
         event,
         source,
@@ -521,8 +521,14 @@ fn rejection(
         DigestSuite::Sha256,
         now,
     )
-    .unwrap_err()
-    .error_code()
+    .unwrap_err();
+    if error.error_code() == Some(ErrorCode::EndpointRevokedOrFenced) {
+        assert_eq!(
+            error.reason_code(),
+            Some(arkret_wire::ReasonCode::DeviceUnauthorized)
+        );
+    }
+    error.error_code()
 }
 
 #[test]

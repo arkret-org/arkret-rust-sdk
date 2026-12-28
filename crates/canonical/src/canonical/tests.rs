@@ -447,52 +447,6 @@ fn canonical_json_string_escapes_special_characters() {
 }
 
 #[test]
-fn state_subject_encoding_roundtrips_simple_parts() {
-    let parts = [
-        "did:webvh:z6mkfixture:alice.example",
-        "discussion",
-        "ak:strand:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9",
-    ];
-    let encoded = encode_state_subject(&parts);
-    assert_eq!(
-        encoded,
-        "did:webvh:z6mkfixture:alice.example|discussion|ak:strand:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9"
-    );
-    let decoded = decode_state_subject_parts(&encoded).unwrap();
-    assert_eq!(decoded, parts);
-}
-
-#[test]
-fn state_subject_encoding_escapes_pipes_and_percents() {
-    // A DID method-specific id that legitimately contains '|' must be
-    // round-trippable without colliding with the part separator.
-    let parts = ["did:webvh:z6mkfixture:alice|bar", "100%great", "plain"];
-    let encoded = encode_state_subject(&parts);
-    assert_eq!(
-        encoded,
-        "did:webvh:z6mkfixture:alice%7Cbar|100%25great|plain"
-    );
-    let decoded = decode_state_subject_parts(&encoded).unwrap();
-    assert_eq!(decoded, parts);
-}
-
-#[test]
-fn state_subject_decode_rejects_truncated_percent() {
-    assert!(decode_state_subject_parts("abc%2").is_err());
-    assert!(decode_state_subject_parts("abc%").is_err());
-}
-
-#[test]
-fn state_subject_encoding_roundtrips_non_ascii() {
-    // Subjects can carry user-controlled labels/names with multi-byte
-    // UTF-8 (CJK, emoji). The decoder must reproduce the exact bytes.
-    let parts = ["标签", "naïve|café", "🚀rocket", "100%🎉"];
-    let encoded = encode_state_subject(&parts);
-    let decoded = decode_state_subject_parts(&encoded).unwrap();
-    assert_eq!(decoded, parts);
-}
-
-#[test]
 fn canonical_digest_is_byte_stable_for_fixed_input() {
     // The empty-input digest is the canonical sha256(b"") value;
     // any drift here is a backwards-incompatible change downstream

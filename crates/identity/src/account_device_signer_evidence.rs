@@ -179,7 +179,11 @@ fn signature_invalid(message: impl Into<String>) -> IdentityError {
 }
 
 fn device_unauthorized(message: impl Into<String>) -> IdentityError {
-    rejected(ErrorCode::EndpointRevokedOrFenced, message)
+    IdentityError::Wire(WireError::ProtocolReason {
+        code: ErrorCode::EndpointRevokedOrFenced,
+        reason: arkret_wire::ReasonCode::DeviceUnauthorized,
+        message: message.into(),
+    })
 }
 
 fn method_controller(method: &str) -> Option<Did> {

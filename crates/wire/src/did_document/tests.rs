@@ -42,6 +42,7 @@ fn did_webvh_v1_method_marker_is_closed() {
 fn w3c_and_normalized_boundaries_reject_other_representations() {
     let raw = w3c_alice_value();
     let document: W3cDidDocument = serde_json::from_value(raw.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&document).unwrap(), raw);
     let projection = normalized_did_document(&document).unwrap();
     let canonical: NormalizedDidDocument = serde_json::from_value(projection.clone()).unwrap();
     assert_eq!(
@@ -245,14 +246,6 @@ fn constructed_document_equals_itself_after_serde_round_trip() {
     assert_ne!(restored.raw_properties, original.raw_properties);
     assert_eq!(restored, original);
     assert_eq!(original, restored);
-}
-
-#[test]
-fn raw_w3c_document_equals_itself_after_serde_round_trip() {
-    let original: W3cDidDocument = serde_json::from_value(w3c_alice_value()).unwrap();
-    let restored: W3cDidDocument =
-        serde_json::from_value(serde_json::to_value(&original).unwrap()).unwrap();
-    assert_eq!(restored, original);
 }
 
 #[test]
