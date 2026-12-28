@@ -882,38 +882,7 @@ impl ArkretMlsGroup {
     }
 
     pub fn active_author_leaves(&self) -> Vec<crate::AuthorLeaf> {
-        self.group
-            .members()
-            .map(|member| {
-                let leaf_node_canonical_bytes = self
-                    .group
-                    .public_group()
-                    .leaf(member.index)
-                    .expect("member iterator only yields occupied LeafNodes")
-                    .tls_serialize_detached()
-                    .expect("verified RFC 9420 LeafNode serializes canonically");
-                let credential = if member.credential.credential_type()
-                    == openmls::prelude::CredentialType::Basic
-                {
-                    crate::AuthorLeafCredential::Basic {
-                        // Author verification is byte-exact. Principal
-                        // ownership comes from the verified group-local leaf
-                        // binding, not from reinterpretation of these bytes.
-                        identity: member.credential.serialized_content().to_vec(),
-                    }
-                } else {
-                    crate::AuthorLeafCredential::Other {
-                        credential_type: format!("{:?}", member.credential.credential_type()),
-                    }
-                };
-                crate::AuthorLeaf {
-                    leaf_index: member.index.u32(),
-                    credential,
-                    signature_key: member.signature_key,
-                    leaf_node_canonical_bytes,
-                }
-            })
-            .collect()
+        crate::public_group_state::author_leaves(self.group.public_group())
     }
 
     /// Build the [`crate::AuthorGroupStateView`] for this group's current

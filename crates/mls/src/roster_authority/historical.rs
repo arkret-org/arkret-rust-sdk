@@ -50,9 +50,40 @@ pub struct MlsHistoricalContentRosterMaterials<'a> {
 pub struct VerifiedMlsHistoricalContentRoster {
     root_context: ContentRootContext,
     bindings: Vec<MlsVerifiedLeafBinding>,
+    leaves: Vec<crate::AuthorLeaf>,
 }
 
 impl VerifiedMlsHistoricalContentRoster {
+    /// Exact public leaves and authorization instances of this authenticated
+    /// content epoch. This view grants neither current access nor membership.
+    pub fn historical_signer_view(&self) -> Result<crate::AgentMlsSignerView, String> {
+        let group_state = crate::AuthorGroupStateView {
+            group_id: self
+                .root_context
+                .effective_scope
+                .canonical_mls_group_id()
+                .map_err(|e| e.to_string())?,
+            epoch: self.root_context.epoch,
+            group_state_ref: self.root_context.group_state_ref.to_string(),
+            active_leaves: self.leaves.clone(),
+        };
+        let leaf_authorization_refs = self
+            .bindings
+            .iter()
+            .filter_map(|binding| match &binding.endpoint {
+                arkret_models_crypto::MlsEndpointIdentity::AgentRuntime {
+                    agent_key_authorize_event_id,
+                    ..
+                } => Some((binding.leaf_index, agent_key_authorize_event_id.clone())),
+                _ => None,
+            })
+            .collect();
+        Ok(crate::AgentMlsSignerView {
+            group_state,
+            leaf_authorization_refs,
+        })
+    }
+
     /// Verify the occupied RFC leaves on both sides of a Human replacement's
     /// External and Remove. The caller binds the three epoch references to the
     /// two accepted Commit originals and verifies the winning root publication.
@@ -340,7 +371,7 @@ pub fn verify_mls_self_historical_content_roster_with_verified(
         )?;
         (request, Some(binding))
     };
-    let bindings = occupied_epoch_bindings(
+    let (bindings, public) = occupied_epoch_bindings(
         &peer,
         input.pages,
         &context.cipher_suite,
@@ -352,6 +383,7 @@ pub fn verify_mls_self_historical_content_roster_with_verified(
     Ok(VerifiedMlsHistoricalContentRoster {
         root_context: context.clone(),
         bindings,
+        leaves: public.active_author_leaves(),
     })
 }
 
@@ -405,6 +437,7 @@ pub fn verify_mls_current_roster_bindings(
         genesis_material,
         recovery_material,
     )
+    .map(|(bindings, _)| bindings)
 }
 
 fn occupied_epoch_bindings(
@@ -418,7 +451,7 @@ fn occupied_epoch_bindings(
     content_material: &MlsGroupStateMaterialResponseBody,
     genesis_material: &MlsGroupStateMaterialResponseBody,
     recovery_material: &BTreeMap<EventId, MlsGroupStateMaterialResponseBody>,
-) -> Result<Vec<MlsVerifiedLeafBinding>, String> {
+) -> Result<(Vec<MlsVerifiedLeafBinding>, MlsPublicGroupTracker), String> {
     let bytes = content_material
         .validate_for_request(&content_request.as_peer_request())
         .map_err(|error| error.to_string())?;
@@ -463,7 +496,10 @@ fn occupied_epoch_bindings(
         content_request.epoch,
         &occupied,
     )?;
-    match_occupied_leaf_authorities(&occupied, &authorities)
+    Ok((
+        match_occupied_leaf_authorities(&occupied, &authorities)?,
+        public,
+    ))
 }
 
 fn verify_genesis_original(

@@ -8,7 +8,7 @@ use arkret_models_crypto::{
     EventContentRoutingContext,
 };
 use arkret_models_kernel::mls_roster_authority::{
-    MlsRosterAuthorityManifest, MlsRosterAuthorityReadResponseBody, MlsRosterSigningKey,
+    MlsRosterAuthorityManifest, MlsRosterSigningKey, MlsSelfRosterPage,
 };
 use arkret_wire::{
     ActorId, Base64UrlString, BlobRef, DidCoreId, DidUrl, EncryptedPayloadScheme, RealmId,
@@ -349,7 +349,7 @@ fn reservation_leaf_attribution_requires_the_accepted_head_and_public_tree() {
 
 #[test]
 fn public_epoch_opens_the_original_without_any_private_mls_state() {
-    let input = fixture();
+    let (input, group) = fixture_with_group();
     let substituted = fixture();
     let verified = VerifiedMlsMemberRoster::verify(&input.pages, &input.request).unwrap();
     assert!(
@@ -359,6 +359,10 @@ fn public_epoch_opens_the_original_without_any_private_mls_state() {
     let verified = VerifiedMlsMemberRoster::verify(&input.pages, &input.request).unwrap();
     let roster =
         verify_mls_self_historical_content_roster_with_verified(input.input(), verified).unwrap();
+    assert_eq!(
+        roster.historical_signer_view().unwrap().group_state,
+        group.author_group_state_view(roster.root_context().group_state_ref.as_str())
+    );
     let material = roster
         .content_material_for_verified_original(&input.original, &input.envelope)
         .unwrap();
@@ -434,11 +438,13 @@ fn recovery_leaf_comparison_requires_the_frozen_base_and_exact_survivors() {
     let mut joined = VerifiedMlsHistoricalContentRoster {
         root_context: before.root_context.clone(),
         bindings: vec![old.clone(), new.clone()],
+        leaves: vec![],
     };
     joined.root_context.epoch += 1;
     let mut cleaned = VerifiedMlsHistoricalContentRoster {
         root_context: joined.root_context.clone(),
         bindings: vec![new.clone()],
+        leaves: vec![],
     };
     cleaned.root_context.epoch += 1;
     let replacement = joined
@@ -925,11 +931,20 @@ fn history_verifies_the_original_endpoint_window_and_binds_admission_time() {
         unreachable!()
     };
     let claim_time = claim_attestation.claimed_at;
+    let expires = claim_attestation.expires_at;
     *committed_at = claim_time + jiff::SignedDuration::from_secs(1);
     assert!(verify_mls_self_historical_content_roster(input.input()).is_err());
-    for cut in [
-        claim_time - jiff::SignedDuration::from_secs(1),
-        claim_time + jiff::SignedDuration::from_hours((1) * 24),
+    // mls_claim_replay compares claimed_at to the original admission.
+    // The 30-second future tolerance is inclusive, expiry is strict.
+    for (cut, accepted) in [
+        (claim_time - jiff::SignedDuration::from_secs(1), true),
+        (claim_time - jiff::SignedDuration::from_millis(30_000), true),
+        (
+            claim_time - jiff::SignedDuration::from_millis(30_001),
+            false,
+        ),
+        (expires, false),
+        (claim_time + jiff::SignedDuration::from_hours(24), false),
     ] {
         let MlsRosterRecord::Add { committed_at, .. } = &mut input.pages[0].roster.records[1]
         else {
@@ -937,7 +952,11 @@ fn history_verifies_the_original_endpoint_window_and_binds_admission_time() {
         };
         *committed_at = cut;
         resign(&mut input);
-        assert!(verify_mls_self_historical_content_roster(input.input()).is_err());
+        assert_eq!(
+            verify_mls_self_historical_content_roster(input.input()).is_ok(),
+            accepted,
+            "cut {cut}"
+        );
     }
     let mut input = fixture();
     input.pages[0].roster.endpoint_auth_bundles.clear();
