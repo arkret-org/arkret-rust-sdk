@@ -1,0 +1,45 @@
+name: Garth consumer
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: garth-consumer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: arkret-rust-sdk
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/garth
+          ref: main
+          path: garth
+          token: ${{ secrets.CI_REPO_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/arkret
+          ref: main
+          path: arkret
+          token: ${{ secrets.CI_REPO_TOKEN || github.token }}
+          persist-credentials: false
+      - name: Record tested revisions
+        run: |
+          for repo in arkret-rust-sdk garth arkret; do
+            echo "$repo $(git -C "$repo" rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run downstream native contracts
+        working-directory: garth
+        run: cargo test --locked --features native,public-mls-history --lib
