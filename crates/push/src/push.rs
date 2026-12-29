@@ -194,7 +194,11 @@ pub fn fold_keyword(text: &str) -> String {
 }
 
 pub fn contains_keyword(body: &str, keywords: &[String]) -> bool {
-    let text = fold_keyword(body);
+    contains_folded_keyword(&fold_keyword(body), keywords)
+}
+
+/// Match against a body already normalized by [`fold_keyword`].
+pub fn contains_folded_keyword(text: &str, keywords: &[String]) -> bool {
     keywords.iter().any(|word| {
         let needle = fold_keyword(word);
         !needle.is_empty() && text.contains(&needle)

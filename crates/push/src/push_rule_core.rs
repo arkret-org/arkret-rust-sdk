@@ -150,6 +150,74 @@ pub fn evaluate_watch_level(level: WatchLevel, ctx: &EventContext) -> (ShouldNot
     }
 }
 
+/// Notification tracks of an accepted event in its verified Strand scope.
+/// Admission enforces the discussion and synthesis active gates at write time.
+/// A later disable must not reclassify a previously accepted content write.
+/// Never infer a track from a preview, display context or a track_name hint.
+pub fn notification_tracks(
+    kind: &arkret_wire::EventKind,
+    payload: &std::collections::BTreeMap<String, serde_json::Value>,
+    strand: Option<&arkret_wire::StrandId>,
+) -> std::collections::BTreeSet<String> {
+    use arkret_wire::EventKind::*;
+    let mut tracks = std::collections::BTreeSet::new();
+    let Some(strand) = strand else { return tracks };
+    match kind {
+        MessageCreate | MessageRevise | MessageRedact | ReactionAdd | ReactionRemove => {
+            tracks.insert("discussion".into());
+        }
+        StrandUpdate | StrandTracksUpdate
+            if payload.get("strand_id").and_then(serde_json::Value::as_str)
+                == Some(strand.as_str()) =>
+        {
+            if let Some(patch) = payload.get("patch").and_then(serde_json::Value::as_object) {
+                for path in patch.keys() {
+                    if matches!(kind, StrandUpdate) {
+                        if matches!(
+                            path.as_str(),
+                            "tracks.synthesis.content" | "tracks.synthesis.encrypted_content"
+                        ) {
+                            tracks.insert("synthesis".into());
+                        }
+                    } else if let Some((key, _)) = path
+                        .strip_prefix("tracks.")
+                        .and_then(|rest| rest.split_once('.'))
+                        && !key.is_empty()
+                    {
+                        tracks.insert(key.to_owned());
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    tracks
+}
+
+#[test]
+fn only_accepted_strand_operations_supply_tracks() {
+    use arkret_wire::EventKind::*;
+    let id = arkret_wire::StrandId::new("ak:strand:ASeIBHNVQyeIcU4aBIt2t2BF_ikuVMH0kNru_HgO_gG1")
+        .unwrap();
+    let payload = serde_json::json!({"strand_id":id,"track_name":"forged","patch":{
+        "tracks.discussion.primary":{"$op":"set","value":true},
+        "tracks.synthesis.enabled":{"$op":"set","value":false}
+    }});
+    let payload = serde_json::from_value(payload).unwrap();
+    let tracks = notification_tracks(&StrandTracksUpdate, &payload, Some(&id));
+    assert_eq!(
+        tracks.into_iter().collect::<Vec<_>>(),
+        ["discussion", "synthesis"]
+    );
+    assert!(notification_tracks(&StrandUpdate, &payload, Some(&id)).is_empty());
+    assert!(notification_tracks(&MessageCreate, &payload, None).is_empty());
+    assert!(notification_tracks(&StrandCreate, &payload, Some(&id)).is_empty());
+    assert!(notification_tracks(&ReactionAdd, &payload, Some(&id)).contains("discussion"));
+    let update = serde_json::json!({"strand_id":id, "patch":{"tracks.synthesis.encrypted_content":{"$op":"unset"}}});
+    let update = serde_json::from_value(update).unwrap();
+    assert!(notification_tracks(&StrandUpdate, &update, Some(&id)).contains("synthesis"));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
