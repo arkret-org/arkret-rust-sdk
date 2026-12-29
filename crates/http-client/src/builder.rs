@@ -47,7 +47,7 @@ impl TransportConfig {
         }
         // Other workspace consumers can enable codecs through feature unification.
         // Preserve the wire headers until the operation policy has checked them.
-        builder.no_gzip().no_brotli().no_deflate().no_zstd()
+        arkret_egress_reqwest::preserve_content_encoding(builder)
     }
 }
 

@@ -32,6 +32,20 @@ mod tls_roots;
 #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
 pub use tls_roots::apply_explicit_tls_roots;
 
+/// Disable implicit destinations and replays for a request bound to one URL.
+/// The caller still owns destination validation, DNS policy and TLS roots.
+pub fn direct_single_attempt(builder: ClientBuilder) -> ClientBuilder {
+    builder
+        .no_proxy()
+        .retry(reqwest::retry::never())
+        .redirect(reqwest::redirect::Policy::none())
+}
+
+/// Keep wire bytes and headers intact even if another crate enables codecs.
+pub fn preserve_content_encoding(builder: ClientBuilder) -> ClientBuilder {
+    builder.no_gzip().no_brotli().no_deflate().no_zstd()
+}
+
 type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
 /// Port assumed when a URL carries neither an explicit port nor a scheme with a
@@ -390,10 +404,7 @@ impl EgressGuard {
 
     /// Install this guard's scheme restriction and connect-time resolver.
     pub fn apply_to_client_builder(&self, builder: ClientBuilder) -> ClientBuilder {
-        builder
-            .no_proxy()
-            .retry(reqwest::retry::never())
-            .redirect(reqwest::redirect::Policy::none())
+        direct_single_attempt(builder)
             .https_only(!self.policy.allows_http())
             .dns_resolver(self.resolver())
     }

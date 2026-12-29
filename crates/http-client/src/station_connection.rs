@@ -65,13 +65,10 @@ async fn fetch(endpoint: &Url, policy: OutboundPolicy) -> Result<Vec<u8>> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn native_builder(policy: OutboundPolicy) -> reqwest::ClientBuilder {
-    arkret_egress_reqwest::EgressGuard::new(policy)
+    let builder = arkret_egress_reqwest::EgressGuard::new(policy)
         .apply_to_client_builder(reqwest::Client::builder())
-        .timeout(crate::SERVICE_RESOLUTION_FETCH_TIMEOUT)
-        .no_gzip()
-        .no_brotli()
-        .no_deflate()
-        .no_zstd()
+        .timeout(crate::SERVICE_RESOLUTION_FETCH_TIMEOUT);
+    arkret_egress_reqwest::preserve_content_encoding(builder)
 }
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
