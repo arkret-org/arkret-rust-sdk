@@ -319,10 +319,18 @@ async fn fetch_method_bytes(
         .timeout(Duration::from_secs(2));
     #[cfg(target_arch = "wasm32")]
     let request = request.fetch_credentials_omit();
+    #[cfg(not(target_arch = "wasm32"))]
     let response = request
         .send()
         .await
         .map_err(crate::client_internals::transport_error)?;
+    #[cfg(target_arch = "wasm32")]
+    let response = crate::endpoints::fetch_prepared(
+        request
+            .build()
+            .map_err(crate::client_internals::transport_error)?,
+    )
+    .await?;
     if response.url() != &parsed {
         return Err(protocol("service DID fetch changed its target"));
     }

@@ -1,3 +1,4 @@
+mod bindings;
 mod graph;
 mod policy;
 mod types;
@@ -5,7 +6,7 @@ mod types;
 use std::process::Command;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-const HELP: &str = "cargo xtask check-layering | check-publish-order [--print] | dep-matrix [ARGS] | lint types | audit identity [ARGS] | codegen --check | codegen models|http [ARGS]";
+const HELP: &str = "cargo xtask client-bindings | check-layering | check-publish-order [--print] | dep-matrix [ARGS] | lint types | audit identity [ARGS] | codegen --check | codegen models|http [ARGS]";
 const ARTIFACTS: &str = "../arkret/spec/v1/artifacts";
 fn run(program: &str, args: &[&str], tail: &[&str]) -> Result<()> {
     let status = Command::new(program).args(args).args(tail).status()?;
@@ -23,6 +24,7 @@ fn main() -> Result<()> {
             println!("{HELP}");
             Ok(())
         }
+        ["client-bindings"] => bindings::print(),
         ["check-layering"] => graph::layering(&graph::metadata()?),
         ["check-publish-order"] | ["check-publish-order", "--print"] => {
             graph::publish(&graph::metadata()?, args.len() == 2)

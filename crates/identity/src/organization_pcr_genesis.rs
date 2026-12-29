@@ -517,7 +517,7 @@ pub fn verify_organization_pcr_genesis_source(
         ));
     }
     let genesis: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
-        serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+        event.decode_payload()?;
     let governor = &genesis.object.governance_station_id;
     let authority = verify_organization_pcr_genesis_authority(
         &request.event_submission,

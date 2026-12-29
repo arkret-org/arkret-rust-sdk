@@ -13,9 +13,7 @@ impl ArkretMlsIdentity {
                 &self.provider,
             )?),
         };
-        serde_json::to_vec(&snapshot)
-            .map(zeroize::Zeroizing::new)
-            .map_err(Into::into)
+        crate::provider::serialize_private(&snapshot)
     }
 
     pub fn restore_from_private_state(
@@ -64,7 +62,7 @@ impl ArkretMlsIdentity {
             ));
         }
 
-        let provider = OpenMlsRustCrypto::default();
+        let provider = PrivateProvider::default();
         restore_provider_storage(&provider, &snapshot.storage_entries)?;
         let signer_public_key = decode(&snapshot.signer_public_key)?;
         let signer = SignatureKeyPair::read(

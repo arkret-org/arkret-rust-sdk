@@ -409,7 +409,7 @@ mod tests {
             kid,
             json!({
                 "iss": "https://issuer.example",
-                "aud": ["arkret-client", "other"],
+                "aud": ["example-oidc-client", "other"],
                 "sub": "alice",
                 "iat": now - 1,
                 "nbf": now - 1,
@@ -473,7 +473,7 @@ mod tests {
         };
         let policy = JwtVerificationPolicy::new(now)
             .issuer(non_empty("https://issuer.example"))
-            .audience(non_empty("arkret-client"));
+            .audience(non_empty("example-oidc-client"));
         let mut header =
             json!({"alg":"Ed25519", "kid":"key-1", "typ":"JWT", "vendor_metadata":"ignored"});
         assert!(verify_ed25519_jwt_with_jwks(&signed(header.clone()), &jwks, &policy).is_ok());
@@ -490,7 +490,7 @@ mod tests {
         let (jwt, jwks) = jwt_fixture(now, Some("key-1"));
         let policy = JwtVerificationPolicy::new(now)
             .issuer(non_empty("https://issuer.example"))
-            .audience(non_empty("arkret-client"));
+            .audience(non_empty("example-oidc-client"));
 
         let verified = verify_ed25519_jwt_with_jwks(&jwt, &jwks, &policy).unwrap();
         assert_eq!(
@@ -530,7 +530,7 @@ mod tests {
         let tampered = parts.join(".");
         let policy = JwtVerificationPolicy::new(now)
             .issuer(non_empty("https://issuer.example"))
-            .audience(non_empty("arkret-client"));
+            .audience(non_empty("example-oidc-client"));
         assert_eq!(
             verify_ed25519_jwt_with_jwks(&tampered, &jwks, &policy),
             Err(JwtVerificationError::SignatureInvalid)
@@ -562,7 +562,7 @@ mod tests {
             Some("key-1"),
             json!({
                 "iss": "https://issuer.example",
-                "aud": "arkret-client",
+                "aud": "example-oidc-client",
                 "sub": "alice",
                 "iat": now - 1,
                 "nbf": now - 1

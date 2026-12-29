@@ -203,7 +203,7 @@ impl MimiUpdateConsentRequestBody {
         }
         self.consent_event.validate()?;
         let payload: arkret_models_kernel::events_payloads::consent::ConsentReplacePayload =
-            serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+            event.decode_payload()?;
         payload.validate()?;
         Ok(())
     }
@@ -218,8 +218,7 @@ impl MimiUpdateConsentRequestBody {
     ) -> Result<()> {
         use arkret_models_kernel::events_payloads::consent::{ConsentPeer, ConsentReplacePayload};
         self.validate_consent_event()?;
-        let payload: ConsentReplacePayload =
-            serde_json::from_value(serde_json::to_value(&self.consent_event.event.payload)?)?;
+        let payload: ConsentReplacePayload = self.consent_event.event.decode_payload()?;
         let ConsentPeer::Actor { actor_id } = &payload.peer;
         if actor_id != peer || current.is_some_and(|row| &row.selector.peer_id != peer) {
             return Err(WireError::Protocol(

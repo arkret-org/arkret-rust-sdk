@@ -318,20 +318,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "coauth/crates/backend/src/services/did_resolver.rs::DidResolution.method_evidence",
-      "category": "public_value_field",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "coauth",
-      "owner": "coauth-backend::services::did_resolver",
-      "fingerprint": "sha256:dec29575306dbc43c0c17b45ef3762c4344fdde2589929f4c1448eed839f9156",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
       "finding": "coauth/crates/data/src/account.rs::AccountIdentityBinding.metadata",
       "category": "public_value_field",
       "classification": "polymorphic_boundary",
@@ -1644,20 +1630,6 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This non-serializable storage command aggregates the former consume_unlock argument without adding an external schema or an untyped authoring path. The HTTP verifier decodes and validates the SDK KeyBackup, verifies its proof and signing trust root, then passes the same stored JSON to the transaction. The PG transaction rechecks the active pointer, compares the locked current payload and frozen digest/charge, and retains holder/replay/budget guards. A typed serialization round trip could normalize missing/default fields and change this exact compare-and-swap witness.",
       "adjudication": "manual"
-    },
-    {
-      "finding": "coland/crates/storage/src/member_identity.rs::MemberIdentityEventRecord.raw_event",
-      "category": "public_value_field",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "coland",
-      "owner": "coland-storage::member_identity",
-      "fingerprint": "sha256:dec29575306dbc43c0c17b45ef3762c4344fdde2589929f4c1448eed839f9156",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
       "finding": "coland/crates/storage/src/mls.rs::PeerClaimTerminalTransition.expected_outcome",
@@ -4553,18 +4525,18 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/test_fixtures/device_authorization_history.rs::founding_recovery_policy:98f5f8899069a6e6",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/test_fixtures/device_authorization_history.rs::founding_recovery_policy:619fe7d2e58ef6e0",
       "category": "json_authoring",
-      "classification": "polymorphic_boundary",
+      "classification": "internal_or_fixture",
       "lifecycle": "retained_boundary",
       "decision": "raw",
-      "authority": "arkret closed union selected by kind,schema",
+      "authority": "coland-storage-postgres feature=test-support fixture helper",
       "owner_repository": "coland",
       "owner": "coland-storage-postgres::test_fixtures::device_authorization_history",
-      "fingerprint": "sha256:26938199ba34cae56f41bdb0e4fb0e93c8e973c21d73c0fb5f1242ac8eb78974",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "fingerprint": "sha256:9d29a996db61d2477ff6c3b02adeee03fed86a429181dfd0887bf1138f976c37",
+      "action": "Retain only under feature=test-support test fixtures; never enable in production binaries.",
       "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
+      "reason": "Test-only PostgreSQL fixture builder gated behind feature=test-support; production code paths do not compile or invoke test_fixtures."
     },
     {
       "finding": "json_authoring:coland/crates/storage-postgres/src/test_fixtures/ordinary_realm.rs::message_payload:69f3af586e258c1c",
@@ -4582,7 +4554,7 @@
       "adjudication": "manual"
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/test_fixtures/ordinary_realm.rs::open_discussion_unit_inner:7f1b505a60514f5d",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/test_fixtures/ordinary_realm.rs::open_discussion_unit_inner:f6672f090f849f8f",
       "category": "json_authoring",
       "classification": "internal_or_fixture",
       "lifecycle": "retained_boundary",
@@ -4590,14 +4562,14 @@
       "authority": "coland-storage-postgres feature=test-support fixture helper",
       "owner_repository": "coland",
       "owner": "coland-storage-postgres::test_fixtures::ordinary_realm",
-      "fingerprint": "sha256:53926ada8a52375fcb0cd3dd1af42e999a19928055c4fbb52f18b207b7357742",
+      "fingerprint": "sha256:b667885d00c031e591d2d5025b6a28ef9275b1b06b4f0f54ff494aad9d033d22",
       "action": "Retain only under feature=test-support test fixtures; never enable in production binaries.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "Test-only PostgreSQL fixture builder gated behind feature=test-support; production code paths do not compile or invoke test_fixtures.",
       "adjudication": "manual"
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/test_fixtures/ordinary_realm.rs::sidecar_project_strand:56a2318ac41a0c37",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/test_fixtures/ordinary_realm.rs::sidecar_project_strand:d5466297724d1389",
       "category": "json_authoring",
       "classification": "internal_or_fixture",
       "lifecycle": "retained_boundary",
@@ -4605,7 +4577,7 @@
       "authority": "coland-storage-postgres feature=test-support fixture helper",
       "owner_repository": "coland",
       "owner": "coland-storage-postgres::test_fixtures::ordinary_realm",
-      "fingerprint": "sha256:2b60d68208f004ec30ca145f58b7acaac2b464077730bdd4e0bf0abd35583045",
+      "fingerprint": "sha256:d8190c80ba55bcbd2ff7f3f56716e4ff81a63e2440274face0ffb0a80660e558",
       "action": "Retain only under feature=test-support test fixtures; never enable in production binaries.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "Test-only PostgreSQL fixture builder gated behind feature=test-support; production code paths do not compile or invoke test_fixtures.",

@@ -90,7 +90,12 @@ pub fn mls_exporter_from_secret(
             "MLS exporter requires a 32-byte secret, non-empty label, and output".to_owned(),
         ));
     }
-    let derived = mls_expand_with_label(exporter_secret, label, &[], MLS_HASH_LEN)?;
+    let derived = zeroize::Zeroizing::new(mls_expand_with_label(
+        exporter_secret,
+        label,
+        &[],
+        MLS_HASH_LEN,
+    )?);
     let context_hash = Sha256::digest(context);
     mls_expand_with_label(&derived, MLS_EXPORTED_LABEL, &context_hash, length)
 }

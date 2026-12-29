@@ -75,8 +75,7 @@ impl InstalledRecordingEpoch {
                 "recording source differs from actual current installed MLS state",
             ));
         }
-        let genesis_payload: MlsGenesisPayload =
-            serde_json::from_value(serde_json::to_value(&genesis.event.payload)?)?;
+        let genesis_payload: MlsGenesisPayload = genesis.event.decode_payload()?;
         genesis_payload.validate()?;
         if genesis_payload.effective_scope() != &current.effective_scope
             || genesis_payload.mls_group_id()? != group.group_id()
@@ -93,8 +92,7 @@ impl InstalledRecordingEpoch {
                 genesis_payload.ratchet_tree_ref,
             ),
             EventKind::MlsCommit => {
-                let payload: MlsCommitPayload =
-                    serde_json::from_value(serde_json::to_value(&state.event.payload)?)?;
+                let payload: MlsCommitPayload = state.event.decode_payload()?;
                 payload.validate()?;
                 (
                     payload.governance_binding().clone(),
@@ -468,8 +466,7 @@ impl RecordingEpochFence {
         start_event.verify_event_id_matches_content_with_digest_suite(
             start_event.event_id.digest_suite_code().digest_suite(),
         )?;
-        let start: CallRecordingStartPayload =
-            serde_json::from_value(serde_json::to_value(&start_event.payload)?)?;
+        let start: CallRecordingStartPayload = start_event.decode_payload()?;
         start.validate().map_err(protocol)?;
         let key_ref = start
             .capture_metadata

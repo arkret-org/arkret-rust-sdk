@@ -335,6 +335,7 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
  "web-time",
+ "zeroize",
 ]
 
 [[package]]
@@ -380,7 +381,6 @@ dependencies = [
  "rand_core 0.10.1",
  "serde",
  "serde_json",
- "subtle",
  "thiserror",
  "url",
 ]
@@ -506,12 +506,10 @@ dependencies = [
  "arkret-schema",
  "arkret-schema-conformance",
  "arkret-wire",
- "curve25519-dalek",
  "ed25519-dalek",
  "hex",
  "hkdf",
  "jiff",
- "regex",
  "salvo-oapi",
  "serde",
  "serde_json",
@@ -717,7 +715,6 @@ dependencies = [
  "ed25519-dalek",
  "getrandom 0.4.3",
  "jiff",
- "p256",
  "rand_chacha 0.10.0",
  "rand_core 0.10.1",
  "serde",
@@ -770,7 +767,6 @@ dependencies = [
  "idna",
  "jiff",
  "precis-profiles",
- "regex",
  "salvo-oapi",
  "serde",
  "serde_json",

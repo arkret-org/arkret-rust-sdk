@@ -38,10 +38,8 @@ pub fn validate_applet_installation_coordinates(
     authority.validate_structural()?;
     let registration_event = &authority.registration_event;
     let grant_event = &authority.capability_grant_event;
-    let registration: AppletRegistrationPayload =
-        serde_json::from_value(serde_json::to_value(&registration_event.payload)?)?;
-    let payload: CapabilityGrantPayload =
-        serde_json::from_value(serde_json::to_value(&grant_event.payload)?)?;
+    let registration: AppletRegistrationPayload = registration_event.decode_payload()?;
+    let payload: CapabilityGrantPayload = grant_event.decode_payload()?;
     let grant = payload.grant;
     let service = ActorId::service(registration.service_id.clone());
     let producer = event.executed_by.as_ref().unwrap_or(&event.actor_id);

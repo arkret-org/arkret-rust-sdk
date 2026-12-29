@@ -6,6 +6,9 @@ mod applet;
 mod authority;
 #[cfg(target_arch = "wasm32")]
 mod browser_blob;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use browser_blob::fetch_prepared;
+pub(crate) use data::wait_for_retry;
 mod data;
 mod events;
 mod identity;
@@ -15,6 +18,7 @@ mod media;
 mod mimi;
 mod mls;
 mod peer;
+pub use peer::PeerTrustDomains;
 mod push;
 mod realm_join;
 mod realm_read;

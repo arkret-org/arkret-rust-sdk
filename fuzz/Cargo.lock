@@ -34,6 +34,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "arkret-egress-policy"
+version = "0.3.0"
+dependencies = [
+ "thiserror",
+ "url",
+]
+
+[[package]]
+name = "arkret-event-draft"
+version = "0.3.0"
+dependencies = [
+ "arkret-canonical",
+ "arkret-identifiers",
+ "arkret-models-crypto",
+ "arkret-models-identity",
+ "arkret-models-kernel",
+ "arkret-wire",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "arkret-identifiers"
 version = "0.3.0"
 dependencies = [
@@ -49,16 +72,49 @@ dependencies = [
 ]
 
 [[package]]
+name = "arkret-identity"
+version = "0.3.0"
+dependencies = [
+ "arkret-canonical",
+ "arkret-egress-policy",
+ "arkret-event-draft",
+ "arkret-keystore",
+ "arkret-models-crypto",
+ "arkret-models-identity",
+ "arkret-models-kernel",
+ "arkret-signatures",
+ "arkret-wire",
+ "ed25519-dalek",
+ "jiff",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "arkret-keystore"
+version = "0.3.0"
+dependencies = [
+ "thiserror",
+ "zeroize",
+]
+
+[[package]]
+name = "arkret-locale"
+version = "0.3.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "arkret-models-crypto"
 version = "0.3.0"
 dependencies = [
  "arkret-canonical",
  "arkret-wire",
- "curve25519-dalek",
  "hex",
  "hkdf",
  "jiff",
- "regex",
  "serde",
  "serde_json",
  "sha2",
@@ -67,14 +123,63 @@ dependencies = [
 ]
 
 [[package]]
+name = "arkret-models-identity"
+version = "0.3.0"
+dependencies = [
+ "arkret-canonical",
+ "arkret-locale",
+ "arkret-models-crypto",
+ "arkret-wire",
+ "jiff",
+ "serde",
+ "serde_json",
+ "sha2",
+ "url",
+]
+
+[[package]]
+name = "arkret-models-kernel"
+version = "0.3.0"
+dependencies = [
+ "arkret-canonical",
+ "arkret-identifiers",
+ "arkret-models-crypto",
+ "arkret-models-identity",
+ "arkret-wire",
+ "jiff",
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "sha2",
+ "thiserror",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "arkret-schema"
+version = "0.3.0"
+dependencies = [
+ "arkret-canonical",
+ "arkret-wire",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "arkret-sdk-fuzz"
 version = "0.0.0"
 dependencies = [
  "arkret-canonical",
+ "arkret-identity",
  "arkret-models-crypto",
+ "arkret-schema",
  "arkret-server",
  "arkret-signatures",
  "arkret-wire",
+ "jiff",
  "libfuzzer-sys",
  "serde_json",
 ]
@@ -96,8 +201,11 @@ name = "arkret-signatures"
 version = "0.3.0"
 dependencies = [
  "arkret-canonical",
+ "arkret-models-crypto",
+ "arkret-models-identity",
  "arkret-wire",
  "base64",
+ "curve25519-dalek",
  "ed25519-dalek",
  "getrandom",
  "jiff",
@@ -124,7 +232,6 @@ dependencies = [
  "idna",
  "jiff",
  "precis-profiles",
- "regex",
  "serde",
  "serde_json",
  "sha2",
@@ -843,6 +950,17 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
+]
+
+[[package]]
+name = "serde_path_to_error"
+version = "0.1.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10a9ff822e371bb5403e391ecd83e182e0e77ba7f6fe0160b795797109d1b457"
+dependencies = [
+ "itoa",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]

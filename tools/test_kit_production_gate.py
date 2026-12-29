@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOLS = {"jsonschema", "arkret-test-kit", "arkret-schema-conformance", "inkson-wire-tool"}
 TEST_FEATURES = {
     "spec-conformance", "test-support", "test-utils", "mls-test-utils",
-    "route-material-test-support", "conformance-harness",
+    "route-material-test-support", "conformance-harness", "conformance-clock",
 }
 DEFAULT_DECISIONS = ROOT / "tools" / "test_kit_production_decisions.json"
 SKIPPED_DIRECTORIES = {".git", "target", "node_modules", ".shared-target", "artifacts"}

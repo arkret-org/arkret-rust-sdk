@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "rust_type": "crates/mls/src/group.rs::OpenMlsStateSnapshot",
+      "classification": "sdk_local_contract",
+      "rationale": "Private persisted group state must reject unrecognized fields before restoring provider storage or epoch keys."
+    },
+    {
+      "rust_type": "crates/mls/src/identity.rs::OpenMlsIdentityStateSnapshot",
+      "classification": "sdk_local_contract",
+      "rationale": "Private persisted identity state must reject unrecognized fields before restoring the signer and provider storage."
+    },
+    {
+      "rust_type": "crates/signatures/src/protocol_api/dpop.rs::VerifiedDpopClaims",
+      "classification": "composed_wire_contract",
+      "rationale": "The Arkret HTTP DPoP verifier admits only the signed claims supported by its proof profile and operation bindings."
+    },
+    {
       "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/archive_recovery.rs::Origin",
       "classification": "internal_test_fixture",
       "rationale": "Origin is compiled only in the isolated encrypted archive proof-of-concept; its module explicitly states that the archive is not a registered backup format. Retaining closed deserialization rejects accidental fixture drift."

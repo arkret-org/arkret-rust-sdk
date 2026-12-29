@@ -176,8 +176,7 @@ pub fn realm_actor_creation_current_rows(
     commit: &arkret_wire::StreamCommit,
 ) -> Result<Vec<arkret_wire::CurrentState>> {
     let invalid = || WireError::Protocol("Realm actor creation and accepting Commit differ".into());
-    let candidate: RealmActorCreatePayload =
-        serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+    let candidate: RealmActorCreatePayload = event.decode_payload()?;
     candidate.validate()?;
     let realm_id = candidate
         .creation_scope

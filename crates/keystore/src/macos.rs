@@ -475,8 +475,6 @@ mod mutation_lock_tests {
         std::fs::remove_dir_all(base).unwrap();
     }
 
-    #[test]
-    #[ignore = "spawned only by mutation_lock_is_released_on_process_crash"]
     fn mutation_lock_crash_worker() {
         use std::io::Write;
         let app = std::env::var("ARKRET_MACOS_LOCK_APP").unwrap();
@@ -495,6 +493,9 @@ mod mutation_lock_tests {
 
     #[test]
     fn mutation_lock_is_released_on_process_crash() {
+        if std::env::var_os("ARKRET_MACOS_LOCK_APP").is_some() {
+            return mutation_lock_crash_worker();
+        }
         use std::io::{BufRead, BufReader};
         use std::process::{Command, Stdio};
         use std::time::Duration;
@@ -509,8 +510,7 @@ mod mutation_lock_tests {
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
-                "macos::mutation_lock_tests::mutation_lock_crash_worker",
-                "--ignored",
+                "macos::mutation_lock_tests::mutation_lock_is_released_on_process_crash",
                 "--nocapture",
             ])
             .env("ARKRET_MACOS_LOCK_APP", &app)

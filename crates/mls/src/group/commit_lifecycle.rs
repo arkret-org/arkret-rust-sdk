@@ -209,7 +209,7 @@ impl ArkretMlsGroup {
             endpoint: frozen.endpoint.clone(),
             epoch: frozen.epoch,
             updated_at: frozen.updated_at,
-            serialized_state: Zeroizing::new(serde_json::to_vec(&saved)?),
+            serialized_state: crate::provider::serialize_private(&saved)?,
         };
         let mut resumed = self.restore_candidate(&record)?;
         resumed

@@ -636,8 +636,7 @@ pub fn verify_agent_genesis_birth(genesis: &Event) -> Result<()> {
     {
         return Err(invalid());
     }
-    let payload: RealmCreatePayload =
-        serde_json::from_value(serde_json::to_value(&genesis.payload)?)?;
+    let payload: RealmCreatePayload = genesis.decode_payload()?;
     payload.object.validate()?;
     let resolution = payload
         .object
@@ -685,7 +684,7 @@ pub fn verify_agent_provision(
         .as_account_id()
         .ok_or_else(|| Error::Protocol("Agent controller Account missing".into()))?;
     let payload: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
-        serde_json::from_value(serde_json::to_value(&request.genesis_event.event.payload)?)?;
+        request.genesis_event.event.decode_payload()?;
     let agent_id = request
         .agent_id()
         .map_err(|e| Error::Protocol(e.to_string()))?;

@@ -58,7 +58,7 @@ reqwest = { workspace = true, features = ["json", "http2", "multipart", "stream"
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
-tokio = { workspace = true, features = ["time"] }
+zeroize = { workspace = true, features = ["alloc"] }
 url = { workspace = true, features = ["serde"] }
 web-time = { workspace = true }
 
@@ -68,7 +68,7 @@ getrandom = { workspace = true }
 rustls = { version = "0.23.4", default-features = false, features = ["aws_lc_rs", "std"], optional = true }
 rustls-pki-types = { version = "1.9.0", features = ["std"], optional = true }
 rustls-platform-verifier = { version = "0.7.0", optional = true }
-tokio = { workspace = true, features = ["sync", "net"] }
+tokio = { workspace = true, features = ["sync", "net", "time"] }
 
 [dev-dependencies]
 arkret-schema-conformance = { workspace = true }

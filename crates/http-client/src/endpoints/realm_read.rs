@@ -143,3 +143,107 @@ impl Client {
         Ok(result)
     }
 }
+
+use arkret_models_collaboration::objects::queries::{SearchRequestBody, SearchResponseBody};
+use arkret_models_collaboration::objects::query_projection::{SpacePage, StrandPage};
+
+fn projection_query(
+    include_terminal: bool,
+    cursor: Option<&Cursor>,
+    limit: u16,
+) -> Result<Vec<(&'static str, String)>> {
+    if !(1..=500).contains(&limit) {
+        return Err(Error::Protocol("projection limit outside 1..=500".into()));
+    }
+    let mut query = vec![
+        ("include_terminal", include_terminal.to_string()),
+        ("limit", limit.to_string()),
+    ];
+    if let Some(cursor) = cursor {
+        query.push(("cursor", cursor.to_string()));
+    }
+    Ok(query)
+}
+
+impl Client {
+    /// Derived projection only. The caller retains the authoritative Event history.
+    pub async fn space_page(
+        &self,
+        realm: &RealmId,
+        include_terminal: bool,
+        cursor: Option<&Cursor>,
+        limit: u16,
+    ) -> Result<SpacePage> {
+        let builder = self
+            .operation_request(bind(Operation::SelfSpaceReadListV1, realm)?)?
+            .query(&projection_query(include_terminal, cursor, limit)?);
+        let page: SpacePage = self.send_json(builder).await?;
+        page.validate(realm)?;
+        if page.spaces.len() > usize::from(limit)
+            || cursor.is_some() && page.next_cursor.as_ref() == cursor
+        {
+            return Err(Error::Protocol(
+                "invalid Space page limit or continuation".into(),
+            ));
+        }
+        Ok(page)
+    }
+
+    pub async fn strand_page(
+        &self,
+        realm: &RealmId,
+        include_terminal: bool,
+        cursor: Option<&Cursor>,
+        limit: u16,
+    ) -> Result<StrandPage> {
+        let builder = self
+            .operation_request(bind(Operation::SelfStrandReadListV1, realm)?)?
+            .query(&projection_query(include_terminal, cursor, limit)?);
+        let page: StrandPage = self.send_json(builder).await?;
+        page.validate(realm)?;
+        if page.strands.len() > usize::from(limit)
+            || cursor.is_some() && page.next_cursor.as_ref() == cursor
+        {
+            return Err(Error::Protocol(
+                "invalid Strand page limit or continuation".into(),
+            ));
+        }
+        Ok(page)
+    }
+
+    /// The caller must establish plaintext search eligibility before sending the query.
+    pub async fn search_realm_content(
+        &self,
+        realm: &RealmId,
+        request: &SearchRequestBody,
+    ) -> Result<SearchResponseBody> {
+        request.validate()?;
+        let page: SearchResponseBody = self
+            .send_operation(
+                bind(Operation::SelfRealmContentReadSearchV1, realm)?,
+                request,
+            )
+            .await?;
+        page.validate()?;
+        if request
+            .limit
+            .is_some_and(|limit| page.matches.len() > limit as usize)
+            || request.cursor.is_some() && request.cursor == page.next_cursor
+        {
+            return Err(Error::Protocol(
+                "invalid search page limit or continuation".into(),
+            ));
+        }
+        Ok(page)
+    }
+}
+
+#[test]
+fn projection_limits_follow_the_registered_query_bounds() {
+    for limit in [0, 501] {
+        assert!(projection_query(false, None, limit).is_err());
+    }
+    for limit in [1, 500] {
+        assert!(projection_query(true, None, limit).is_ok());
+    }
+}

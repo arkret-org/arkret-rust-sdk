@@ -237,8 +237,7 @@ fn require_active_capture(
     if event.kind != EventKind::CallRecordingStart {
         return Err(protocol("capture requires a signed Start"));
     }
-    let start: CallRecordingStartPayload =
-        serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+    let start: CallRecordingStartPayload = event.decode_payload()?;
     let call_id = start.call_id;
     let recording_id = start.recording_id;
     let (state, artifact, active, reference) = match start.capture_kind {

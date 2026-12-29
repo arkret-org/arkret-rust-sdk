@@ -370,53 +370,67 @@ pub(super) fn validate_applet_extension_fields(
 }
 
 // A plan carries the package snapshot before commit-only epoch evidence is attached.
-#[allow(dead_code)]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct PlannedRegistration {
-    pub(super) applet_id: AppletId,
-    pub(super) service_id: DidCoreId,
+struct PlannedRegistration {
+    #[serde(rename = "applet_id")]
+    _applet_id: AppletId,
+    #[serde(rename = "service_id")]
+    _service_id: DidCoreId,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub(super) expected_commit_id: Option<arkret_wire::StreamCommitId>,
-    pub(super) controller_principal_id: DidCoreId,
-    pub(super) base_url: String,
-    pub(super) claimed_profiles: Vec<String>,
+    #[serde(rename = "expected_commit_id")]
+    _expected_commit_id: Option<arkret_wire::StreamCommitId>,
+    #[serde(rename = "controller_principal_id")]
+    _controller_principal_id: DidCoreId,
+    base_url: String,
+    claimed_profiles: Vec<String>,
     #[serde(deserialize_with = "deserialize_protocols")]
-    pub(super) protocols: Vec<String>,
-    pub(super) namespaces: AppletWireNamespaces,
+    #[serde(rename = "protocols")]
+    _protocols: Vec<String>,
+    #[serde(rename = "namespaces")]
+    _namespaces: AppletWireNamespaces,
     #[serde(rename = "events_subscribed")]
-    pub(super) receive_events: bool,
+    _receive_events: bool,
     #[serde(rename = "signals_subscribed")]
-    pub(super) receive_signals: bool,
-    pub(super) rate_limited: bool,
-    pub(super) requested_scopes: Vec<String>,
-    pub(super) registration_epoch: Hash,
-    pub(super) webhook_signature_policy: WebhookSignaturePolicy,
-    pub(super) manifest: PlannedManifest,
+    _receive_signals: bool,
+    #[serde(rename = "rate_limited")]
+    _rate_limited: bool,
+    #[serde(rename = "requested_scopes")]
+    _requested_scopes: Vec<String>,
+    #[serde(rename = "registration_epoch")]
+    _registration_epoch: Hash,
+    #[serde(rename = "webhook_signature_policy")]
+    _webhook_signature_policy: WebhookSignaturePolicy,
+    manifest: PlannedManifest,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub(super) created_at: Timestamp,
-    pub(super) proof: DetachedProof,
+    #[serde(rename = "created_at")]
+    _created_at: Timestamp,
+    #[serde(rename = "proof")]
+    _proof: DetachedProof,
 }
 
-#[allow(dead_code)]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct PlannedManifest {
-    pub(super) claimed_profiles: Vec<String>,
-    pub(super) limits: AppletLimits,
-    pub(super) ghost_policy: AppletGhostPolicy,
-    pub(super) delegation_policy: DelegationPolicy,
-    pub(super) e2ee_policy: AppletPackageE2eePolicy,
+struct PlannedManifest {
+    claimed_profiles: Vec<String>,
+    #[serde(rename = "limits")]
+    _limits: AppletLimits,
+    #[serde(rename = "ghost_policy")]
+    _ghost_policy: AppletGhostPolicy,
+    #[serde(rename = "delegation_policy")]
+    _delegation_policy: DelegationPolicy,
+    #[serde(rename = "e2ee_policy")]
+    _e2ee_policy: AppletPackageE2eePolicy,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub(super) widget: Option<Widget>,
+    widget: Option<Widget>,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub(super) command_catalog: Option<AppletCommandCatalog>,
+    command_catalog: Option<AppletCommandCatalog>,
 }
 
 pub(crate) fn check_registration_projection(payload: serde_json::Value) -> Result<()> {

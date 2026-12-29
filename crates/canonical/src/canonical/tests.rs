@@ -519,3 +519,93 @@ fn escaped_keys_surrogates_and_recursive_utf16_order() {
         "[{\"\u{1F600}\":1,\"\u{E000}\":2},0]"
     );
 }
+
+#[test]
+fn serializer_checks_wide_integers_and_preserves_custom_failures() {
+    struct Invalid;
+    impl Serialize for Invalid {
+        fn serialize<S: serde::Serializer>(&self, _: S) -> Result<S::Ok, S::Error> {
+            Err(serde::ser::Error::custom("invalid payload"))
+        }
+    }
+    assert!(
+        canonical_json_bytes(&Invalid)
+            .unwrap_err()
+            .to_string()
+            .contains("invalid payload")
+    );
+    assert!(matches!(
+        canonical_json_bytes(&i128::MIN),
+        Err(Error::NumberOutOfSafeRange)
+    ));
+    assert!(matches!(
+        canonical_json_bytes(&u128::MAX),
+        Err(Error::NumberOutOfSafeRange)
+    ));
+    assert!(matches!(
+        canonical_json_bytes(&[f64::NAN]),
+        Err(Error::NonCanonicalNumber)
+    ));
+}
+
+#[test]
+fn serializer_visits_once_and_rejects_duplicate_members() {
+    struct Pairs(std::cell::Cell<usize>, bool);
+    impl Serialize for Pairs {
+        fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+            self.0.set(self.0.get() + 1);
+            let mut map = s.serialize_map(None)?;
+            map.serialize_entry("\u{e000}", &[1, 2])?;
+            map.serialize_entry(if self.1 { "\u{e000}" } else { "\u{10000}" }, &true)?;
+            map.end()
+        }
+    }
+    let mut input = Pairs(0.into(), false);
+    assert_eq!(
+        canonical_json_string(&input).unwrap(),
+        "{\"\u{10000}\":true,\"\u{e000}\":[1,2]}"
+    );
+    assert_eq!(input.0.get(), 1);
+    input.1 = true;
+    assert!(matches!(
+        canonical_json_bytes(&input),
+        Err(Error::DuplicateObjectKey(_))
+    ));
+}
+
+#[test]
+fn serializer_agrees_with_value_writer_for_nested_variants() {
+    #[derive(Serialize)]
+    enum Sample {
+        Unit,
+        Newtype(Option<u8>),
+        Tuple(String, bool),
+        Object { z: u32, a: Vec<u8> },
+    }
+    let input = [
+        Sample::Unit,
+        Sample::Newtype(None),
+        Sample::Tuple("a\nb".into(), false),
+        Sample::Object {
+            z: 12,
+            a: vec![1, 2],
+        },
+    ];
+    assert_eq!(
+        canonical_json_bytes(&input).unwrap(),
+        canonical_json_value_bytes(&serde_json::to_value(input).unwrap()).unwrap()
+    );
+}
+
+#[test]
+fn numeric_map_keys_and_value_validation_share_the_safe_integer_limit() {
+    let invalid = MAX_SAFE_INTEGER as u64 + 1;
+    assert!(matches!(
+        canonical_json_bytes(&std::collections::BTreeMap::from([(invalid, ())])),
+        Err(Error::NumberOutOfSafeRange)
+    ));
+    assert!(matches!(
+        validate_canonical_value(&json!(u64::MAX)),
+        Err(Error::NumberOutOfSafeRange)
+    ));
+}

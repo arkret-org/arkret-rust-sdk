@@ -8,22 +8,33 @@ use serde_json::Value;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-#[allow(dead_code)]
 struct CalendarLocationShape {
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     title: Option<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     address: Option<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     geo_uri: Option<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     uri: Option<String>,
 }
 
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum CalendarLocationProbe {
-    Plaintext(#[allow(dead_code)] CalendarLocationShape),
+    Plaintext(CalendarLocationShape),
     Encrypted(Box<EncryptedEnvelope>),
 }
 
@@ -43,7 +54,7 @@ fn escape(key: &str) -> String {
 }
 
 fn envelope(value: &Value, path: String, out: &mut Vec<EventContentEnvelope>) -> Result<()> {
-    let envelope: EncryptedEnvelope = serde_json::from_value(value.clone())?;
+    let envelope: EncryptedEnvelope = EncryptedEnvelope::deserialize(value)?;
     envelope.validate()?;
     out.push(EventContentEnvelope {
         content_path: path,
@@ -55,7 +66,7 @@ fn envelope(value: &Value, path: String, out: &mut Vec<EventContentEnvelope>) ->
 fn read_slot(value: Option<&Value>) -> Result<Option<Box<EncryptedEnvelope>>> {
     value
         .map(|raw| {
-            let slot: EncryptedEnvelope = serde_json::from_value(raw.clone())?;
+            let slot: EncryptedEnvelope = EncryptedEnvelope::deserialize(raw)?;
             slot.validate()?;
             Ok(Box::new(slot))
         })
@@ -67,13 +78,24 @@ fn calendar_location(
     path: String,
     out: &mut Vec<EventContentEnvelope>,
 ) -> Result<()> {
-    let location: CalendarLocationProbe = serde_json::from_value(value.clone())?;
-    if let CalendarLocationProbe::Encrypted(value) = location {
-        value.validate()?;
-        out.push(EventContentEnvelope {
-            content_path: path,
-            envelope: *value,
-        });
+    let location = CalendarLocationProbe::deserialize(value)?;
+    match location {
+        CalendarLocationProbe::Plaintext(shape) => {
+            if shape.title.is_none()
+                && shape.address.is_none()
+                && shape.geo_uri.is_none()
+                && shape.uri.is_none()
+            {
+                return Err(invalid("calendar location must contain at least one field"));
+            }
+        }
+        CalendarLocationProbe::Encrypted(value) => {
+            value.validate()?;
+            out.push(EventContentEnvelope {
+                content_path: path,
+                envelope: *value,
+            });
+        }
     }
     Ok(())
 }
@@ -167,7 +189,7 @@ impl TryFrom<&Event> for RegisteredContent {
             let Some(raw) = body.get("patch") else {
                 return Ok(Self::None);
             };
-            let patch: Patch = serde_json::from_value(raw.clone())?;
+            let patch = Patch::deserialize(raw)?;
             patch.validate()?;
             Ok(Self::Update(target(patch)))
         };

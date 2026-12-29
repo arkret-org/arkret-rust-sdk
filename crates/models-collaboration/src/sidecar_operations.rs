@@ -234,7 +234,7 @@ pub fn main_strand(
 pub fn validate_founding_unit(create: &Event, main: &Event) -> Result<()> {
     let realm_id = RealmId::from_event_id(&create.event_id);
     let genesis: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
-        serde_json::from_value(serde_json::to_value(&create.payload)?)?;
+        create.decode_payload()?;
     genesis.object.validate()?;
     let mut expected = main_strand(realm_id.clone(), create.actor_id.clone(), main.created_at);
     if main
@@ -347,7 +347,7 @@ impl SidecarEnsureResponseBody {
         }
         if let Some(create) = &request.body.create_event {
             let payload: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
-                serde_json::from_value(serde_json::to_value(&create.payload)?)?;
+                create.decode_payload()?;
             if payload.object.source_realm_id.as_ref() != Some(&view.sidecar.source_realm_id) {
                 return Err(WireError::Protocol("Sidecar project differs".into()));
             }

@@ -52,7 +52,45 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "http_signature"
+path = "fuzz_targets/http_signature.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dpop"
+path = "fuzz_targets/dpop.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "webvh_history"
+path = "fuzz_targets/webvh_history.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "schema_definition"
+path = "fuzz_targets/schema_definition.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "string_profiles"
+path = "fuzz_targets/string_profiles.rs"
+test = false
+doc = false
+bench = false
+
 [dependencies]
+arkret-identity = { path = "../crates/identity", default-features = false }
+arkret-schema = { path = "../crates/schema", default-features = false }
+jiff = { version = "1.1.1", default-features = false, features = ["std"] }
 arkret-server = { path = "../crates/server", default-features = false }
 arkret-canonical = { path = "../crates/canonical", default-features = false }
 arkret-models-crypto = { path = "../crates/models-crypto", default-features = false }

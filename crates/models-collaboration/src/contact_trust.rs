@@ -265,7 +265,7 @@ impl ContactVerificationBlock {
             return Err(invalid());
         }
         let payload: crate::events_payloads::message::MessageCreatePayload =
-            serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+            event.decode_payload()?;
         if payload.encrypted_content.is_none() || payload.content.is_some() {
             return Err(invalid());
         }

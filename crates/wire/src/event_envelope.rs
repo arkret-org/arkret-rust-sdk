@@ -148,6 +148,8 @@ fn default_event_ref_critical() -> bool {
     true
 }
 
+/// Deserialization checks the envelope only. Before admission, validate the
+/// payload against the exact event kind and enforce its domain and scope rules.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(try_from = "EventWire")]
 pub struct Event {
@@ -361,6 +363,19 @@ struct EventWire {
     pub payload: BTreeMap<String, Value>,
     #[serde(default)]
     pub producer_proof: Option<ProducerEventProof>,
+}
+
+impl Event {
+    /// Decode directly from the payload map. Callers must check the expected
+    /// kind separately. A successful decode does not establish admission.
+    pub fn decode_payload<'de, P: Deserialize<'de>>(&'de self) -> serde_json::Result<P> {
+        use serde::de::value::{BorrowedStrDeserializer, MapDeserializer};
+        let entries = self
+            .payload
+            .iter()
+            .map(|(k, v)| (BorrowedStrDeserializer::new(k.as_str()), v));
+        P::deserialize(MapDeserializer::new(entries))
+    }
 }
 
 impl TryFrom<EventWire> for Event {

@@ -18,10 +18,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ed25519_dalek::SigningKey;
-use reqwest::Method;
-#[cfg(any(not(target_arch = "wasm32"), test))]
-use reqwest::StatusCode;
 use reqwest::header::{HeaderMap, RETRY_AFTER};
+use reqwest::{Method, StatusCode};
 use url::Url;
 
 pub mod account_subscribe;
@@ -63,9 +61,10 @@ pub(crate) use client_internals::validate_request_builder;
 pub use endpoints::{
     AccountSubscribeFrameStream, BlobDownloadOptions, BlobDownloadResponse,
     BlobResumableUploadOptions, COMMITTED_EVENT_SUBSCRIBE_MAX_SELECTOR_ITEMS,
-    CommittedEventSubscribeFrameStream, CommittedEventSubscribeOptions, RESUMABLE_UPLOAD_FEATURE,
-    RESUMABLE_UPLOAD_THRESHOLD_BYTES, STREAM_SCAN_MAX_LIMIT, SessionGrantRevokeAttempt,
-    SignalSendTransportObservation, SignalSubscribeFrameStream, blob_resumable_upload_base_url,
+    CommittedEventSubscribeFrameStream, CommittedEventSubscribeOptions, PeerTrustDomains,
+    RESUMABLE_UPLOAD_FEATURE, RESUMABLE_UPLOAD_THRESHOLD_BYTES, STREAM_SCAN_MAX_LIMIT,
+    SessionGrantRevokeAttempt, SignalSendTransportObservation, SignalSubscribeFrameStream,
+    blob_resumable_upload_base_url,
 };
 pub use error::{Error, Result, RetryAfterHint};
 pub use key_backup_client::{KeyBackupClient, verify_sidecar_deposit};
@@ -96,7 +95,6 @@ pub const HEADER_DESTINATION_SERVICE_ID: &str = "Destination-Service-ID";
 /// (`account_subscribe_frames`, `committed_event_subscribe_frames`) are exempt — they
 /// stay open by design. Override with [`ClientBuilder::timeout`] (an
 /// explicit value applies client-wide, including streams).
-/// Native-only — the browser owns timeouts on wasm32.
 pub const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Default connection-establishment (TCP + TLS) timeout applied when
@@ -116,6 +114,25 @@ pub enum Auth {
     DeviceProof(String),
     ServiceSignature(String),
     Dpop(DpopAuth),
+}
+
+impl Drop for Auth {
+    fn drop(&mut self) {
+        use zeroize::Zeroize;
+        match self {
+            Self::Bearer(token) | Self::DeviceProof(token) | Self::ServiceSignature(token) => {
+                token.zeroize()
+            }
+            Self::Dpop(_) => {}
+        }
+    }
+}
+
+impl Drop for DpopAuth {
+    fn drop(&mut self) {
+        use zeroize::Zeroize;
+        self.access_token.zeroize();
+    }
 }
 
 impl std::fmt::Debug for Auth {
@@ -270,16 +287,9 @@ impl ClientRequestOptions {
     }
 }
 
-/// Status / transport retry policy applied by [`Client`]'s native `execute`
-/// path.
-///
-/// # wasm32 behavior
-///
-/// Retry is **not implemented on wasm32**: the browser fetch backend has no
-/// in-crate sleep primitive and no connect-error discrimination, so
-/// `execute()` collapses to a single send there and this configuration is
-/// ignored. Callers that need retry on wasm must layer it above the client
-/// (e.g. via `wasm-bindgen-futures`).
+/// Automatic retry policy for replay-safe requests with a known identity.
+/// Browsers expose status codes but cannot distinguish network failures
+/// from blocked redirects, so opaque Fetch errors are never retried.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RetryConfig {
     pub max_retries: usize,
@@ -327,7 +337,6 @@ impl RetryConfig {
         self
     }
 
-    #[cfg(any(not(target_arch = "wasm32"), test))]
     pub(crate) fn should_retry_status(&self, status: StatusCode) -> bool {
         self.retry_statuses.contains(&status.as_u16())
     }
@@ -343,7 +352,6 @@ impl RetryConfig {
     /// server hint are independent lower bounds. The effective delay is their
     /// maximum, so a short or elapsed hint never accelerates the local ladder
     /// and a long hint is never truncated by `max_delay`.
-    #[cfg(any(not(target_arch = "wasm32"), test))]
     pub(crate) fn retry_delay_from_headers(
         &self,
         headers: &HeaderMap,
@@ -421,6 +429,8 @@ pub struct Client {
     /// builder did not set a client-wide timeout. Subscribe streams skip this.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) default_timeout: Option<Duration>,
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) browser_timeout: Option<Duration>,
 }
 
 /// Parse the `Retry-After` header into milliseconds. Both RFC 9110 forms

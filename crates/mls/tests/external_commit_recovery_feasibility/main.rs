@@ -24,7 +24,7 @@ use openmls_rust_crypto::OpenMlsRustCrypto;
 use serde::{Deserialize, Serialize};
 use tls_codec::{Deserialize as _, Serialize as _};
 
-const CHILD_NAME: &str = "external_recovery_subprocess";
+const CHILD_NAME: &str = "single_human_device_lost_recovers_same_account_pcr_and_group";
 const EXPORT_LABEL: &str = "external-recovery-feasibility";
 const EXPORT_CONTEXT: &[u8] = b"post-removal-isolation";
 const PROBE_NONCE: [u8; 12] = [0x37; 12];
@@ -485,8 +485,6 @@ fn recover_with_endpoint(
     }
 }
 
-#[test]
-#[ignore = "subprocess worker; invoked by the public-material-only parent tests"]
 fn external_recovery_subprocess() {
     let input = std::env::var_os("ARKRET_EXTERNAL_RECOVERY_INPUT").unwrap();
     let output = std::env::var_os("ARKRET_EXTERNAL_RECOVERY_OUTPUT").unwrap();
@@ -515,7 +513,7 @@ fn run_child(capsule: &PublicCapsule, kind: &str, directory: &Path) -> PublicRes
     std::fs::write(&input, serde_json::to_vec_pretty(capsule).unwrap()).unwrap();
     let mut command = Command::new(std::env::current_exe().unwrap());
     command
-        .args(["--exact", CHILD_NAME, "--ignored", "--nocapture"])
+        .args(["--exact", CHILD_NAME, "--nocapture"])
         .env("ARKRET_EXTERNAL_RECOVERY_INPUT", &input)
         .env("ARKRET_EXTERNAL_RECOVERY_OUTPUT", &output)
         .env("ARKRET_EXTERNAL_RECOVERY_KIND", kind)
@@ -620,6 +618,9 @@ fn assert_old_endpoints_excluded(
 
 #[test]
 fn single_human_device_lost_recovers_same_account_pcr_and_group() {
+    if std::env::var_os("ARKRET_EXTERNAL_RECOVERY_INPUT").is_some() {
+        return external_recovery_subprocess();
+    }
     all_old_endpoints_lost("human", 1);
 }
 

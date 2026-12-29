@@ -169,7 +169,7 @@ impl VerifiedContactTerminalFence {
 }
 
 fn payload<T: serde::de::DeserializeOwned>(event: &Event) -> Result<T> {
-    serde_json::from_value(serde_json::to_value(&event.payload).map_err(invalid)?).map_err(invalid)
+    event.decode_payload().map_err(invalid)
 }
 
 /// Public Agent identity authenticated from its complete native DID history.

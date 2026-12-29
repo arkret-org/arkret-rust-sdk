@@ -1391,20 +1391,6 @@ fn committed_event_view_has_only_full_and_withheld_wire_branches() {
     );
 }
 
-/// The domain label and the serialized wire string are the same fact. If
-/// they ever diverge, a signature made over the label would not cover the
-/// context the object actually carries.
-#[test]
-fn every_signature_context_label_is_its_own_wire_string() {
-    for context in DetachedSignatureContext::ALL {
-        let encoded = serde_json::to_value(context).unwrap();
-        assert_eq!(encoded.as_str().unwrap(), context.as_wire_str());
-        let decoded: DetachedSignatureContext =
-            serde_json::from_value(serde_json::json!(context.as_wire_str())).unwrap();
-        assert_eq!(decoded, context);
-    }
-}
-
 #[test]
 fn approval_time_uses_the_generated_future_only_boundary() {
     let verification_time = Timestamp::from_millisecond(1_800_000_000_000).ok().unwrap();

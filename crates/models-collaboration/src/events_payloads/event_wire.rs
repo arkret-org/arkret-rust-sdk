@@ -11,8 +11,7 @@ use crate::objects::strand::MessageMetadata;
 pub(crate) fn decode_payload_after_kind_validation<T: DeserializeOwned>(
     event: &Event,
 ) -> Result<T> {
-    serde_json::from_value(Value::Object(event.payload.clone().into_iter().collect()))
-        .map_err(Into::into)
+    event.decode_payload().map_err(Into::into)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

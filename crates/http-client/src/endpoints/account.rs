@@ -44,10 +44,9 @@ use arkret_models_kernel::session_grants::{
     SessionGrantRefreshRequestBody, SessionGrantRequestBody, SessionGrantResponseBody,
 };
 use arkret_wire::ServiceOperationId as Operation;
-use reqwest::Response;
 use reqwest::header::CONTENT_TYPE;
 
-use crate::client_internals::trim_ascii;
+use crate::client_internals::{Response, trim_ascii};
 use crate::{AccountSubscribeFolder, Client, ClientRequestOptions, Error, Result};
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -151,9 +150,7 @@ impl Client {
     ) -> Result<arkret_models_kernel::governance::erasure::AccountErasureStatusResponseBody>
     where
         F: FnOnce(arkret_models_identity::ErasureApplication) -> Fut,
-        Fut: std::future::Future<
-                Output = Result<arkret_models_identity::AccountErasureRecoverRequestBody>,
-            >,
+        Fut: Future<Output = Result<arkret_models_identity::AccountErasureRecoverRequestBody>>,
     {
         self.account_erasure_status_page_with_recovery(accepted, None, sign)
             .await
@@ -168,9 +165,7 @@ impl Client {
     ) -> Result<arkret_models_kernel::governance::erasure::AccountErasureStatusResponseBody>
     where
         F: FnOnce(arkret_models_identity::ErasureApplication) -> Fut,
-        Fut: std::future::Future<
-                Output = Result<arkret_models_identity::AccountErasureRecoverRequestBody>,
-            >,
+        Fut: Future<Output = Result<arkret_models_identity::AccountErasureRecoverRequestBody>>,
     {
         use arkret_wire::recovery::{Recovery, select};
         let failure = match self.account_erasure_status_page(accepted, cursor).await {
@@ -343,6 +338,40 @@ impl Client {
             &request.signed_event.event_id,
         )
         .await
+    }
+
+    pub async fn invite_receive_policy(
+        &self,
+        account: &arkret_wire::AccountId,
+    ) -> Result<InviteReceivePolicy> {
+        let policy: InviteReceivePolicy = self
+            .get_operation(Operation::SelfInviteReceivePolicyResourceGetV1)
+            .await?;
+        if policy.schema != InviteReceivePolicy::SCHEMA || &policy.account_id != account {
+            return Err(Error::Protocol(
+                "invite policy schema or holder mismatch".into(),
+            ));
+        }
+        Ok(policy)
+    }
+
+    pub async fn dismiss_account_data_entry(
+        &self,
+        request: &arkret_models_identity::StationCasEntryDismissRequestBody,
+        key: &arkret_wire::IdempotencyKey,
+    ) -> Result<()> {
+        let builder = self
+            .operation_request(Operation::SelfAccountDataEntryCommandDismissV1)?
+            .header(crate::HEADER_IDEMPOTENCY_KEY, key.as_str());
+        let response = self
+            .send_response(self.canonical_json_body(builder, request)?)
+            .await?;
+        if response.status() != reqwest::StatusCode::NO_CONTENT {
+            return Err(Error::Protocol(
+                "account data dismissal requires empty HTTP 204".into(),
+            ));
+        }
+        Ok(())
     }
 
     pub async fn replace_invite_receive_policy(
@@ -662,7 +691,7 @@ impl Client {
             if trimmed.is_empty() {
                 return Ok(None);
             }
-            let frame: AccountSubscribeFrame = serde_json::from_slice(trimmed)
+            let frame: AccountSubscribeFrame = crate::client_internals::decode_json(trimmed)
                 .map_err(|error| Error::Protocol(error.to_string()))?;
             Ok(Some(frame))
         }

@@ -8,7 +8,7 @@ pub use arkret_models_kernel::content_slots::EventContentEnvelope;
 use arkret_models_kernel::content_slots::registered_content_slots as project;
 #[cfg(feature = "extension")]
 use arkret_wire::patch::parse_object_path;
-use arkret_wire::{Event, EventKind, Result, WireError};
+use arkret_wire::{Event, EventKind, Result};
 
 pub trait EventContentEnvelopesExt {
     fn event_content_envelopes(&self) -> Result<Vec<EventContentEnvelope>>;
@@ -43,10 +43,6 @@ impl EventContentEnvelopesExt for Event {
         crate::validate_event_payload(&self.kind, &payload)?;
         project(self)
     }
-}
-
-fn invalid(detail: impl Into<String>) -> WireError {
-    WireError::Protocol(detail.into())
 }
 
 /// Decode only a registered ContentBlock plaintext slot before encryption.

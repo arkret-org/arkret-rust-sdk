@@ -84,8 +84,7 @@ pub fn validate_management_policy_cut(
         .iter()
         .filter(|item| item.event.kind == EventKind::PolicySet)
     {
-        let payload: PolicySetStatePayload =
-            serde_json::from_value(serde_json::to_value(&full.event.payload)?)?;
+        let payload: PolicySetStatePayload = full.event.decode_payload()?;
         payload.validate()?;
         let PolicySetValue::Governance(policy) = &payload.value else {
             if terminal.contains_key(&payload.policy_id) {
@@ -358,8 +357,7 @@ pub fn validate_new_account_device_admission_fact_for_purpose(
         {
             // Byte binding only. Native acceptance independently proves the
             // current holder, the completed recovery unit and prepared inventory.
-            let payload: arkret_models_crypto::MlsCommitPayload =
-                serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+            let payload: arkret_models_crypto::MlsCommitPayload = event.decode_payload()?;
             payload.validate()?;
             let replacement = &payload
                 .recovery_binding()

@@ -67,12 +67,19 @@ impl Client {
         // Method files are not Arkret operations. Never apply a session
         // grant, DPoP proof or service signer to their requests.
         let request = self.http.get(url.clone());
-        #[cfg(not(target_arch = "wasm32"))]
         let request = request.timeout(crate::SERVICE_RESOLUTION_FETCH_TIMEOUT);
+        #[cfg(not(target_arch = "wasm32"))]
         let response = request
             .send()
             .await
             .map_err(crate::client_internals::transport_error)?;
+        #[cfg(target_arch = "wasm32")]
+        let response = crate::endpoints::fetch_prepared(
+            request
+                .build()
+                .map_err(crate::client_internals::transport_error)?,
+        )
+        .await?;
         if response.status() != reqwest::StatusCode::OK || response.url() != &url {
             return Err(Error::Protocol(
                 "Station method file unavailable or redirected".into(),

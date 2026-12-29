@@ -207,6 +207,11 @@ impl Client {
             Some(timeout) => builder.timeout(timeout),
             None => builder,
         };
+        #[cfg(target_arch = "wasm32")]
+        let builder = builder.timeout(
+            self.browser_timeout
+                .unwrap_or(crate::DEFAULT_REQUEST_TIMEOUT),
+        );
         Ok(crate::request::PlannedRequest {
             operation: None,
             builder,
@@ -695,7 +700,7 @@ impl Client {
             if delay > arkret_retry::SPEC_RETRY_WINDOW.saturating_sub(started.elapsed()) {
                 return Err(failure);
             }
-            wait_for_upload_retry(delay).await?;
+            wait_for_retry(delay).await?;
             // Both recovery probes and retransmissions consume the same
             // Station upload budget. Never replay an ambiguous PATCH blind.
             resend = true;
@@ -851,22 +856,20 @@ impl Client {
             .send_operation(Operation::SelfDeviceMessagesCommandAckV1, request)
             .await?;
         if response.pruned_count > request.acknowledged_indices.len() as u64 {
-            return Err(crate::Error::Protocol(
-                "acknowledgement exceeded selection".into(),
-            ));
+            return Err(Error::Protocol("acknowledgement exceeded selection".into()));
         }
         Ok(response)
     }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-async fn wait_for_upload_retry(delay: std::time::Duration) -> Result<()> {
+pub(crate) async fn wait_for_retry(delay: std::time::Duration) -> Result<()> {
     tokio::time::sleep(delay).await;
     Ok(())
 }
 
 #[cfg(target_arch = "wasm32")]
-async fn wait_for_upload_retry(delay: std::time::Duration) -> Result<()> {
+pub(crate) async fn wait_for_retry(delay: std::time::Duration) -> Result<()> {
     #[wasm_bindgen::prelude::wasm_bindgen(
         inline_js = "export function wait_for_tus(ms) { return new Promise(resolve => globalThis.setTimeout(resolve, ms)); }"
     )]
@@ -911,7 +914,7 @@ fn tus_blob_result(headers: &HeaderMap) -> Result<BlobUploadResponseBody> {
             "noncanonical Arkret-Blob-Result encoding".to_owned(),
         ));
     }
-    let result: BlobUploadResponseBody = serde_json::from_slice(&decoded)
+    let result: BlobUploadResponseBody = crate::client_internals::decode_json(&decoded)
         .map_err(|err| Error::Protocol(format!("invalid Arkret-Blob-Result: {err}")))?;
     if arkret_canonical::canonical::canonical_json_bytes(&result)? != decoded {
         return Err(Error::Protocol(

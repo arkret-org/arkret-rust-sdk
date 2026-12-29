@@ -140,6 +140,8 @@ pub fn sign_detached_object<T: Serialize>(
 /// The caller states the context it expects. A signature whose context is
 /// merely internally consistent is not enough: the enclosing object decides
 /// which registered context is admissible in its position.
+/// The caller must check the signature timestamp against the applicable
+/// protocol time tolerance and the object's historical verification context.
 pub fn verify_detached_object_signature<T: Serialize>(
     signature: &DetachedObjectSignature,
     unsigned_body: &T,

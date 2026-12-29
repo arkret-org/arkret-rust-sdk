@@ -76,7 +76,7 @@ impl Zeroize for OpenMlsStateSnapshot {
 impl zeroize::ZeroizeOnDrop for OpenMlsStateSnapshot {}
 
 pub(in super::super) fn snapshot_provider_storage(
-    provider: &OpenMlsRustCrypto,
+    provider: &PrivateProvider,
 ) -> Result<BTreeMap<String, String>> {
     let values = provider
         .storage()
@@ -90,7 +90,7 @@ pub(in super::super) fn snapshot_provider_storage(
 }
 
 pub(in super::super) fn restore_provider_storage(
-    provider: &OpenMlsRustCrypto,
+    provider: &PrivateProvider,
     entries: &BTreeMap<String, String>,
 ) -> Result<()> {
     let mut values = provider
@@ -98,7 +98,7 @@ pub(in super::super) fn restore_provider_storage(
         .values
         .write()
         .map_err(|_| Error::Protocol("OpenMLS storage lock poisoned".to_owned()))?;
-    values.clear();
+    crate::provider::wipe_entries(&mut values);
     for (key, value) in entries {
         values.insert(decode(key)?, decode(value)?);
     }
@@ -286,7 +286,7 @@ pub(super) fn validate_group_capability_floor(group: &MlsGroup, required: &[Stri
 
 pub(super) fn validate_staged_commit_capability_floor(
     current_group: &MlsGroup,
-    provider: &OpenMlsRustCrypto,
+    provider: &PrivateProvider,
     staged: &StagedCommit,
 ) -> Result<()> {
     let required = group_required_capabilities(staged.group_context().extensions())?;

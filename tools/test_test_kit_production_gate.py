@@ -46,6 +46,18 @@ class TestKitProductionGateTests(unittest.TestCase):
             write(root / "sdk/signatures/Cargo.toml", '[package]\nname = "arkret-signatures"\n')
             self.assertTrue(any("scan is empty" in error for error in audit(root, root / "absent.json")))
 
+    def test_clock_is_only_reachable_from_conformance_features(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "service/Cargo.toml"
+            manifest = ('[package]\nname = "service"\n[dependencies]\n'
+                        'clock = { package = "arkret-canonical", version = "0.3.0" }\n'
+                        '[features]\nconformance-harness = ["clock/conformance-clock"]\n')
+            write(path, manifest)
+            self.assertEqual(audit(root, root / "absent.json"), [])
+            write(path, manifest + 'default = ["conformance-harness"]\n')
+            self.assertIn("conformance-clock", audit(root, root / "absent.json")[0])
+
     def test_a_production_dependency_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

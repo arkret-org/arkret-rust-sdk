@@ -143,7 +143,7 @@ impl ServiceResolutionFetcher {
         )
         .await
         .map_err(|_| Error::Protocol("service describe fetch exceeded 5 seconds".to_owned()))??;
-        serde_json::from_slice(&bytes)
+        crate::client_internals::decode_json(&bytes)
             .map_err(|error| Error::Protocol(format!("invalid ServiceDescribe JSON: {error}")))
     }
 

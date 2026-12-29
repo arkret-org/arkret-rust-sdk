@@ -115,3 +115,11 @@ fn canonical_message_signature_still_uses_original_bytes_and_encoding_is_first()
         HttpMessageVerificationError::ContentEncodingNotAllowed
     );
 }
+
+#[test]
+fn content_encoding_header_cannot_be_hidden_by_false_adapter_flag() {
+    assert_eq!(
+        verify(vec![("Content-Encoding", "identity".into())], b"{}", false).unwrap_err(),
+        HttpMessageVerificationError::ContentEncodingNotAllowed
+    );
+}

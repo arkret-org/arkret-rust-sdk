@@ -430,8 +430,7 @@ impl AppletConfigurationExecutionResponseBody {
                     "candidate Event differs from the configured Applet and Realm",
                 ));
             }
-            let candidate: crate::RealmActorCreatePayload =
-                serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+            let candidate: crate::RealmActorCreatePayload = event.decode_payload()?;
             candidate.validate()?;
             if !matches!(
                 intent.selection,

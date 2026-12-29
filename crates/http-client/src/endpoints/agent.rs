@@ -594,8 +594,14 @@ fn require_runtime_evidence(
     local_key: &[u8; 32],
 ) -> Result<()> {
     root.validate()?;
-    let jwk: arkret_signatures::jwk::JsonWebKey =
-        serde_json::from_value(serde_json::to_value(&root.public_key_jwk)?)?;
+    let jwk: arkret_signatures::jwk::JsonWebKey = serde::Deserialize::deserialize(
+        serde::de::value::MapDeserializer::<_, serde_json::Error>::new(
+            root.public_key_jwk
+                .as_map()
+                .iter()
+                .map(|(k, v)| (k.as_str(), v)),
+        ),
+    )?;
     let raw = jwk
         .ed25519_x_for_verification()
         .and_then(|x| arkret_canonical::base64url_decode(x.as_str()).ok());

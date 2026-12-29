@@ -85,21 +85,13 @@ if ($LASTEXITCODE -ne 0) {
 # exactly like a deliberate partial commit and has to be unpicked by hand.
 # Nothing reaches the tracked tree until every generator, rustfmt and the
 # manifest completeness check have all succeeded.
-$rawTemporaryParent = $null
-try {
-    $metadataLines = & cargo metadata --format-version 1 --no-deps --manifest-path (Join-Path $repoRoot 'Cargo.toml') 2>$null
-    if ($LASTEXITCODE -eq 0 -and $metadataLines) {
-        $metadata = ($metadataLines -join "`n") | ConvertFrom-Json
-        if ($metadata.target_directory) {
-            $rawTemporaryParent = [string]$metadata.target_directory
-        }
-    }
+$metadataLines = & cargo metadata --format-version 1 --no-deps --manifest-path (Join-Path $repoRoot 'Cargo.toml')
+if ($LASTEXITCODE -ne 0 -or !$metadataLines) {
+    throw 'Cannot determine Cargo target directory for generation.'
 }
-catch {
-    $rawTemporaryParent = $null
-}
-if ([string]::IsNullOrWhiteSpace($rawTemporaryParent)) {
-    $rawTemporaryParent = [System.IO.Path]::GetTempPath()
+$rawTemporaryParent = [string](($metadataLines -join "`n") | ConvertFrom-Json).target_directory
+if (![System.IO.Path]::IsPathFullyQualified($rawTemporaryParent)) {
+    throw 'Cargo metadata did not return an absolute target directory.'
 }
 New-Item -ItemType Directory -Force -Path $rawTemporaryParent | Out-Null
 $temporaryParent = (Resolve-Path -LiteralPath $rawTemporaryParent).Path.TrimEnd(

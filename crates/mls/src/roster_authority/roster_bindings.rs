@@ -43,8 +43,7 @@ pub fn mls_roster_recovery_material_request(
         return Err(roster_error("material request requires a recovery record"));
     };
     let payload: arkret_models_crypto::MlsCommitPayload =
-        serde_json::from_value(serde_json::to_value(&commit_event.payload)?)
-            .map_err(roster_error)?;
+        commit_event.decode_payload().map_err(roster_error)?;
     if request.effective_scope != commit_event.scope_ref
         || request.effective_scope.canonical_mls_group_id()? != payload.mls_group_id()?
         || request.target_epoch < payload.next_epoch()

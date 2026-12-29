@@ -374,8 +374,7 @@ impl AppletAuthorityMaterialResponseBody {
                     "Applet material repeated a current grant".into(),
                 ));
             }
-            let mut payload: CapabilityGrantPayload =
-                serde_json::from_value(serde_json::to_value(&original.event.payload)?)?;
+            let mut payload: CapabilityGrantPayload = original.event.decode_payload()?;
             if payload.grant.realm_id.is_none() {
                 payload.grant.realm_id = request.effective_scope.realm_id().cloned();
             }

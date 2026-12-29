@@ -15,6 +15,7 @@ use crate::{Client, ClientRequestOptions, Error, Result};
 /// A direct browser Blob response. Dropping the response or its body stream
 /// aborts any outstanding fetch without reading the rest of the object.
 pub struct BlobDownloadResponse {
+    url: url::Url,
     status: StatusCode,
     headers: HeaderMap,
     reader: Option<web_sys::ReadableStreamDefaultReader>,
@@ -22,10 +23,21 @@ pub struct BlobDownloadResponse {
 }
 
 fn download_error(_: JsValue) -> Error {
-    Error::Http("browser Blob read failed or was redirected".into())
+    Error::Http("browser Fetch failed or was redirected".into())
 }
 
 impl BlobDownloadResponse {
+    pub(crate) fn url(&self) -> &url::Url {
+        &self.url
+    }
+    pub(crate) fn content_length(&self) -> Option<u64> {
+        self.headers
+            .get("content-length")?
+            .to_str()
+            .ok()?
+            .parse()
+            .ok()
+    }
     pub fn status(&self) -> StatusCode {
         self.status
     }
@@ -34,25 +46,28 @@ impl BlobDownloadResponse {
         &self.headers
     }
 
-    pub fn bytes_stream(self) -> impl Stream<Item = Result<Vec<u8>>> {
-        futures_util::stream::try_unfold(self, |response| async move {
-            let Some(reader) = &response.reader else {
-                return Ok(None);
-            };
-            let item = JsFuture::from(reader.read())
-                .await
-                .map_err(download_error)?;
-            if js_sys::Reflect::get(&item, &JsValue::from_str("done"))
-                .map_err(download_error)?
-                .as_bool()
-                == Some(true)
-            {
-                return Ok(None);
-            }
-            let value =
-                js_sys::Reflect::get(&item, &JsValue::from_str("value")).map_err(download_error)?;
-            Ok(Some((js_sys::Uint8Array::new(&value).to_vec(), response)))
-        })
+    pub fn bytes_stream(self) -> impl Stream<Item = Result<Vec<u8>>> + Unpin {
+        Box::pin(futures_util::stream::try_unfold(
+            self,
+            |response| async move {
+                let Some(reader) = &response.reader else {
+                    return Ok(None);
+                };
+                let item = JsFuture::from(reader.read())
+                    .await
+                    .map_err(download_error)?;
+                if js_sys::Reflect::get(&item, &JsValue::from_str("done"))
+                    .map_err(download_error)?
+                    .as_bool()
+                    == Some(true)
+                {
+                    return Ok(None);
+                }
+                let value = js_sys::Reflect::get(&item, &JsValue::from_str("value"))
+                    .map_err(download_error)?;
+                Ok(Some((js_sys::Uint8Array::new(&value).to_vec(), response)))
+            },
+        ))
     }
 
     pub(super) async fn read_body_limited(self, limit: usize) -> Result<Vec<u8>> {
@@ -91,72 +106,95 @@ impl Client {
     ) -> Result<BlobDownloadResponse> {
         crate::client_internals::validate_request_builder(&builder)?;
         let prepared = self.build_signed_request(builder.builder, None).await?;
-        let headers = web_sys::Headers::new().map_err(download_error)?;
-        for (name, value) in prepared.headers() {
-            headers
-                .append(
-                    name.as_str(),
-                    value
-                        .to_str()
-                        .map_err(|error| Error::Protocol(error.to_string()))?,
-                )
-                .map_err(download_error)?;
-        }
-        let abort = BlobDeadline::start().map_err(download_error)?;
-        let init = web_sys::RequestInit::new();
-        init.set_method(prepared.method().as_str());
-        init.set_headers(&headers);
-        init.set_credentials(web_sys::RequestCredentials::Omit);
-        init.set_redirect(web_sys::RequestRedirect::Error);
-        init.set_signal(Some(&abort.controller.signal()));
-        let request = web_sys::Request::new_with_str_and_init(prepared.url().as_str(), &init)
-            .map_err(download_error)?;
-        let response: web_sys::Response = fetch_blob_request(request)
-            .await
-            .map_err(download_error)?
-            .dyn_into()
-            .map_err(download_error)?;
-        let status = StatusCode::from_u16(response.status())
-            .map_err(|error| Error::Protocol(error.to_string()))?;
-        let mut headers = HeaderMap::new();
-        for entry in response.headers().entries() {
-            let pair = js_sys::Array::from(&entry.map_err(download_error)?);
-            let name = pair
-                .get(0)
-                .as_string()
-                .ok_or_else(|| Error::Protocol("invalid Blob header name".into()))?;
-            let value = pair
-                .get(1)
-                .as_string()
-                .ok_or_else(|| Error::Protocol("invalid Blob header value".into()))?;
-            let name = HeaderName::from_bytes(name.as_bytes())
-                .map_err(|error| Error::Protocol(error.to_string()))?;
-            let value = HeaderValue::from_str(&value)
-                .map_err(|error| Error::Protocol(error.to_string()))?;
-            headers.append(name, value);
-        }
-        let reader = response
-            .body()
-            .map(|body| body.get_reader().dyn_into())
-            .transpose()
-            .map_err(|value: js_sys::Object| download_error(value.into()))?;
-        Ok(BlobDownloadResponse {
-            status,
-            headers,
-            reader,
-            _abort: abort,
-        })
+        fetch_with_deadline(prepared, Some(std::time::Duration::from_secs(300))).await
     }
+}
+
+pub(crate) async fn fetch_prepared(prepared: reqwest::Request) -> Result<BlobDownloadResponse> {
+    let deadline = prepared.timeout().copied();
+    fetch_with_deadline(prepared, deadline).await
+}
+
+async fn fetch_with_deadline(
+    prepared: reqwest::Request,
+    deadline: Option<std::time::Duration>,
+) -> Result<BlobDownloadResponse> {
+    let headers = web_sys::Headers::new().map_err(download_error)?;
+    for (name, value) in prepared.headers() {
+        headers
+            .append(
+                name.as_str(),
+                value
+                    .to_str()
+                    .map_err(|error| Error::Protocol(error.to_string()))?,
+            )
+            .map_err(download_error)?;
+    }
+    let abort = BlobDeadline::start(deadline).map_err(download_error)?;
+    let init = web_sys::RequestInit::new();
+    init.set_method(prepared.method().as_str());
+    init.set_headers(&headers);
+    if let Some(body) = prepared.body() {
+        let bytes = body
+            .as_bytes()
+            .ok_or_else(|| Error::Protocol("Fetch requires a byte body".into()))?;
+        init.set_body(&js_sys::Uint8Array::from(bytes));
+    }
+    init.set_credentials(web_sys::RequestCredentials::Omit);
+    init.set_redirect(web_sys::RequestRedirect::Error);
+    init.set_signal(Some(&abort.controller.signal()));
+    let request = web_sys::Request::new_with_str_and_init(prepared.url().as_str(), &init)
+        .map_err(download_error)?;
+    let response: web_sys::Response = fetch_blob_request(request)
+        .await
+        .map_err(download_error)?
+        .dyn_into()
+        .map_err(download_error)?;
+    let status = StatusCode::from_u16(response.status())
+        .map_err(|error| Error::Protocol(error.to_string()))?;
+    let mut headers = HeaderMap::new();
+    for entry in response.headers().entries() {
+        let pair = js_sys::Array::from(&entry.map_err(download_error)?);
+        let name = pair
+            .get(0)
+            .as_string()
+            .ok_or_else(|| Error::Protocol("invalid Blob header name".into()))?;
+        let value = pair
+            .get(1)
+            .as_string()
+            .ok_or_else(|| Error::Protocol("invalid Blob header value".into()))?;
+        let name = HeaderName::from_bytes(name.as_bytes())
+            .map_err(|error| Error::Protocol(error.to_string()))?;
+        let value =
+            HeaderValue::from_str(&value).map_err(|error| Error::Protocol(error.to_string()))?;
+        headers.append(name, value);
+    }
+    let reader = response
+        .body()
+        .map(|body| body.get_reader().dyn_into())
+        .transpose()
+        .map_err(|value: js_sys::Object| download_error(value.into()))?;
+    let url = url::Url::parse(&response.url())?;
+    if &url != prepared.url() {
+        return Err(Error::Protocol("Fetch changed target".into()));
+    }
+    Ok(BlobDownloadResponse {
+        url,
+        status,
+        headers,
+        reader,
+        _abort: abort,
+    })
 }
 
 #[wasm_bindgen::prelude::wasm_bindgen(inline_js = "
     export function fetch_blob_request(request) { return globalThis.fetch(request); }
-    export function start_blob_timer(callback) { return globalThis.setTimeout(callback, 300000); }
+    export function start_blob_timer(callback, ms) { return globalThis.setTimeout(callback, ms); }
     export function cancel_blob_timer(timer) { globalThis.clearTimeout(timer); }
     ")]
 extern "C" {
     #[wasm_bindgen::prelude::wasm_bindgen(catch)]
-    fn start_blob_timer(callback: &js_sys::Function) -> std::result::Result<i32, JsValue>;
+    fn start_blob_timer(callback: &js_sys::Function, ms: i32) -> std::result::Result<i32, JsValue>;
     fn cancel_blob_timer(timer: i32);
     #[wasm_bindgen::prelude::wasm_bindgen(catch)]
     async fn fetch_blob_request(request: web_sys::Request)
@@ -170,18 +208,24 @@ fn js(error: impl Into<JsValue>) -> Error {
 
 struct BlobDeadline {
     controller: web_sys::AbortController,
-    timer: i32,
+    timer: Option<i32>,
     _callback: Closure<dyn FnMut()>,
 }
 impl BlobDeadline {
     // Keep the deadline alive through the final body read, including in workers.
-    fn start() -> std::result::Result<Self, JsValue> {
+    fn start(deadline: Option<std::time::Duration>) -> std::result::Result<Self, JsValue> {
         let controller = web_sys::AbortController::new()?;
         let callback = Closure::<dyn FnMut()>::new({
             let controller = controller.clone();
             move || controller.abort()
         });
-        let timer = start_blob_timer(callback.as_ref().unchecked_ref())?;
+        let timer = deadline
+            .map(|duration| {
+                let ms = i32::try_from(duration.as_nanos().div_ceil(1_000_000))
+                    .map_err(|_| JsValue::from_str("Fetch timeout exceeds browser timer range"))?;
+                start_blob_timer(callback.as_ref().unchecked_ref(), ms)
+            })
+            .transpose()?;
         Ok(Self {
             controller,
             timer,
@@ -192,7 +236,9 @@ impl BlobDeadline {
 impl Drop for BlobDeadline {
     fn drop(&mut self) {
         self.controller.abort();
-        cancel_blob_timer(self.timer);
+        if let Some(timer) = self.timer {
+            cancel_blob_timer(timer);
+        }
     }
 }
 
@@ -285,7 +331,8 @@ impl Client {
         if let Some(filename) = &metadata.filename {
             form.append_with_str("filename", filename).map_err(js)?;
         }
-        let deadline = BlobDeadline::start().map_err(js)?;
+        let deadline =
+            BlobDeadline::start(Some(std::time::Duration::from_secs(300))).map_err(js)?;
         let init = web_sys::RequestInit::new();
         init.set_method("POST");
         init.set_headers(&headers);
@@ -303,7 +350,7 @@ impl Client {
         let status = response.status();
         let mut headers = HeaderMap::new();
         if let Some(value) = response.headers().get("retry-after").ok().flatten() {
-            let value = reqwest::header::HeaderValue::from_str(&value)
+            let value = HeaderValue::from_str(&value)
                 .map_err(|_| Error::Protocol("invalid Retry-After".into()))?;
             headers.insert(reqwest::header::RETRY_AFTER, value);
         }
@@ -339,6 +386,6 @@ impl Client {
         if !(200..300).contains(&status) {
             return Err(crate::client_internals::api_error(status, &headers, &bytes));
         }
-        Ok(serde_json::from_slice(&bytes)?)
+        Ok(crate::client_internals::decode_json(&bytes)?)
     }
 }

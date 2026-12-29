@@ -1,30 +1,40 @@
-//! Canonical validator for `event-payload.schema.json#/$defs/object_ref`.
-
-use std::sync::LazyLock;
-
-use regex::Regex;
-
-static OBJECT_REF: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        concat!(
-            r"^((?:ak:realm:[A-Za-z0-9_-]{44}|",
-            r"ak:(space|actor_profile|strand|message|relation|event|grant|invite|realm_invite_link|call):[A-Za-z0-9_-]{44}|",
-            r"ak:policy:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})|",
-            r"ak:blob:[A-Za-z0-9_-]{44}|did:[a-z0-9]+:[A-Za-z0-9._:%-]+|(sha256|blake3):[0-9a-f]{64})$"
-        ),
-    )
-    .expect("object_ref regex compiles")
-});
+//! Canonical validator for `common-ids.schema.json#/$defs/event_payload_object_ref`.
 
 #[must_use]
 pub fn is_object_ref(value: &str) -> bool {
-    if value.len() > 512 || !OBJECT_REF.is_match(value) {
+    if value.len() > 512 {
         return false;
     }
-    if value.starts_with("ak:blob:") {
-        return crate::BlobRef::new(value).is_ok();
+    if let Some(did) = value.strip_prefix("did:") {
+        return did.split_once(':').is_some_and(|(method, id)| {
+            !method.is_empty()
+                && method
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+                && !id.is_empty()
+                && id.bytes().all(|b| {
+                    b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'%' | b'-')
+                })
+        });
     }
-    true
+    let Some(rest) = value.strip_prefix("ak:") else {
+        return crate::Hash::new(value).is_ok();
+    };
+    let Some((kind, id)) = rest.split_once(':') else {
+        return false;
+    };
+    match kind {
+        "policy" => crate::PolicyId::new(value).is_ok(),
+        "blob" => id.len() == 44 && crate::BlobRef::new(value).is_ok(),
+        "realm" | "space" | "actor_profile" | "strand" | "message" | "relation" | "event"
+        | "grant" | "invite" | "realm_invite_link" | "call" => {
+            id.len() == 44
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        }
+        _ => false,
+    }
 }
 
 /// Built-in attribution paths. Extension paths require committed definitions.
@@ -50,6 +60,22 @@ pub fn caller_preservable_paths(target: &str) -> &'static [&'static str] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn object_reference_dispatch_preserves_kind_specific_grammars() {
+        let id = "a_0-".repeat(11);
+        assert!(is_object_ref(&format!("ak:realm_invite_link:{id}")));
+        assert!(!is_object_ref(&format!("ak:space:{id}x")));
+        assert!(!is_object_ref(&format!("ak:other:{id}")));
+        assert!(is_object_ref(
+            "ak:policy:018fd010-0000-7000-8000-000000000001"
+        ));
+        assert!(!is_object_ref(
+            "ak:policy:018fd010-0000-4000-8000-000000000001"
+        ));
+        assert!(is_object_ref(&format!("blake3:{}", "1a".repeat(32))));
+        assert!(!is_object_ref(&format!("sha256:{}", "1A".repeat(32))));
+    }
 
     #[test]
     fn object_reference_did_is_ascii_bare_and_bounded() {

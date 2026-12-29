@@ -127,7 +127,7 @@ impl Client {
         if let Some(key) = resend {
             key.reserve()?;
         }
-        self.http.execute(request).await.map_err(transport_error)
+        self.dispatch(request).await
     }
 
     pub(super) async fn sign_http_attempt(

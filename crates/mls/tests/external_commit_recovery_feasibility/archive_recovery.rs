@@ -17,7 +17,7 @@ use zeroize::Zeroizing;
 
 use super::*;
 
-const WORKER: &str = "archive_recovery::archive_recovery_subprocess";
+const WORKER: &str = "archive_recovery::all_human_devices_lost_restore_archives_then_same_pcr_and_exclude_new_backups";
 const WRAP_INFO: &[u8] = b"isolated PCR archive PoC: HPKE data-key wrap";
 type RestoredArchive = (Vec<Record>, Vec<Zeroizing<Vec<u8>>>);
 
@@ -385,7 +385,7 @@ fn run_worker(
     std::fs::write(&input_path, serde_json::to_vec_pretty(input).unwrap()).unwrap();
     let mut command = Command::new(std::env::current_exe().unwrap());
     command
-        .args(["--exact", WORKER, "--ignored", "--nocapture"])
+        .args(["--exact", WORKER, "--nocapture"])
         .env("ARKRET_PCR_ARCHIVE_INPUT", input_path)
         .env("ARKRET_PCR_ARCHIVE_OUTPUT", &output_path)
         .env("ARKRET_PCR_ARCHIVE_KIND", kind)
@@ -423,8 +423,6 @@ fn run_worker(
     std::fs::read(output_path).unwrap()
 }
 
-#[test]
-#[ignore = "stdin-only mnemonic worker; explicitly executed by archive scenario tests"]
 fn archive_recovery_subprocess() {
     use std::io::Read as _;
     let mut mnemonic = Zeroizing::new(String::new());
@@ -598,6 +596,9 @@ fn combined_recovery(kind: &str) {
 
 #[test]
 fn all_human_devices_lost_restore_archives_then_same_pcr_and_exclude_new_backups() {
+    if std::env::var_os("ARKRET_PCR_ARCHIVE_INPUT").is_some() {
+        return archive_recovery_subprocess();
+    }
     combined_recovery("human");
 }
 

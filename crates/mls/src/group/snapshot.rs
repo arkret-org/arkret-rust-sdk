@@ -1,16 +1,16 @@
 use super::*;
 
 impl ArkretMlsGroup {
-    pub fn export_state_record(&self) -> Result<MlsGroupStateRecord> {
+    fn snapshot_metadata(&self) -> Result<OpenMlsStateSnapshot> {
         self.require_complete_leaf_bindings()?;
         if self.has_pending_commit() != self.own_pending_commit_digest.is_some() {
             return Err(Error::Protocol(
                 "MLS pending Commit has no exact wire binding".into(),
             ));
         }
-        let snapshot = OpenMlsStateSnapshot {
+        Ok(OpenMlsStateSnapshot {
             installed_recovery: self.installed_recovery.clone(),
-            content_roots: self.content_roots.clone(),
+            content_roots: BTreeMap::new(),
             context: ARKRET_OPENMLS_STATE_SNAPSHOT.to_owned(),
             group_id: self.group_id.clone(),
             scope: self.scope.clone(),
@@ -20,17 +20,24 @@ impl ArkretMlsGroup {
             endpoint_auth_bundle: self.identity.endpoint_auth_bundle.clone(),
             profile: self.identity.profile().clone(),
             signer_public_key: encode(self.identity.signer.public()),
-            storage_entries: PrivateEntries(snapshot_provider_storage(&self.identity.provider)?),
+            storage_entries: PrivateEntries(BTreeMap::new()),
             leaf_bindings: self.leaf_bindings.clone(),
             signal_nonce_counter: self.signal_nonce_counter.clone(),
             own_pending_commit_digest: self.own_pending_commit_digest.clone(),
-        };
+        })
+    }
+
+    pub fn export_state_record(&self) -> Result<MlsGroupStateRecord> {
+        let mut snapshot = self.snapshot_metadata()?;
+        snapshot.content_roots = self.content_roots.clone();
+        snapshot.storage_entries =
+            PrivateEntries(snapshot_provider_storage(&self.identity.provider)?);
         Ok(MlsGroupStateRecord {
             group_id: snapshot.group_id.clone(),
             actor_id: snapshot.actor_id.clone(),
             endpoint: snapshot.endpoint.clone(),
             epoch: snapshot.epoch,
-            serialized_state: Zeroizing::new(serde_json::to_vec(&snapshot)?),
+            serialized_state: crate::provider::serialize_private(&snapshot)?,
             updated_at: arkret_canonical::Timestamp::now(),
         })
     }
@@ -88,6 +95,42 @@ impl ArkretMlsGroup {
                 "OpenMLS state snapshot metadata mismatch".to_owned(),
             ));
         }
+        let provider = PrivateProvider::default();
+        restore_provider_storage(&provider, &snapshot.storage_entries)?;
+        Self::load_snapshot(snapshot, provider, check)
+    }
+
+    /// An isolated fork for public export only. It cannot be installed or
+    /// persisted, and never needs the application's content root secrets.
+    pub(super) fn public_export_candidate(&self) -> Result<Self> {
+        let metadata = self.snapshot_metadata()?;
+        let provider = PrivateProvider::default();
+        let values = self
+            .identity
+            .provider
+            .storage()
+            .values
+            .read()
+            .map_err(|_| Error::Protocol("OpenMLS storage lock poisoned".into()))?;
+        *provider
+            .storage()
+            .values
+            .write()
+            .map_err(|_| Error::Protocol("OpenMLS storage lock poisoned".into()))? = values.clone();
+        drop(values);
+        Self::load_snapshot(metadata, provider, |candidate| {
+            if candidate.signer.public() != self.identity.signer.public() {
+                return Err(Error::Protocol("MLS candidate changed local signer".into()));
+            }
+            candidate.validate_local_binding()
+        })
+    }
+
+    fn load_snapshot(
+        snapshot: OpenMlsStateSnapshot,
+        provider: PrivateProvider,
+        check: impl FnOnce(&ArkretMlsIdentity) -> Result<()>,
+    ) -> Result<Self> {
         // The persisted scope is what decides the handshake policy below, so a
         // snapshot whose scope does not derive its own group_id is rejected
         // here rather than quietly serving the wrong policy.
@@ -98,8 +141,6 @@ impl ArkretMlsGroup {
             ));
         }
 
-        let provider = OpenMlsRustCrypto::default();
-        restore_provider_storage(&provider, &snapshot.storage_entries)?;
         let signer_public_key = decode(&snapshot.signer_public_key)?;
         let signer = SignatureKeyPair::read(
             provider.storage(),
@@ -108,11 +149,13 @@ impl ArkretMlsGroup {
         )
         .ok_or_else(|| Error::Protocol("OpenMLS signer is missing from snapshot".to_owned()))?;
         let credential = CredentialWithKey {
-            credential: BasicCredential::new(snapshot.profile.credential_bytes(&record.actor_id)?)
-                .into(),
+            credential: BasicCredential::new(
+                snapshot.profile.credential_bytes(&snapshot.actor_id)?,
+            )
+            .into(),
             signature_key: signer.public().into(),
         };
-        let raw_group_id = GroupId::from_slice(&decode(record.group_id.as_str())?);
+        let raw_group_id = GroupId::from_slice(&decode(snapshot.group_id.as_str())?);
         let group = MlsGroup::load(provider.storage(), &raw_group_id)
             .map_err(mls_error)?
             .ok_or_else(|| Error::Protocol("OpenMLS group state is missing".to_owned()))?;
@@ -122,7 +165,7 @@ impl ArkretMlsGroup {
                     .to_owned(),
             ));
         }
-        if group.epoch().as_u64() != record.epoch {
+        if group.epoch().as_u64() != snapshot.epoch {
             return Err(Error::Protocol(
                 "OpenMLS restored epoch mismatch".to_owned(),
             ));
@@ -137,8 +180,8 @@ impl ArkretMlsGroup {
         let mut restored = Self {
             installed_recovery: snapshot.installed_recovery,
             identity: ArkretMlsIdentity {
-                actor_id: record.actor_id.clone(),
-                endpoint: record.endpoint.clone(),
+                actor_id: snapshot.actor_id.clone(),
+                endpoint: snapshot.endpoint.clone(),
                 endpoint_auth_bundle: snapshot.endpoint_auth_bundle,
                 profile: snapshot.profile,
                 provider,

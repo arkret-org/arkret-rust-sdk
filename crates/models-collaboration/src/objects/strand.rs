@@ -723,14 +723,13 @@ impl Strand {
         let writes = match event.kind {
             arkret_wire::EventKind::StrandCreate => {
                 let payload: crate::events_payloads::StrandCreatePayload =
-                    serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+                    event.decode_payload()?;
                 payload.object.tracks.get("synthesis").is_some_and(|track| {
                     track.content.is_some() || track.encrypted_content.is_some()
                 })
             }
             arkret_wire::EventKind::StrandUpdate => {
-                let payload: crate::events_payloads::StrandPatchPayload =
-                    serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+                let payload: crate::events_payloads::StrandPatchPayload = event.decode_payload()?;
                 payload.validate()?;
                 payload.writes_synthesis()
             }

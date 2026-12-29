@@ -17,7 +17,7 @@ fn verify_batch(
         let package = KeyPackageIn::tls_deserialize_exact(&bytes)
             .map_err(|_| "tls")?
             .validate_with_lifetime_policy(
-                OpenMlsRustCrypto::default().crypto(),
+                PrivateProvider::default().crypto(),
                 ProtocolVersion::Mls10,
                 openmls::group::LeafNodeLifetimePolicy::VerifyAt(
                     entry.created_at.as_second().try_into().unwrap(),

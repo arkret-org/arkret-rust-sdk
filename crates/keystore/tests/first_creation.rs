@@ -25,8 +25,6 @@ fn open_store(kind: &str, path: &Path, app: &str) -> Box<dyn KeyStore> {
     }
 }
 
-#[test]
-#[ignore = "spawned only by cross-process creation tests"]
 fn creation_worker() {
     let directory = PathBuf::from(std::env::var("ARKRET_CREATION_DIRECTORY").unwrap());
     let kind = std::env::var("ARKRET_CREATION_BACKEND").unwrap();
@@ -77,7 +75,11 @@ fn cross_process(kind: &str) {
     };
     let spawn = |candidate: &str| -> Child {
         Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "creation_worker", "--ignored", "--nocapture"])
+            .args([
+                "--exact",
+                "file_processes_converge_on_one_first_key",
+                "--nocapture",
+            ])
             .env("ARKRET_CREATION_DIRECTORY", &directory.0)
             .env("ARKRET_CREATION_BACKEND", kind)
             .env("ARKRET_CREATION_APP", &app)
@@ -137,6 +139,9 @@ fn cross_process(kind: &str) {
 
 #[test]
 fn file_processes_converge_on_one_first_key() {
+    if std::env::var_os("ARKRET_CREATION_DIRECTORY").is_some() {
+        return creation_worker();
+    }
     cross_process("file");
 }
 

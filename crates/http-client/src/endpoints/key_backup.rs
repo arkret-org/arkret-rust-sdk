@@ -13,6 +13,39 @@ use crate::request::bind;
 use crate::{Client, Result, reject_path_segment};
 
 impl Client {
+    pub async fn recovery_policy_status(
+        &self,
+        account: &arkret_wire::AccountId,
+        pcr: &arkret_wire::RealmId,
+    ) -> Result<arkret_models_crypto::RecoveryPolicyStatusView> {
+        let builder = self
+            .operation_request(Operation::SelfRecoveryPolicyResourceGetV1)?
+            .query(&[("principal_id", account.principal_id.as_str())]);
+        let status: arkret_models_crypto::RecoveryPolicyStatusView =
+            self.send_json(builder).await?;
+        status.validate_for_pcr(account, pcr)?;
+        Ok(status)
+    }
+
+    pub async fn recovery_session(
+        &self,
+        session_id: &arkret_wire::RecoverySessionId,
+    ) -> Result<arkret_models_crypto::RecoverySession> {
+        let session: arkret_models_crypto::RecoverySession = self
+            .get_operation(bind(
+                Operation::SelfRecoverySessionResourceGetV1,
+                session_id,
+            )?)
+            .await?;
+        session.validate_shape()?;
+        if &session.recovery_session_id != session_id {
+            return Err(crate::Error::Protocol(
+                "recovery session identity mismatch".into(),
+            ));
+        }
+        Ok(session)
+    }
+
     pub async fn issue_recovery_policy_approval(
         &self,
         request: &arkret_wire::recovery_policy_approval::RecoveryPolicyApprovalRequestBody,

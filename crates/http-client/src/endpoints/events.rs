@@ -29,9 +29,9 @@ use arkret_wire::{
     RealmSnapshotId, RealmStateSnapshot, ServiceOperationId as Operation, StreamRef,
     StreamScanRequestBody, StreamScanResponseBody,
 };
-use reqwest::Response;
 use reqwest::header::CONTENT_TYPE;
 
+use crate::client_internals::Response;
 use crate::request::bind;
 use crate::{Client, ClientRequestOptions, Error, Result, reject_path_segment};
 
@@ -689,8 +689,9 @@ impl Client {
                 Box::pin(
                     crate::subscribe_body::ndjson_lines(response.bytes_stream()).map(|line| {
                         line.and_then(|line| {
-                            serde_json::from_str::<CommittedEventSubscribeFrame>(&line)
-                                .map_err(Error::from)
+                            crate::client_internals::decode_json::<CommittedEventSubscribeFrame>(
+                                line.as_bytes(),
+                            )
                         })
                     }),
                 )
@@ -699,8 +700,9 @@ impl Client {
                     .await?
                     .into_iter()
                     .map(|line| {
-                        serde_json::from_str::<CommittedEventSubscribeFrame>(&line)
-                            .map_err(Error::from)
+                        crate::client_internals::decode_json::<CommittedEventSubscribeFrame>(
+                            line.as_bytes(),
+                        )
                     })
                     .collect::<Vec<_>>();
                 Box::pin(futures_util::stream::iter(frames))

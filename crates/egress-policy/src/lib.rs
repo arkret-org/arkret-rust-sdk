@@ -467,6 +467,34 @@ mod tests {
     }
 
     #[test]
+    fn transition_encodings_preserve_ipv4_classes_across_prefix_boundaries() {
+        for first in [0, 8, 10, 100, 127, 169, 172, 192, 198, 203, 224, 240, 255] {
+            for second in 0..=u8::MAX {
+                for tail in [0u16, 1, 0x0201, 0xffff] {
+                    let high = u16::from_be_bytes([first, second]);
+                    let addr = words_to_ipv4(high, tail);
+                    let class = classify_ip(addr.into());
+                    if first == 100 {
+                        assert_eq!(
+                            class == Some(AddressClass::CarrierGradeNat),
+                            (64..=127).contains(&second)
+                        );
+                    }
+                    for encoded in [
+                        addr.to_ipv6_mapped(),
+                        Ipv6Addr::new(0x64, 0xff9b, 0, 0, 0, 0, high, tail),
+                        Ipv6Addr::new(0x2002, high, tail, 0, 0, 0, 0, 0),
+                        Ipv6Addr::new(0x2001, 0, 0x0808, 0x0808, 0, 0, !high, !tail),
+                        Ipv6Addr::new(0x2001, 0, high, tail, 0, 0, !0x0808, !0x0808),
+                    ] {
+                        assert_eq!(classify_ip(encoded.into()), class, "{addr} via {encoded}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn transition_addresses_with_public_embedded_ips_are_public() {
         // Arkret 1244 rejects deprecated IPv4-compatible IPv6 even when its
         // embedded address would be public through a supported transition.

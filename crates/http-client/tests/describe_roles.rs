@@ -331,3 +331,32 @@ async fn shared_station_describe_preserves_registered_role_query() {
     assert!(!request.contains("authorization:"));
     assert_eq!(result.unwrap().service_kind, ServiceKind::Station);
 }
+
+#[tokio::test]
+async fn space_projection_routes_to_the_named_realm_and_checks_pagination() {
+    let realm = RealmId::from_event_id(&EventId::from_digest(
+        arkret_canonical::DigestSuite::Sha256,
+        [7; 32],
+    ));
+    for has_more in [false, true] {
+        let (base, request) = serve(
+            arkret_models_collaboration::objects::query_projection::SpacePage {
+                spaces: vec![],
+                total_count: 0,
+                next_cursor: None,
+                has_more,
+            },
+        );
+        let result = client(base, "bearer")
+            .space_page(&realm, true, None, 17)
+            .await;
+        let raw = request.join().unwrap();
+        assert_eq!(
+            raw.lines().next().unwrap(),
+            format!(
+                "GET /_arkret/self/realms/{realm}/spaces?include_terminal=true&limit=17 HTTP/1.1"
+            )
+        );
+        assert_eq!(result.is_ok(), !has_more, "{result:?}");
+    }
+}

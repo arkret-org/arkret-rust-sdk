@@ -27,7 +27,7 @@ macro_rules! current_selector {
                     #[inline(never)]
                     fn build(components: &mut Components) -> RefOr<Schema> {
                         // This local type supplies metadata, never a wire value.
-                        #[allow(dead_code)]
+                        #[expect(dead_code, reason = "only the derived trait implementation is used")]
                         #[derive(serde::Serialize, salvo_oapi::ToSchema)]
                         #[salvo(schema(inline))]
                         #[serde $serde]

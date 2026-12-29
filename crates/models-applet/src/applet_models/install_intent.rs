@@ -394,12 +394,12 @@ impl AppletInstallAuthoringRequestBasis {
     pub fn install_intent(&self) -> Result<AppletInstallIntent> {
         self.validate()?;
         let registration: crate::AppletRegistrationPayload =
-            serde_json::from_value(serde_json::to_value(&self.registration_event.payload)?)?;
+            self.registration_event.decode_payload()?;
         let mut common = None;
         let mut capability_grants = Vec::new();
         for event in &self.capability_grant_events {
             let payload: arkret_models_kernel::events_payloads::capability::CapabilityGrantPayload =
-                serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+                event.decode_payload()?;
             payload.validate_identifiers()?;
             let g = payload.grant;
             let [source] = g.issuer_authority_refs.as_slice() else {

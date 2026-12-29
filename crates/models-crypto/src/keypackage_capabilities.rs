@@ -1,9 +1,5 @@
 //! Arkret v1 KeyPackage application-capability registry surface.
 
-use std::sync::OnceLock;
-
-use regex::Regex;
-
 pub const ARKRET_CONTENT_V1: &str = arkret_wire::profile_tables::AK_CONTENT_V1;
 pub const MIMI_CONTENT_V1: &str = arkret_wire::profile_tables::MIMI_CONTENT_V1;
 pub const ACTIVE_KEYPACKAGE_CAPABILITIES: &[&str] = &[ARKRET_CONTENT_V1, MIMI_CONTENT_V1];
@@ -27,14 +23,51 @@ pub enum KeyPackageCapabilityError {
 }
 
 pub fn is_well_formed_keypackage_capability(value: &str) -> bool {
-    static PATTERN: OnceLock<Regex> = OnceLock::new();
-    PATTERN
-        .get_or_init(|| {
-            Regex::new(r"^(?:ak|[a-z][a-z0-9-]{0,31})(?:\.[a-z][a-z0-9_-]{0,63})+\.v1$")
-                .expect("KeyPackage capability regex is valid")
-        })
-        .is_match(value)
-        && value.len() <= 128
+    fn valid_label(label: &str, namespace: bool) -> bool {
+        label.len() <= (if namespace { 32 } else { 64 })
+            && label.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+            && label.bytes().all(|b| {
+                b.is_ascii_lowercase()
+                    || b.is_ascii_digit()
+                    || b == b'-'
+                    || (!namespace && b == b'_')
+            })
+    }
+    if value.len() > 128 {
+        return false;
+    }
+    let Some((namespace, labels)) = value.strip_suffix(".v1").and_then(|s| s.split_once('.'))
+    else {
+        return false;
+    };
+    valid_label(namespace, true) && labels.split('.').all(|label| valid_label(label, false))
+}
+
+#[test]
+fn capability_labels_have_distinct_namespace_and_component_limits() {
+    let valid = is_well_formed_keypackage_capability;
+    assert!(valid(&format!(
+        "{}.{}.item_2.v1",
+        "a".repeat(32),
+        "b".repeat(64)
+    )));
+    assert!(!valid(&format!("{}.item.v1", "a".repeat(33))));
+    assert!(!valid(&format!("ak.{}.v1", "b".repeat(65))));
+    assert!(!valid(&format!(
+        "ak.{}.{}.v1",
+        "b".repeat(64),
+        "c".repeat(60)
+    )));
+    for invalid in [
+        "ak.v1",
+        "a_b.item.v1",
+        "ak..v1",
+        "ak.2item.v1",
+        "ak.item.v2",
+        "ak.é.v1",
+    ] {
+        assert!(!valid(invalid));
+    }
 }
 
 pub fn is_active_keypackage_capability(value: &str) -> bool {

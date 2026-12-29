@@ -359,7 +359,7 @@ fn external_recovery_governance_binding_uses_rfc_authenticated_data_without_gce(
             .position(|part| part == aad)
             .unwrap();
         tampered[aad_start + aad.len() - 1] ^= 1;
-        let provider = OpenMlsRustCrypto::default();
+        let provider = PrivateProvider::default();
         let info = MlsMessageIn::tls_deserialize_exact(&info_bytes).unwrap();
         let MlsMessageBodyIn::GroupInfo(info) = info.extract() else {
             unreachable!()
@@ -456,7 +456,7 @@ fn keypackage_ciphersuite_maps_only_the_active_registry_row() {
         .into(),
         signature_key: signer.public().into(),
     };
-    let provider = OpenMlsRustCrypto::default();
+    let provider = PrivateProvider::default();
     let bundle = openmls::prelude::KeyPackage::builder()
         .build(reserved, &provider, &signer, credential)
         .unwrap();

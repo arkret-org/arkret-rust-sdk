@@ -17,7 +17,6 @@ use openmls::prelude::{
     KeyPackageIn, MlsGroup, MlsGroupCreateConfig, OpenMlsProvider, ProtocolVersion,
 };
 use openmls_basic_credential::SignatureKeyPair;
-use openmls_rust_crypto::OpenMlsRustCrypto;
 use openmls_traits::signatures::Signer as _;
 use openmls_traits::storage::StorageProvider as _;
 use serde::{Deserialize, Serialize};
@@ -28,6 +27,7 @@ use crate::group::{
     keypackage_capabilities_leaf_extensions, mls_error, restore_provider_storage,
     snapshot_provider_storage,
 };
+use crate::provider::PrivateProvider;
 use crate::{MlsError as Error, Result};
 
 pub const ARKRET_MLS_CIPHERSUITE: Ciphersuite =
@@ -136,7 +136,7 @@ fn project_claim_key_package(
         }
     };
     let bytes = base64url_decode(claim.keypackage.as_bytes())?;
-    let provider = OpenMlsRustCrypto::default();
+    let provider = PrivateProvider::default();
     let package = parse_key_package_at(&provider, &bytes, accepted_at)?;
     if base64url_encode(package.leaf_node().signature_key().as_slice())
         != claim
@@ -279,12 +279,13 @@ pub struct ArkretMlsIdentity {
     pub endpoint: MlsEndpointIdentity,
     pub(super) profile: ArkretMlsIdentityProfile,
     pub(super) endpoint_auth_bundle: Option<arkret_wire::EndpointAuthBundleEntry>,
-    pub(super) provider: OpenMlsRustCrypto,
+    pub(super) provider: PrivateProvider,
     pub(super) signer: SignatureKeyPair,
     pub(super) credential: CredentialWithKey,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct OpenMlsIdentityStateSnapshot {
     context: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -303,7 +304,7 @@ pub const ENDPOINT_AUTH_BUNDLE_EXTENSION_TYPE: u16 = 0xF1C2;
 pub fn endpoint_bundle_ref_from_key_package_bytes(
     bytes: &[u8],
 ) -> Result<Option<arkret_wire::EndpointBundleRef>> {
-    let package = parse_active_key_package(&OpenMlsRustCrypto::default(), bytes)?;
+    let package = parse_active_key_package(&PrivateProvider::default(), bytes)?;
     endpoint_bundle_ref(package.leaf_node())
 }
 
@@ -540,7 +541,7 @@ impl ArkretMlsIdentity {
     #[cfg(any(test, feature = "test-utils"))]
     pub fn new_test_human_device(actor_id: ActorId, device_id: DeviceId) -> Result<Self> {
         use openmls_traits::random::OpenMlsRand as _;
-        let provider = OpenMlsRustCrypto::default();
+        let provider = PrivateProvider::default();
         let seed: [u8; 32] = provider.rand().random_array().map_err(mls_error)?;
         let account = actor_id
             .as_account_id()
@@ -708,7 +709,7 @@ impl ArkretMlsIdentity {
                 "MLS endpoint selector differs from complete ActorId".to_owned(),
             ));
         }
-        let provider = OpenMlsRustCrypto::default();
+        let provider = PrivateProvider::default();
         signer.store(provider.storage()).map_err(mls_error)?;
         let credential = CredentialWithKey {
             credential: BasicCredential::new(profile.credential_bytes(&actor_id)?).into(),
@@ -863,7 +864,7 @@ impl ArkretMlsIdentity {
 }
 
 pub(super) fn decode_key_package(
-    provider: &OpenMlsRustCrypto,
+    provider: &PrivateProvider,
     record: &MlsKeyPackageRecord,
 ) -> Result<KeyPackage> {
     decode_key_package_at(provider, record, None)

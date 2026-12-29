@@ -1,24 +1,19 @@
 //! [`ClientBuilder`] and its native/wasm transport configuration.
 
-#[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 
 use url::Url;
 
+#[cfg(not(target_arch = "wasm32"))]
+use crate::Error;
 use crate::client_internals::{
     transport_error, validate_auth, validate_client_egress_url, validate_header_value,
 };
-use crate::{Auth, Client, Error, HttpMessageSigner, Result, RetryConfig};
+use crate::{Auth, Client, HttpMessageSigner, Result, RetryConfig};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::{DEFAULT_CONNECT_TIMEOUT, DEFAULT_REQUEST_TIMEOUT};
 
 /// Native transport configuration applied to the underlying `reqwest::Client`.
-///
-/// Every field is optional. `None` means "let `reqwest` keep its default."
-/// The wasm32 fetch backend exposes none of these knobs (the browser owns
-/// the connection pool, proxy, redirect and timeout policies), so on wasm32
-/// `TransportConfig` is a zero-sized stub that is always "default" and
-/// applies as a no-op.
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Clone, Debug, Default)]
 struct TransportConfig {
@@ -56,12 +51,12 @@ impl TransportConfig {
     }
 }
 
-/// Wasm32 stub for `TransportConfig`. The fetch backend doesn't expose any
-/// of the native transport knobs, so this is a zero-sized type that always
-/// reports "default" and applies as a no-op.
+/// Fetch connection pooling remains under browser control.
 #[cfg(target_arch = "wasm32")]
 #[derive(Clone, Debug, Default)]
-struct TransportConfig;
+struct TransportConfig {
+    timeout: Option<Duration>,
+}
 
 #[cfg(target_arch = "wasm32")]
 impl TransportConfig {
@@ -188,9 +183,7 @@ impl ClientBuilder {
     /// TLS, headers and body. Use [`Self::connect_timeout`] when you want a
     /// separate, shorter cap on the connection establishment phase.
     ///
-    /// Native-only: the wasm32 fetch backend has no per-request timeout
-    /// hook (the browser owns the timeline).
-    #[cfg(not(target_arch = "wasm32"))]
+    /// Browser deadlines cover reading the response body as well.
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.transport.timeout = Some(timeout);
         self
@@ -243,15 +236,8 @@ impl ClientBuilder {
         self
     }
 
-    /// Configure status / transport retry for the native `execute` path.
-    ///
-    /// # wasm32 behavior
-    ///
-    /// **Ignored on wasm32.** The browser fetch backend has no in-crate
-    /// sleep primitive and no connect-error discrimination, so `execute()`
-    /// always sends exactly once there and a configured `RetryConfig` is
-    /// ignored. Layer retry above the client (e.g. via
-    /// `wasm-bindgen-futures`) when running in the browser.
+    /// Configure replay-safe retries. Browser Fetch errors are opaque, so
+    /// only HTTP status retries are available there.
     pub fn retry(mut self, retry: RetryConfig) -> Self {
         self.retry = retry;
         self
@@ -298,6 +284,8 @@ impl ClientBuilder {
             .then_some(DEFAULT_REQUEST_TIMEOUT);
         #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
         let use_pq_hybrid_tls = self.transport.pq_hybrid_tls;
+        #[cfg(target_arch = "wasm32")]
+        let browser_timeout = self.transport.timeout;
         let builder = self.transport.apply(reqwest::Client::builder());
         #[cfg(not(target_arch = "wasm32"))]
         let builder = {
@@ -363,6 +351,8 @@ impl ClientBuilder {
             user_agent: self.user_agent,
             #[cfg(not(target_arch = "wasm32"))]
             default_timeout,
+            #[cfg(target_arch = "wasm32")]
+            browser_timeout,
         })
     }
 }

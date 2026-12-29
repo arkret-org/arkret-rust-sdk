@@ -66,8 +66,7 @@ pub fn verify_mls_roster_recovery_record(
         .verify_committed_item(accepted_base, keys)
         .map_err(roster_error)?;
     let payload: arkret_models_crypto::MlsCommitPayload =
-        serde_json::from_value(serde_json::to_value(&commit_event.payload)?)
-            .map_err(roster_error)?;
+        commit_event.decode_payload().map_err(roster_error)?;
     let base_payload = serde_json::to_value(&accepted_base.event.payload)?;
     let (base_group, base_epoch, base_info, base_tree) = match accepted_base.event.kind {
         arkret_wire::EventKind::MlsGenesis => {
@@ -139,8 +138,7 @@ pub fn verify_mls_recovery_roster_path(
         ));
     };
     let payload: arkret_models_crypto::MlsCommitPayload =
-        serde_json::from_value(serde_json::to_value(&commit_event.payload)?)
-            .map_err(roster_error)?;
+        commit_event.decode_payload().map_err(roster_error)?;
     let request = MlsGroupStateMaterialRequestBody {
         effective_scope: commit_event.scope_ref.clone(),
         epoch: payload.base_epoch(),
@@ -444,8 +442,7 @@ fn verify_roster_page_set(
                 ..
             } if index > 0 => {
                 let payload: arkret_models_crypto::MlsCommitPayload =
-                    serde_json::from_value(serde_json::to_value(&commit_event.payload)?)
-                        .map_err(roster_error)?;
+                    commit_event.decode_payload().map_err(roster_error)?;
                 if commit_event.scope_ref != first.manifest.effective_scope
                     || payload.mls_group_id()?
                         != first.manifest.effective_scope.canonical_mls_group_id()?

@@ -267,7 +267,7 @@ impl ServiceHistoricalSignerFact {
                             != Some("owner"))
             } else if event.kind == EventKind::RealmGhostCreate {
                 let payload: crate::events_payloads::realm::RealmGhostCreatePayload =
-                    serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+                    event.decode_payload()?;
                 payload.validate()?;
                 event.executed_by.is_some()
                     || payload.applet_id != self.key.applet_id
@@ -321,7 +321,7 @@ impl ServiceHistoricalSignerFact {
         match event.kind {
             EventKind::CapabilityGrant => {
                 let payload: crate::events_payloads::capability::CapabilityGrantPayload =
-                    serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+                    event.decode_payload()?;
                 payload.validate_identifiers()?;
                 if payload.grant.issuer_id != self.actor
                     || payload
@@ -344,7 +344,7 @@ impl ServiceHistoricalSignerFact {
             }
             EventKind::CapabilityRevoke => {
                 let _: crate::events_payloads::capability::CapabilityRevokePayload =
-                    serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+                    event.decode_payload()?;
             }
             _ => {
                 unreachable!("only the two finite Service governance kinds enter this shape check")

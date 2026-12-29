@@ -26,7 +26,7 @@ impl OrganizationGenesisSignerFactExt for OrganizationGenesisSignerFact {
         full.commit.validate_content_address()?;
         self.validate_event_binding(&full.event, suite)?;
         let genesis: crate::events_payloads::realm::RealmCreatePayload =
-            serde_json::from_value(serde_json::to_value(&full.event.payload)?)?;
+            full.event.decode_payload()?;
         if genesis.object.governance_station_id
             != arkret_wire::detached_signature_service_id(&full.commit.signature)?
         {

@@ -24,7 +24,6 @@ use openmls::prelude::{
     RequiredCapabilitiesExtension, StagedCommit, StagedWelcome, UnknownExtension, WireFormat,
 };
 use openmls_basic_credential::SignatureKeyPair;
-use openmls_rust_crypto::OpenMlsRustCrypto;
 use serde::{Deserialize, Serialize};
 use tls_codec::{Deserialize as TlsDeserializeTrait, Serialize as TlsSerializeTrait};
 use zeroize::{Zeroize, Zeroizing};
@@ -33,6 +32,7 @@ use crate::identity::{
     ARKRET_MLS_CIPHERSUITE, ARKRET_MLS_CIPHERSUITE_CANONICAL_ID, ArkretMlsIdentity,
     ArkretMlsIdentityProfile, decode_key_package,
 };
+use crate::provider::PrivateProvider;
 use crate::{
     MlsError as Error, MlsGovernanceBindingPublicState, Result, VerifiedMlsGovernanceBinding,
 };
@@ -57,7 +57,7 @@ pub fn welcome_addresses_key_package(
     record: &MlsKeyPackageRecord,
 ) -> Result<bool> {
     delivery.validate_shape()?;
-    let provider = OpenMlsRustCrypto::default();
+    let provider = PrivateProvider::default();
     let package = decode_key_package(&provider, record)?;
     let reference = package.hash_ref(provider.crypto()).map_err(mls_error)?;
     let bytes = decode(delivery.ciphertext_base64url.as_str())?;
@@ -311,6 +311,7 @@ pub struct MlsVerifiedLeafBinding {
 // layer never depends on the drafting / collaboration crates.
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct OpenMlsStateSnapshot {
     installed_recovery: Option<InstalledMlsRecovery>,
     content_roots: BTreeMap<String, arkret_models_crypto::ContentRootSecret>,
@@ -669,7 +670,7 @@ impl ArkretMlsGroup {
         envelope: &MlsCommitEnvelope,
         binding: &MlsGovernanceBindingPayload,
     ) -> Result<(Vec<u8>, Vec<u8>)> {
-        let mut candidate = self.restore_candidate(&self.export_state_record()?)?;
+        let mut candidate = self.public_export_candidate()?;
         candidate.verify_exact_own_pending_commit(envelope)?;
         candidate
             .verify_governance_binding_for_next_epoch(binding)

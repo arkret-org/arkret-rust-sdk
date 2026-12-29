@@ -15,6 +15,7 @@ mod governance_binding;
 mod group;
 mod identity;
 mod message;
+mod provider;
 mod public_group_state;
 mod recovery;
 #[cfg(feature = "roster-authority")]

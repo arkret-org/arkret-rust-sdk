@@ -149,7 +149,7 @@ pub fn verify_pcr_genesis_events(
     }
     validate_event_for_submit(root).map_err(|e| IdentityError::Protocol(e.to_string()))?;
     validate_event_for_submit(authorize).map_err(|e| IdentityError::Protocol(e.to_string()))?;
-    let create: RealmCreatePayload = serde_json::from_value(serde_json::to_value(&root.payload)?)?;
+    let create: RealmCreatePayload = root.decode_payload()?;
     let resolution = create.object.initial_resolution.as_ref().ok_or_else(|| {
         IdentityError::Protocol("PCR genesis has no initial resolution".to_owned())
     })?;
@@ -168,8 +168,7 @@ pub fn verify_pcr_genesis_events(
         .ok_or_else(|| {
             IdentityError::Protocol("PCR genesis has no founding Device descriptor".to_owned())
         })?;
-    let payload: DeviceAuthorizePayload =
-        serde_json::from_value(serde_json::to_value(&authorize.payload)?)?;
+    let payload: DeviceAuthorizePayload = authorize.decode_payload()?;
     if create.object.purpose != RealmPurpose::PrincipalControl
         || payload.authorization_binding_kind != DeviceAuthorizationBindingKind::RegistrationAnchor
         || descriptor.device_id != payload.device_id

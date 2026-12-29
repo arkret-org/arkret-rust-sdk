@@ -1,7 +1,7 @@
 use super::*;
 
 pub(super) fn decode_key_package_at(
-    provider: &OpenMlsRustCrypto,
+    provider: &PrivateProvider,
     record: &MlsKeyPackageRecord,
     accepted_at: Option<Timestamp>,
 ) -> Result<KeyPackage> {
@@ -35,14 +35,14 @@ pub(super) fn validate_record_ciphersuite(record: &MlsKeyPackageRecord) -> Resul
 }
 
 pub(super) fn parse_active_key_package(
-    provider: &OpenMlsRustCrypto,
+    provider: &PrivateProvider,
     bytes: &[u8],
 ) -> Result<KeyPackage> {
     parse_key_package_at(provider, bytes, None)
 }
 
 pub(super) fn parse_key_package_at(
-    provider: &OpenMlsRustCrypto,
+    provider: &PrivateProvider,
     bytes: &[u8],
     at: Option<Timestamp>,
 ) -> Result<KeyPackage> {
@@ -72,7 +72,7 @@ pub(crate) fn verified_key_package_actor_and_signature_key(
     bytes: &[u8],
     at: Option<Timestamp>,
 ) -> Result<(ActorId, Vec<u8>, Option<arkret_wire::EndpointBundleRef>)> {
-    let provider = OpenMlsRustCrypto::default();
+    let provider = PrivateProvider::default();
     let keypackage = parse_key_package_at(&provider, bytes, at)?;
     let leaf = keypackage.leaf_node();
     let credential = leaf.credential();
@@ -98,7 +98,7 @@ pub fn author_leaf_from_key_package_bytes(
     bytes: &[u8],
     leaf_index: u32,
 ) -> Result<crate::AuthorLeaf> {
-    let provider = OpenMlsRustCrypto::default();
+    let provider = PrivateProvider::default();
     let keypackage = parse_active_key_package(&provider, bytes)?;
     let leaf = keypackage.leaf_node();
     let leaf_credential = leaf.credential();
@@ -127,7 +127,7 @@ pub fn author_leaf_from_key_package_bytes(
 /// closed with `unsupported_ciphersuite` and is never mapped onto the active
 /// suite.
 pub fn keypackage_ciphersuite_canonical_id(bytes: &[u8]) -> Result<&'static str> {
-    let provider = OpenMlsRustCrypto::default();
+    let provider = PrivateProvider::default();
     parse_active_key_package(&provider, bytes)?;
     Ok(ARKRET_MLS_CIPHERSUITE_CANONICAL_ID)
 }
@@ -139,7 +139,7 @@ pub fn validate_keypackage_reuse(
     advertised_reusable: bool,
     endpoint_deadline: Option<Timestamp>,
 ) -> Result<()> {
-    let package = parse_active_key_package(&OpenMlsRustCrypto::default(), bytes)?;
+    let package = parse_active_key_package(&PrivateProvider::default(), bytes)?;
     if package.last_resort() != advertised_reusable {
         return Err(Error::Protocol(
             "KeyPackage reuse flag differs from the signed extension".into(),
@@ -191,7 +191,7 @@ fn last_resort_uses_signed_seconds_and_the_exact_chain_ceiling() {
 /// Return the application capabilities authenticated by the KeyPackage
 /// LeafNode signature.
 pub fn keypackage_capabilities_from_key_package_bytes(bytes: &[u8]) -> Result<Vec<String>> {
-    let provider = OpenMlsRustCrypto::default();
+    let provider = PrivateProvider::default();
     let keypackage = parse_active_key_package(&provider, bytes)?;
     signed_package_capabilities(&keypackage)
 }
@@ -211,7 +211,7 @@ pub(super) fn signed_package_capabilities(keypackage: &KeyPackage) -> Result<Vec
 /// Verify that the HTTP/storage projection exactly repeats the capabilities
 /// authenticated by the KeyPackage LeafNode signature.
 pub fn validate_keypackage_capability_binding(bytes: &[u8], advertised: &[String]) -> Result<()> {
-    let keypackage = parse_active_key_package(&OpenMlsRustCrypto::default(), bytes)?;
+    let keypackage = parse_active_key_package(&PrivateProvider::default(), bytes)?;
     verify_package_capabilities(&keypackage, advertised)
 }
 

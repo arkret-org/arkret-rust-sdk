@@ -203,7 +203,7 @@ mod tests {
     #[derive(Queryable, Selectable, QueryableByName)]
     #[diesel(table_name = did_core_rows)]
     #[diesel(check_for_backend(Pg))]
-    #[allow(dead_code)]
+    #[expect(dead_code, reason = "only the derived trait implementation is used")]
     struct DidCoreRow {
         core_id: DidCoreId,
         optional_core_id: Option<DidCoreId>,

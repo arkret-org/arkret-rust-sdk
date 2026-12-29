@@ -17,8 +17,9 @@ pub fn verify_content_digest(parsed: &ContentDigest, body: &[u8]) -> Result<(), 
 
 /// Verify a raw HTTP message signature from framework-extracted request data.
 ///
-/// This is the high-level verifier downstream services should use when they
-/// already have the raw body bytes and request headers. It performs, in order:
+/// Use only for binary bodies or after independent body admission. For Arkret
+/// JSON operations use [`verify_signed_canonical_json_message`] to reject
+/// content codings and noncanonical bytes. This raw verifier performs:
 ///
 /// 1. `Signature-Input` / `Signature` header extraction.
 /// 2. `Content-Digest` parsing and raw-body verification, when present.
@@ -58,13 +59,17 @@ where
         public_key,
         policy,
         now_unix_seconds,
-        false,
-        false,
+        BodyPolicy::Raw,
     )
 }
 
+enum BodyPolicy {
+    Raw,
+    CanonicalJson { content_encoding_present: bool },
+}
+
 #[allow(clippy::too_many_arguments)]
-pub(super) fn verify_signed_http_message_inner<I, N, V>(
+fn verify_signed_http_message_inner<I, N, V>(
     method: &str,
     target_uri: &str,
     authority: &str,
@@ -74,8 +79,7 @@ pub(super) fn verify_signed_http_message_inner<I, N, V>(
     public_key: &VerifyingKey,
     policy: &SignatureVerificationPolicy,
     now_unix_seconds: i64,
-    canonical_json: bool,
-    content_encoding_present: bool,
+    body_policy: BodyPolicy,
 ) -> Result<VerifiedHttpMessageSignature, HttpMessageVerificationError>
 where
     I: IntoIterator<Item = (N, V)>,
@@ -91,7 +95,11 @@ where
         body_digest: None,
     };
 
-    if canonical_json && content_encoding_present {
+    if let BodyPolicy::CanonicalJson {
+        content_encoding_present,
+    } = body_policy
+        && (content_encoding_present || request.header("content-encoding").is_some())
+    {
         return Err(HttpMessageVerificationError::ContentEncodingNotAllowed);
     }
     let signature_input_header =
@@ -145,7 +153,7 @@ where
     request.body_digest = content_digest
         .as_ref()
         .map(|digest| digest.wire_value.clone());
-    if canonical_json {
+    if matches!(body_policy, BodyPolicy::CanonicalJson { .. }) {
         validate_signed_canonical_json_body(false, body)?;
     }
 
@@ -206,8 +214,9 @@ where
         public_key,
         policy,
         now_unix_seconds,
-        true,
-        content_encoding_present,
+        BodyPolicy::CanonicalJson {
+            content_encoding_present,
+        },
     )
 }
 

@@ -128,7 +128,8 @@ impl DetachedSignatureContext {
     }
 
     /// Every context the closed enum admits, in declaration order.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
+        Self::ProjectHeadFreshness,
         Self::StreamCommit,
         Self::RealmAuthorityHandoffOld,
         Self::RealmAuthorityHandoffNewAcceptance,

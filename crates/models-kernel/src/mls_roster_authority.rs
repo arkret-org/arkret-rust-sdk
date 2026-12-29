@@ -272,8 +272,7 @@ impl MlsRosterRecord {
             };
             producer_signer_fact
                 .validate_commit_binding(&full, arkret_canonical::DigestSuite::Sha256)?;
-            let payload: arkret_models_crypto::MlsCommitPayload =
-                serde_json::from_value(serde_json::to_value(&commit_event.payload)?)?;
+            let payload: arkret_models_crypto::MlsCommitPayload = commit_event.decode_payload()?;
             if payload.recovery_binding().is_none() {
                 return Err(WireError::Protocol(
                     "recovery roster lacks replacement binding".into(),

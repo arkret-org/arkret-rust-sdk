@@ -83,10 +83,8 @@ impl AgentProvisionRequestBody {
         {
             return Err(bad());
         }
-        let payload: AgentProvisionPayload =
-            serde_json::from_value(serde_json::to_value(&declaration.payload)?)?;
-        let creation: RealmCreatePayload =
-            serde_json::from_value(serde_json::to_value(&genesis.payload)?)?;
+        let payload: AgentProvisionPayload = declaration.decode_payload()?;
+        let creation: RealmCreatePayload = genesis.decode_payload()?;
         payload.validate()?;
         creation.object.validate()?;
         let proof = creation.birth_anchor_assertion.as_ref().ok_or_else(bad)?;
@@ -145,7 +143,7 @@ pub use AgentProvisionResponseBody as AgentProvisionComplete;
 impl AgentProvisionResponseBody {
     pub fn validate_for_request(&self, request: &AgentProvisionRequestBody) -> Result<()> {
         let creation: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
-            serde_json::from_value(serde_json::to_value(&request.genesis_event.event.payload)?)?;
+            request.genesis_event.event.decode_payload()?;
         if self.initial_resolution.did.as_str() != request.did.as_str()
             || &self.agent_id != request.agent_id()?
             || self.principal_control_realm_id != request.principal_control_realm_id()

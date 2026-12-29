@@ -143,12 +143,24 @@ pub fn derive_vault_kek_from_kdf(passphrase: &[u8], kdf: &KeyBackupKdf) -> Resul
         .map_err(|_| KeyBackupError::Encoding(format!("salt must be {VAULT_SALT_LEN} bytes")))?;
     match kdf.name {
         KeyBackupKdfName::Argon2id => {
-            let m = u32::try_from(kdf.parameters.memory_kib.unwrap())
-                .map_err(|_| KeyBackupError::Kdf("argon2 memory_kib overflows u32".to_owned()))?;
-            let t = u32::try_from(kdf.parameters.iterations.unwrap())
-                .map_err(|_| KeyBackupError::Kdf("argon2 iterations overflows u32".to_owned()))?;
-            let p = u32::try_from(kdf.parameters.parallelism.unwrap())
-                .map_err(|_| KeyBackupError::Kdf("argon2 parallelism overflows u32".to_owned()))?;
+            let m = u32::try_from(
+                kdf.parameters
+                    .memory_kib
+                    .ok_or_else(|| KeyBackupError::InvalidInput("missing memory_kib".into()))?,
+            )
+            .map_err(|_| KeyBackupError::Kdf("argon2 memory_kib overflows u32".to_owned()))?;
+            let t = u32::try_from(
+                kdf.parameters
+                    .iterations
+                    .ok_or_else(|| KeyBackupError::InvalidInput("missing iterations".into()))?,
+            )
+            .map_err(|_| KeyBackupError::Kdf("argon2 iterations overflows u32".to_owned()))?;
+            let p = u32::try_from(
+                kdf.parameters
+                    .parallelism
+                    .ok_or_else(|| KeyBackupError::InvalidInput("missing parallelism".into()))?,
+            )
+            .map_err(|_| KeyBackupError::Kdf("argon2 parallelism overflows u32".to_owned()))?;
             if m > MAX_RESTORE_ARGON2_MEMORY_KIB
                 || t > MAX_RESTORE_ARGON2_PASSES
                 || p > MAX_RESTORE_ARGON2_LANES
@@ -175,8 +187,12 @@ pub fn derive_vault_kek_from_kdf(passphrase: &[u8], kdf: &KeyBackupKdf) -> Resul
             })
         }
         KeyBackupKdfName::Pbkdf2 => {
-            let iterations = u32::try_from(kdf.parameters.iterations.unwrap())
-                .map_err(|_| KeyBackupError::Kdf("pbkdf2 iterations overflows u32".to_owned()))?;
+            let iterations = u32::try_from(
+                kdf.parameters
+                    .iterations
+                    .ok_or_else(|| KeyBackupError::InvalidInput("missing iterations".into()))?,
+            )
+            .map_err(|_| KeyBackupError::Kdf("pbkdf2 iterations overflows u32".to_owned()))?;
             if iterations > MAX_RESTORE_PBKDF2_ITERATIONS {
                 return Err(KeyBackupError::Kdf(
                     "pbkdf2 exceeds the local restore budget".to_owned(),
@@ -207,7 +223,11 @@ pub fn derive_vault_kek_from_kdf(passphrase: &[u8], kdf: &KeyBackupKdf) -> Resul
                     key.copy_from_slice(&block[..VAULT_KDF_OUTPUT_LEN]);
                 }};
             }
-            match kdf.parameters.digest_algorithm.unwrap() {
+            match kdf
+                .parameters
+                .digest_algorithm
+                .ok_or_else(|| KeyBackupError::InvalidInput("missing digest_algorithm".into()))?
+            {
                 arkret_models_crypto::key_backup::KeyBackupKdfDigestAlgorithm::Sha256 => {
                     pbkdf2_hmac!(Sha256)
                 }

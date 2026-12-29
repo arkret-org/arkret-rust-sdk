@@ -21,6 +21,10 @@
 #[cfg(any(target_arch = "wasm32", test))]
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+#[cfg(not(target_arch = "wasm32"))]
+type ChunkError = reqwest::Error;
+#[cfg(target_arch = "wasm32")]
+type ChunkError = Error;
 use futures_util::{Stream, StreamExt};
 
 use crate::{Error, MAX_SUBSCRIBE_FRAME_BYTES, Result};
@@ -134,7 +138,7 @@ struct LineState<S> {
 /// growing an unbounded buffer while waiting for a newline.
 pub(crate) fn ndjson_lines<S, B>(chunks: S) -> impl Stream<Item = Result<String>>
 where
-    S: Stream<Item = reqwest::Result<B>> + Unpin,
+    S: Stream<Item = std::result::Result<B, ChunkError>> + Unpin,
     B: AsRef<[u8]>,
 {
     futures_util::stream::unfold(
@@ -190,7 +194,7 @@ where
                     Some(Err(error)) => {
                         observe_streamed_response_failure(state.total_bytes);
                         state.finished = true;
-                        return Some((Err(crate::client_internals::transport_error(error)), state));
+                        return Some((Err(crate::client_internals::attempt_error(error)), state));
                     }
                     None => {
                         observe_streamed_response(state.total_bytes);
@@ -213,7 +217,9 @@ where
 
 /// Read a bounded subscribe response after close and split it into NDJSON
 /// lines. Used when the transport does not expose the body incrementally.
-pub(crate) async fn bounded_response_lines(response: reqwest::Response) -> Result<Vec<String>> {
+pub(crate) async fn bounded_response_lines(
+    response: crate::client_internals::Response,
+) -> Result<Vec<String>> {
     let bytes = crate::client_internals::read_body_limited(
         response,
         crate::client_internals::MAX_RESPONSE_BODY_BYTES,

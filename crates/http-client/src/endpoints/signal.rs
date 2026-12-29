@@ -8,11 +8,10 @@ use arkret_models_collaboration::signal_operations::{
     SignalSubmitResponseBody,
 };
 use arkret_wire::{ServiceOperationId as Operation, SignalEnvelope};
-use reqwest::Response;
 use reqwest::header::CONTENT_TYPE;
 use web_time::Instant;
 
-use crate::client_internals::{MAX_RESPONSE_BODY_BYTES, read_body_limited};
+use crate::client_internals::{MAX_RESPONSE_BODY_BYTES, Response, read_body_limited};
 use crate::{Client, Error, Result};
 
 /// Metadata from the actual Signal HTTP request. It contains no encrypted
@@ -151,7 +150,7 @@ impl Client {
             .to_owned();
         let body = read_body_limited(response, MAX_RESPONSE_BODY_BYTES).await?;
         let start_to_full_response = started.elapsed();
-        let outcome: SignalBatchSubmitResponseBody = serde_json::from_slice(&body)?;
+        let outcome: SignalBatchSubmitResponseBody = crate::client_internals::decode_json(&body)?;
         outcome.validate_for(batch)?;
         Ok((
             outcome,
@@ -266,7 +265,9 @@ impl Client {
                 Box::pin(
                     crate::subscribe_body::ndjson_lines(response.bytes_stream()).map(|line| {
                         line.and_then(|line| {
-                            serde_json::from_str::<SignalStreamFrame>(&line).map_err(Error::from)
+                            crate::client_internals::decode_json::<SignalStreamFrame>(
+                                line.as_bytes(),
+                            )
                         })
                     }),
                 )
@@ -275,7 +276,7 @@ impl Client {
                     .await?
                     .into_iter()
                     .map(|line| {
-                        serde_json::from_str::<SignalStreamFrame>(&line).map_err(Error::from)
+                        crate::client_internals::decode_json::<SignalStreamFrame>(line.as_bytes())
                     })
                     .collect::<Vec<_>>();
                 Box::pin(futures_util::stream::iter(frames))

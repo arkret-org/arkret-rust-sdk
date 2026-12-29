@@ -18,261 +18,12 @@ type Result<T, E = Error> = std::result::Result<T, E>;
 /// The v1 SDK uses an integer-only number profile for signing and hashing. This
 /// rejects JSON floats even if serde_json can represent them.
 pub fn canonical_json_bytes<T: Serialize + ?Sized>(value: &T) -> Result<Vec<u8>> {
-    value
-        .serialize(NumberProfileValidator)
-        .map_err(|_| Error::NonCanonicalNumber)?;
-    let value = serde_json::to_value(value)?;
-    canonical_json_value_bytes(&value)
+    let mut out = Vec::new();
+    value.serialize(serializer::Canonical(&mut out))?;
+    Ok(out)
 }
 
-#[derive(Clone, Copy, Debug)]
-struct NumberProfileValidator;
-
-#[derive(Debug)]
-struct NumberProfileError;
-
-impl std::fmt::Display for NumberProfileError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("floating-point value")
-    }
-}
-
-impl std::error::Error for NumberProfileError {}
-
-impl serde::ser::Error for NumberProfileError {
-    fn custom<T: std::fmt::Display>(_message: T) -> Self {
-        Self
-    }
-}
-
-impl serde::Serializer for NumberProfileValidator {
-    type Ok = ();
-    type Error = NumberProfileError;
-    type SerializeSeq = Self;
-    type SerializeTuple = Self;
-    type SerializeTupleStruct = Self;
-    type SerializeTupleVariant = Self;
-    type SerializeMap = Self;
-    type SerializeStruct = Self;
-    type SerializeStructVariant = Self;
-
-    fn serialize_bool(self, _value: bool) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_i8(self, _value: i8) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_i16(self, _value: i16) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_i32(self, _value: i32) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_i64(self, _value: i64) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_i128(self, _value: i128) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_u8(self, _value: u8) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_u16(self, _value: u16) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_u32(self, _value: u32) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_u64(self, _value: u64) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_u128(self, _value: u128) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_f32(self, _value: f32) -> Result<(), Self::Error> {
-        Err(NumberProfileError)
-    }
-    fn serialize_f64(self, _value: f64) -> Result<(), Self::Error> {
-        Err(NumberProfileError)
-    }
-    fn serialize_char(self, _value: char) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_str(self, _value: &str) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_bytes(self, _value: &[u8]) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_none(self) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_some<T: Serialize + ?Sized>(self, value: &T) -> Result<(), Self::Error> {
-        value.serialize(self)
-    }
-    fn serialize_unit(self) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_unit_struct(self, _name: &'static str) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_unit_variant(
-        self,
-        _name: &'static str,
-        _variant_index: u32,
-        _variant: &'static str,
-    ) -> Result<(), Self::Error> {
-        Ok(())
-    }
-    fn serialize_newtype_struct<T: Serialize + ?Sized>(
-        self,
-        _name: &'static str,
-        value: &T,
-    ) -> Result<(), Self::Error> {
-        value.serialize(self)
-    }
-    fn serialize_newtype_variant<T: Serialize + ?Sized>(
-        self,
-        _name: &'static str,
-        _variant_index: u32,
-        _variant: &'static str,
-        value: &T,
-    ) -> Result<(), Self::Error> {
-        value.serialize(self)
-    }
-    fn serialize_seq(self, _len: Option<usize>) -> Result<Self::SerializeSeq, Self::Error> {
-        Ok(self)
-    }
-    fn serialize_tuple(self, _len: usize) -> Result<Self::SerializeTuple, Self::Error> {
-        Ok(self)
-    }
-    fn serialize_tuple_struct(
-        self,
-        _name: &'static str,
-        _len: usize,
-    ) -> Result<Self::SerializeTupleStruct, Self::Error> {
-        Ok(self)
-    }
-    fn serialize_tuple_variant(
-        self,
-        _name: &'static str,
-        _variant_index: u32,
-        _variant: &'static str,
-        _len: usize,
-    ) -> Result<Self::SerializeTupleVariant, Self::Error> {
-        Ok(self)
-    }
-    fn serialize_map(self, _len: Option<usize>) -> Result<Self::SerializeMap, Self::Error> {
-        Ok(self)
-    }
-    fn serialize_struct(
-        self,
-        _name: &'static str,
-        _len: usize,
-    ) -> Result<Self::SerializeStruct, Self::Error> {
-        Ok(self)
-    }
-    fn serialize_struct_variant(
-        self,
-        _name: &'static str,
-        _variant_index: u32,
-        _variant: &'static str,
-        _len: usize,
-    ) -> Result<Self::SerializeStructVariant, Self::Error> {
-        Ok(self)
-    }
-    fn collect_str<T: std::fmt::Display + ?Sized>(self, _value: &T) -> Result<(), Self::Error> {
-        Ok(())
-    }
-}
-
-impl SerializeSeq for NumberProfileValidator {
-    type Ok = ();
-    type Error = NumberProfileError;
-    fn serialize_element<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Self::Error> {
-        value.serialize(*self)
-    }
-    fn end(self) -> Result<(), Self::Error> {
-        Ok(())
-    }
-}
-
-impl SerializeTuple for NumberProfileValidator {
-    type Ok = ();
-    type Error = NumberProfileError;
-    fn serialize_element<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Self::Error> {
-        value.serialize(*self)
-    }
-    fn end(self) -> Result<(), Self::Error> {
-        Ok(())
-    }
-}
-
-impl SerializeTupleStruct for NumberProfileValidator {
-    type Ok = ();
-    type Error = NumberProfileError;
-    fn serialize_field<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Self::Error> {
-        value.serialize(*self)
-    }
-    fn end(self) -> Result<(), Self::Error> {
-        Ok(())
-    }
-}
-
-impl SerializeTupleVariant for NumberProfileValidator {
-    type Ok = ();
-    type Error = NumberProfileError;
-    fn serialize_field<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Self::Error> {
-        value.serialize(*self)
-    }
-    fn end(self) -> Result<(), Self::Error> {
-        Ok(())
-    }
-}
-
-impl SerializeMap for NumberProfileValidator {
-    type Ok = ();
-    type Error = NumberProfileError;
-    fn serialize_key<T: Serialize + ?Sized>(&mut self, key: &T) -> Result<(), Self::Error> {
-        key.serialize(*self)
-    }
-    fn serialize_value<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Self::Error> {
-        value.serialize(*self)
-    }
-    fn end(self) -> Result<(), Self::Error> {
-        Ok(())
-    }
-}
-
-impl SerializeStruct for NumberProfileValidator {
-    type Ok = ();
-    type Error = NumberProfileError;
-    fn serialize_field<T: Serialize + ?Sized>(
-        &mut self,
-        _key: &'static str,
-        value: &T,
-    ) -> Result<(), Self::Error> {
-        value.serialize(*self)
-    }
-    fn end(self) -> Result<(), Self::Error> {
-        Ok(())
-    }
-}
-
-impl SerializeStructVariant for NumberProfileValidator {
-    type Ok = ();
-    type Error = NumberProfileError;
-    fn serialize_field<T: Serialize + ?Sized>(
-        &mut self,
-        _key: &'static str,
-        value: &T,
-    ) -> Result<(), Self::Error> {
-        value.serialize(*self)
-    }
-    fn end(self) -> Result<(), Self::Error> {
-        Ok(())
-    }
-}
+mod serializer;
 
 /// Serialize an existing JSON value without cloning its complete tree through
 /// `serde_json::to_value` first.
@@ -383,7 +134,7 @@ pub const MAX_CANONICAL_JSON_NESTING_DEPTH: usize = 64;
 /// - duplicate object keys rejected at any depth ([`parse_canonical_json`]);
 /// - every string value / object key rejected if non-NFC or containing an (escaped) `U+FEFF`;
 /// - every JSON number rejected if it falls outside the canonical integer profile or the JSON
-///   safe-integer range (reuses `write_number`).
+///   safe-integer range (same integer profile as the writer).
 /// - raw input bytes MUST exactly equal the canonical serialization of the parsed value, rejecting
 ///   unsorted object keys, whitespace, alternate string escapes, and non-minimal number forms.
 pub fn validate_canonical_bytes(bytes: &[u8]) -> Result<()> {
@@ -413,10 +164,7 @@ pub fn validate_canonical_value(value: &Value) -> Result<()> {
     match value {
         Value::Null | Value::Bool(_) => Ok(()),
         Value::String(s) => validate_canonical_string(s),
-        Value::Number(number) => {
-            let mut sink = Vec::new();
-            write_number(number, &mut sink)
-        }
+        Value::Number(number) => safe_integer(number).map(|_| ()),
         Value::Array(items) => items.iter().try_for_each(validate_canonical_value),
         Value::Object(map) => {
             for (key, val) in map {

@@ -17,7 +17,7 @@ pub async fn fetch_station_description(
         .query_pairs_mut()
         .append_pair("service_kind", "station");
     let bytes = fetch(&endpoint, policy).await?;
-    let description: ServiceDescribe = serde_json::from_slice(&bytes)?;
+    let description: ServiceDescribe = crate::client_internals::decode_json(&bytes)?;
     StationConnectionBinding::from_description(base, &description, allow_insecure_loopback)?;
     Ok(description)
 }
@@ -37,7 +37,7 @@ pub async fn fetch_station_description_with_roots(
         .append_pair("service_kind", "station");
     let client = native_client(roots, policy)?;
     let bytes = fetch_with_client(&client, &endpoint).await?;
-    let description: ServiceDescribe = serde_json::from_slice(&bytes)?;
+    let description: ServiceDescribe = crate::client_internals::decode_json(&bytes)?;
     StationConnectionBinding::from_description(base, &description, allow_insecure_loopback)?;
     Ok(description)
 }

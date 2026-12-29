@@ -20,7 +20,7 @@ use zeroize::Zeroizing;
 
 use super::*;
 
-const WORKER: &str = "epoch_content_recovery::recovery_worker";
+const WORKER: &str = "epoch_content_recovery::human_original_ciphertexts_survive_all_endpoint_loss";
 const ROOT_LABEL: &str = "ak.content.epoch_root.v1";
 const KEY_LABEL: &str = "ak.content.key.v1";
 const ZERO_NONCE: [u8; 12] = [0; 12];
@@ -652,8 +652,6 @@ fn load_pinned_input() -> Input {
     serde_json::from_slice(&encoded).unwrap()
 }
 
-#[test]
-#[ignore = "isolated recovery worker, invoked with explicit pinned fixture input"]
 fn recovery_worker() {
     let input = load_pinned_input();
     let role = std::env::var("ARKRET_EPOCH_ROLE").unwrap();
@@ -799,7 +797,7 @@ fn spawn_worker(directory: &Path, input: &Input, role: &str, output: &str) -> Ch
     std::fs::write(&path, bytes(input)).unwrap();
     let mut command = Command::new(std::env::current_exe().unwrap());
     command
-        .args(["--exact", WORKER, "--ignored", "--nocapture"])
+        .args(["--exact", WORKER, "--nocapture"])
         .env("ARKRET_EPOCH_INPUT", path)
         .env(
             "ARKRET_EPOCH_INPUT_DIGEST",
@@ -995,6 +993,9 @@ fn exercise(kind: &str) {
 
 #[test]
 fn human_original_ciphertexts_survive_all_endpoint_loss() {
+    if std::env::var_os("ARKRET_EPOCH_INPUT").is_some() {
+        return recovery_worker();
+    }
     exercise("human");
 }
 

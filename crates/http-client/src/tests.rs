@@ -729,7 +729,7 @@ async fn completion_dpop_binds_frozen_request_and_keeps_other_operations_unbound
                 captured
                     .lock()
                     .unwrap()
-                    .push((proof.jti, proof.canonical_request_digest));
+                    .push((proof.jti.clone(), proof.canonical_request_digest.clone()));
                 Err(Error::Protocol("stop before network".into()))
             },
         )))
@@ -757,4 +757,31 @@ async fn completion_dpop_binds_frozen_request_and_keeps_other_operations_unbound
     );
     assert_eq!(proofs[0].1, proofs[1].1);
     assert!(proofs[2].1.is_none());
+}
+
+#[test]
+fn inbound_json_rejects_ambiguous_and_out_of_profile_values() {
+    use serde_json::Value;
+
+    use crate::client_internals::decode_json;
+    for invalid in [
+        r#"{"a":{"k":1,"\u006b":2}}"#,
+        r#"{"a":"\ufeff"}"#,
+        r#"{"a":1.0}"#,
+        r#"{"a":"e\u0301"}"#,
+        r#"{"a":9007199254740992}"#,
+    ] {
+        assert!(
+            decode_json::<Value>(invalid.as_bytes()).is_err(),
+            "{invalid}"
+        );
+    }
+    let deep = format!("{}0{}", "[".repeat(65), "]".repeat(65));
+    assert!(decode_json::<Value>(deep.as_bytes()).is_err());
+    assert_eq!(
+        decode_json::<Value>(br#" { "z":1, "a":2 } "#).unwrap()["a"],
+        2
+    );
+    let large = format!(r#"{{"v":"{}"}}"#, "x".repeat(1_048_576));
+    assert!(decode_json::<Value>(large.as_bytes()).is_ok());
 }

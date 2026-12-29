@@ -19,11 +19,9 @@ openapi = ["dep:salvo-oapi", "arkret-wire/openapi"]
 arkret-canonical = { workspace = true }
 arkret-wire = { workspace = true }
 jiff = { workspace = true }
-curve25519-dalek = { workspace = true }
 hex = { workspace = true }
 hkdf = { workspace = true }
 sha2 = { workspace = true }
-regex = { workspace = true }
 salvo-oapi = { workspace = true, optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

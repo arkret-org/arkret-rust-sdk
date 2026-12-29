@@ -7,7 +7,6 @@ use std::sync::{LazyLock, Mutex};
 
 use arkret_retry::{SPEC_MAX_RETRIES, SPEC_RETRY_WINDOW};
 use arkret_wire::{ActorId, DidCoreId, ServiceOperationId};
-#[cfg(not(target_arch = "wasm32"))]
 use reqwest::{Method, Request};
 use web_time::Instant;
 
@@ -21,7 +20,6 @@ pub(crate) struct RetryKey {
 }
 
 impl Client {
-    #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn retry_key(
         &self,
         operation: ServiceOperationId,

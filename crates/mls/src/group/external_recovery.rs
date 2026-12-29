@@ -203,7 +203,7 @@ impl PreparedMlsRecoveryExternalCommit {
             current: self.current.clone(),
             evidence: self.evidence().clone(),
         };
-        Ok(Zeroizing::new(serde_json::to_vec(&frozen)?))
+        Ok(crate::provider::serialize_private(&frozen)?)
     }
 
     /// Restore the exact persisted candidate; never rebuild a timed-out

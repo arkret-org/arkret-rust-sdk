@@ -52,6 +52,10 @@ impl<K> Default for FixedWindowState<K> {
 }
 
 /// In-memory fixed-window limiter with an explicit key cap.
+///
+/// At capacity, new keys are denied until a window expires. Evicting active
+/// counters would reset quotas. Bound unauthenticated key cardinality at
+/// ingress and isolate it from authenticated quotas in a separate limiter.
 pub struct MemoryFixedWindowRateLimiter<K> {
     state: Mutex<FixedWindowState<K>>,
     config: FixedWindowConfig,

@@ -114,7 +114,7 @@ pub struct EventPayloadBinding {
 #[inline(never)]
 fn validate_typed_payload<K: EventSpec>(payload: &Value) -> Result<()> {
     let typed: K::Payload =
-        serde_json::from_value(payload.clone()).map_err(|source| WireError::PayloadInvalid {
+        serde::Deserialize::deserialize(payload).map_err(|source| WireError::PayloadInvalid {
             kind: K::KIND_STR,
             reason: source.to_string(),
         })?;
@@ -223,9 +223,7 @@ macro_rules! event_payload_accessors {
                         actual: self.kind.as_str().to_owned(),
                     });
                 }
-                let payload = serde_json::from_value(Value::Object(
-                    self.payload.clone().into_iter().collect(),
-                ))
+                let payload = self.decode_payload()
                 .map_err(|source| WireError::PayloadInvalid {
                     kind: K::KIND_STR,
                     reason: source.to_string(),

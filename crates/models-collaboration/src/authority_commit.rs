@@ -242,10 +242,8 @@ impl DirectConversationFoundingForward {
         let owner = static_founder.as_account_id().ok_or_else(invalid)?;
         let winner = &events[0].actor_id;
         let account = winner.as_account_id().ok_or_else(invalid)?;
-        let genesis: RealmCreatePayload =
-            serde_json::from_value(serde_json::to_value(&events[0].payload)?)?;
-        let peer: MembershipPayload =
-            serde_json::from_value(serde_json::to_value(&events[2].payload)?)?;
+        let genesis: RealmCreatePayload = events[0].decode_payload()?;
+        let peer: MembershipPayload = events[2].decode_payload()?;
         if !participants.contains(winner)
             || !participants.contains(&peer.member_id)
             || genesis.object.governance_station_id != owner.station_id

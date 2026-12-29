@@ -317,7 +317,7 @@ impl Client {
             ));
         }
         let registration: arkret_models_applet::AppletRegistrationPayload =
-            serde_json::from_value(serde_json::to_value(&material.registration.event.payload)?)?;
+            material.registration.event.decode_payload()?;
         if &registration.applet_id != applet_id || registration.service_id != material.service_id {
             return Err(crate::Error::Protocol(
                 "Applet material registration belongs to another Applet or Service".into(),
@@ -326,7 +326,7 @@ impl Client {
         let service = arkret_wire::ActorId::service(registration.service_id.clone());
         for original in &material.grant_events {
             let payload: arkret_models_kernel::events_payloads::capability::CapabilityGrantPayload =
-                serde_json::from_value(serde_json::to_value(&original.event.payload)?)?;
+                original.event.decode_payload()?;
             if !matches!(&payload.grant.subject, arkret_models_kernel::governance::grant_constraint::CapabilitySubject::Actor(subject) if subject == &service)
                 || payload.grant.constraints.iter().filter(|constraint| {
                     constraint.constraint_kind == arkret_models_kernel::governance::grant_constraint::GrantConstraintKind::AuthorityControl

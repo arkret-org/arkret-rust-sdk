@@ -60,7 +60,11 @@ fn scratch(kind: &str) -> (String, Scratch) {
 
 fn worker(directory: &Path, kind: &str, app: &str, candidate: &str, mode: &str) -> Child {
     Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", "cas_worker", "--ignored", "--nocapture"])
+        .args([
+            "--exact",
+            "file_processes_compare_full_committed_bytes",
+            "--nocapture",
+        ])
         .env("ARKRET_CAS_DIRECTORY", directory)
         .env("ARKRET_CAS_BACKEND", kind)
         .env("ARKRET_CAS_APP", app)
@@ -112,8 +116,6 @@ fn wait_for_go() {
     assert_eq!(signal.trim(), "GO");
 }
 
-#[test]
-#[ignore = "spawned only by exact-byte CAS process tests"]
 fn cas_worker() {
     let directory = PathBuf::from(std::env::var_os("ARKRET_CAS_DIRECTORY").unwrap());
     let kind = std::env::var("ARKRET_CAS_BACKEND").unwrap();
@@ -271,6 +273,9 @@ fn crash_releases_vault_lock(kind: &str) {
 
 #[test]
 fn file_processes_compare_full_committed_bytes() {
+    if std::env::var_os("ARKRET_CAS_DIRECTORY").is_some() {
+        return cas_worker();
+    }
     cross_process("file");
 }
 #[test]

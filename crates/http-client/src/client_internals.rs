@@ -15,14 +15,20 @@ use crate::request::{PlannedRequest, Target};
 
 #[cfg(test)]
 thread_local! { pub(crate) static REVERSE_LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use reqwest::Response;
 use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderValue, RETRY_AFTER, USER_AGENT};
-use reqwest::{Method, RequestBuilder, Response};
+use reqwest::{Method, RequestBuilder};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 #[cfg(not(target_arch = "wasm32"))]
-use tokio::time::{Instant, sleep};
+use tokio::time::Instant;
 use url::Url;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
+#[cfg(target_arch = "wasm32")]
+pub(crate) use crate::endpoints::BlobDownloadResponse as Response;
 use crate::{
     Auth, Client, ClientBuilder, ClientRequestOptions, Error, HEADER_IDEMPOTENCY_KEY,
     HEADER_REQUEST_ID, HEADER_WAIT_FOR, Result, RetryConfig,
@@ -33,6 +39,7 @@ use crate::{
 /// the conversion is explicit here instead of a `#[from]` impl.
 pub(crate) fn transport_error(error: reqwest::Error) -> Error {
     use std::error::Error as _;
+    let error = error.without_url();
     let mut message = error.to_string();
     let mut source = error.source();
     while let Some(cause) = source {
@@ -41,6 +48,14 @@ pub(crate) fn transport_error(error: reqwest::Error) -> Error {
         source = cause.source();
     }
     Error::Http(message)
+}
+
+/// Retain the endpoint's own byte budget. Incoming JSON need not already be
+/// sorted, but ambiguity and values outside the v1 profile are never valid.
+pub(crate) fn decode_json<T: DeserializeOwned>(body: &[u8]) -> Result<T> {
+    let value = arkret_canonical::parse_json_rejecting_duplicate_keys_within(body, body.len())?;
+    arkret_canonical::validate_canonical_value(&value)?;
+    Ok(serde_json::from_value(value)?)
 }
 
 pub(crate) fn trim_ascii(mut bytes: &[u8]) -> &[u8] {
@@ -249,7 +264,13 @@ impl Client {
             None => builder,
         };
         #[cfg(target_arch = "wasm32")]
-        let _ = bounded;
+        let builder = match self
+            .browser_timeout
+            .or_else(|| bounded.then_some(crate::DEFAULT_REQUEST_TIMEOUT))
+        {
+            Some(timeout) => builder.timeout(timeout),
+            None => builder,
+        };
         Ok(PlannedRequest {
             operation: Some(operation),
             builder,
@@ -402,7 +423,7 @@ impl Client {
             return Err(api_error_from_response(response).await);
         }
         let body = read_body_limited(response, limit).await?;
-        serde_json::from_slice(&body).map_err(Error::from)
+        decode_json(&body)
     }
 
     /// Send a request whose protocol operation registry defines durable exact
@@ -467,9 +488,7 @@ impl Client {
 
         let headers = response.headers().clone();
         let body = read_body_limited(response, MAX_RESPONSE_BODY_BYTES).await?;
-        serde_json::from_slice(&body)
-            .map(|body| (body, headers))
-            .map_err(Error::from)
+        decode_json(&body).map(|body| (body, headers))
     }
 
     pub(crate) async fn send_response(&self, builder: PlannedRequest) -> Result<Response> {
@@ -495,17 +514,26 @@ impl Client {
             .build_signed_request(builder.builder, signature_scenario)
             .await?;
         check_content_encoding(builder.operation, request.headers())?;
-        let response = self.http.execute(request).await.map_err(transport_error)?;
+        let response = self.dispatch(request).await?;
         check_content_encoding(builder.operation, response.headers())?;
         Ok(response)
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) async fn dispatch(&self, request: reqwest::Request) -> Result<Response> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.http.execute(request).await.map_err(transport_error)
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            crate::endpoints::fetch_prepared(request).await
+        }
+    }
+
     pub(crate) async fn execute(&self, builder: PlannedRequest) -> Result<Response> {
         self.execute_with_replay_policy(builder, false, None).await
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) async fn execute_with_replay_policy(
         &self,
         builder: PlannedRequest,
@@ -542,13 +570,16 @@ impl Client {
                 key.reserve()?;
             }
             let is_head = request.method() == Method::HEAD;
+            #[cfg(not(target_arch = "wasm32"))]
             let result = self.http.execute(request).await;
+            #[cfg(target_arch = "wasm32")]
+            let result = self.dispatch(request).await;
             if let Ok(response) = &result {
                 // Check even intermediate errors before parsing a retry hint.
                 check_content_encoding(builder.operation, response.headers())?;
             }
             if attempts >= self.retry.max_retries {
-                return result.map_err(transport_error);
+                return result.map_err(attempt_error);
             }
             attempts += 1;
             let remaining = arkret_retry::SPEC_RETRY_WINDOW.saturating_sub(started.elapsed());
@@ -591,6 +622,7 @@ impl Client {
                         delay
                     }
                 }
+                #[cfg(not(target_arch = "wasm32"))]
                 Err(error)
                     if self.retry.retry_network_errors
                         && (error.is_connect() || error.is_timeout()) =>
@@ -601,41 +633,19 @@ impl Client {
                     }
                     delay
                 }
-                other => return other.map_err(transport_error),
+                other => return other.map_err(attempt_error),
             };
-            sleep(delay).await;
+            crate::endpoints::wait_for_retry(delay).await?;
         }
     }
-
-    /// Wasm32 fast path. The browser fetch backend has neither a sleep
-    /// primitive we can call from the arkret-http-client crate (no
-    /// `tokio::time` driver) nor an `is_connect` accessor on
-    /// `reqwest::Error`, and status-based retry windows would require
-    /// pulling in `gloo-timers` or similar. We deliberately collapse retry
-    /// to a single send on wasm32 and let the caller layer their own
-    /// retry on top via `wasm-bindgen-futures` if they need it.
-    #[cfg(target_arch = "wasm32")]
-    pub(crate) async fn execute(&self, builder: PlannedRequest) -> Result<Response> {
-        self.execute_with_replay_policy(builder, false, None).await
-    }
-
-    #[cfg(target_arch = "wasm32")]
-    pub(crate) async fn execute_with_replay_policy(
-        &self,
-        builder: PlannedRequest,
-        _protocol_replay_safe: bool,
-        signature_scenario: Option<HttpSignatureScenario>,
-    ) -> Result<Response> {
-        validate_request_builder(&builder)?;
-        // Retry is not implemented on wasm32: execute() sends exactly once and
-        // the caller's RetryConfig is ignored (see `ClientBuilder::retry` /
-        // `RetryConfig` docs). Callers layer retry above the client if needed.
-        let response = self
-            .send_request_builder(builder, signature_scenario)
-            .await?;
-        Ok(response)
-    }
 }
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn attempt_error(error: Error) -> Error {
+    error
+}
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use transport_error as attempt_error;
 
 fn check_content_encoding(
     operation: Option<ServiceOperationId>,
@@ -779,7 +789,7 @@ pub(crate) async fn api_error_from_response(response: Response) -> Error {
 /// Apply header precedence once, including to non-Problem and empty responses.
 pub(crate) fn api_error(status: u16, headers: &HeaderMap, body: &[u8]) -> Error {
     let retry_after = crate::RetryAfterHint::from_headers(headers);
-    let mut error = serde_json::from_slice::<Problem>(body)
+    let mut error = decode_json::<Problem>(body)
         .ok()
         .filter(|problem| problem.status == status && problem.error_code().is_some())
         .unwrap_or_else(|| {
@@ -819,7 +829,7 @@ pub(crate) async fn read_body_limited(response: Response, limit: usize) -> Resul
     let mut stream = response.bytes_stream();
     let mut buffer: Vec<u8> = Vec::new();
     while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(transport_error)?;
+        let chunk = chunk.map_err(attempt_error)?;
         if buffer.len().saturating_add(chunk.len()) > limit {
             return Err(Error::Protocol(format!(
                 "response body exceeds the {limit}-byte limit"

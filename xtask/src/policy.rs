@@ -98,10 +98,7 @@ pub const ALLOWED_EDGES: &[(&str, &[&str])] = &[
         "arkret-models-discovery",
         &["arkret-canonical", "arkret-models-identity", "arkret-wire"],
     ),
-    (
-        "arkret-schema",
-        &["arkret-canonical", "arkret-identifiers", "arkret-wire"],
-    ),
+    ("arkret-schema", &["arkret-canonical", "arkret-wire"]),
     (
         "arkret-deployment-contracts",
         &[

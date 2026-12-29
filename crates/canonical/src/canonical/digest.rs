@@ -272,39 +272,18 @@ pub(super) fn write_canonical_value(value: &Value, out: &mut Vec<u8>) -> Result<
 /// verifier recomputing the digest.
 pub(super) const MAX_SAFE_INTEGER: i64 = 9_007_199_254_740_991;
 
-pub(super) fn write_number(number: &Number, out: &mut Vec<u8>) -> Result<()> {
-    // Reject any number that doesn't round-trip cleanly as i64 or u64.
-    // Per `encoding.md` §3.2, the v1 number profile forbids floats —
-    // even integer-valued floats like `1.0` MUST be rejected.
-    if number.as_f64().is_some() && number.as_i64().is_none() && number.as_u64().is_none() {
-        return Err(Error::NonCanonicalNumber);
+pub(super) fn safe_integer(number: &Number) -> Result<i64> {
+    match number.as_i64() {
+        Some(n) if (-MAX_SAFE_INTEGER..=MAX_SAFE_INTEGER).contains(&n) => Ok(n),
+        Some(_) => Err(Error::NumberOutOfSafeRange),
+        None if number.is_u64() => Err(Error::NumberOutOfSafeRange),
+        None => Err(Error::NonCanonicalNumber),
     }
-    if let Some(n) = number.as_i64() {
-        if !(-MAX_SAFE_INTEGER..=MAX_SAFE_INTEGER).contains(&n) {
-            return Err(Error::NumberOutOfSafeRange);
-        }
-        let s = n.to_string();
-        reject_leading_zeros(&s)?;
-        out.extend_from_slice(s.as_bytes());
-    } else if let Some(n) = number.as_u64() {
-        if n > MAX_SAFE_INTEGER as u64 {
-            return Err(Error::NumberOutOfSafeRange);
-        }
-        let s = n.to_string();
-        reject_leading_zeros(&s)?;
-        out.extend_from_slice(s.as_bytes());
-    } else {
-        return Err(Error::NonCanonicalNumber);
-    }
-
-    Ok(())
 }
 
-pub(super) fn reject_leading_zeros(s: &str) -> Result<()> {
-    let digits = s.strip_prefix('-').unwrap_or(s);
-    if digits.len() > 1 && digits.as_bytes()[0] == b'0' {
-        return Err(Error::NonCanonicalNumber);
-    }
+pub(super) fn write_number(number: &Number, out: &mut Vec<u8>) -> Result<()> {
+    let n = safe_integer(number)?;
+    write!(out, "{n}").expect("writing to Vec cannot fail");
     Ok(())
 }
 
@@ -343,16 +322,25 @@ pub(super) fn write_string(string: &str, out: &mut Vec<u8>) -> Result<()> {
 pub(super) fn write_object(map: &Map<String, Value>, out: &mut Vec<u8>) -> Result<()> {
     out.push(b'{');
 
-    let mut keys = map.keys().collect::<Vec<_>>();
-    keys.sort_unstable_by(|a, b| compare_utf16(a, b));
-
-    for (idx, key) in keys.into_iter().enumerate() {
-        if idx > 0 {
+    // Feature unification can select serde_json/preserve_order, so verify
+    // actual order even for ASCII keys before skipping the sort.
+    let mut first = true;
+    let emit = |(key, value): (&String, &Value)| -> Result<()> {
+        if first {
+            first = false;
+        } else {
             out.push(b',');
         }
         write_string(key, out)?;
         out.push(b':');
-        write_canonical_value(&map[key], out)?;
+        write_canonical_value(value, out)
+    };
+    if map.keys().is_sorted_by(|a, b| compare_utf16(a, b).is_le()) {
+        map.iter().try_for_each(emit)?;
+    } else {
+        let mut entries = map.iter().collect::<Vec<_>>();
+        entries.sort_unstable_by(|a, b| compare_utf16(a.0, b.0));
+        entries.into_iter().try_for_each(emit)?;
     }
 
     out.push(b'}');
@@ -360,5 +348,9 @@ pub(super) fn write_object(map: &Map<String, Value>, out: &mut Vec<u8>) -> Resul
 }
 
 pub(super) fn compare_utf16(a: &str, b: &str) -> std::cmp::Ordering {
-    a.encode_utf16().cmp(b.encode_utf16())
+    if a.is_ascii() && b.is_ascii() {
+        a.cmp(b)
+    } else {
+        a.encode_utf16().cmp(b.encode_utf16())
+    }
 }

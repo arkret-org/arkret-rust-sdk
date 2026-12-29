@@ -13,6 +13,7 @@ pub const DPOP_PROOF_TYP: &str = "dpop+jwt";
 pub const DPOP_PROOF_ALG: &str = "Ed25519";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct VerifiedDpopClaims {
     pub jti: String,
     pub htm: String,
@@ -23,6 +24,8 @@ pub struct VerifiedDpopClaims {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nonce: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Signed assertion only. The operation must compare this to the frozen
+    /// request digest before consuming a challenge or applying any effect.
     pub canonical_request_digest: Option<arkret_wire::Hash>,
 }
 
@@ -45,7 +48,7 @@ pub struct VerifiedDpopProof {
     pub public_jwk: JsonWebKey,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct DpopVerificationRequest<'a> {
     pub proof_jwt: &'a str,
     pub method: &'a str,
@@ -55,6 +58,14 @@ pub struct DpopVerificationRequest<'a> {
     pub now: Timestamp,
     pub max_age: jiff::SignedDuration,
     pub max_future_skew: jiff::SignedDuration,
+}
+
+impl std::fmt::Debug for DpopVerificationRequest<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DpopVerificationRequest")
+            .field("method", &self.method)
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -160,6 +171,14 @@ pub fn verify_dpop_proof(
     else {
         return Err(DpopVerificationError::Malformed);
     };
+    // Reject oversized compact segments before any base64 allocation.
+    let max_segment = (arkret_canonical::MAX_CANONICAL_JSON_INGRESS_BYTES * 4).div_ceil(3);
+    if header_b64.len() > max_segment || payload_b64.len() > max_segment {
+        return Err(DpopVerificationError::InvalidJson);
+    }
+    if signature_b64.len() != 86 {
+        return Err(DpopVerificationError::SignatureInvalid);
+    }
     let header_value = parse_dpop_json(header_b64)?;
     if header_value.get("crit").is_some() {
         return Err(DpopVerificationError::UnsupportedCriticalHeader);
@@ -240,6 +259,8 @@ pub fn verify_dpop_proof(
         ) {
             return Err(DpopVerificationError::AccessTokenHashMismatch);
         }
+    } else if claims.ath.is_some() {
+        return Err(DpopVerificationError::AccessTokenHashMismatch);
     }
     if let Some(expected_nonce) = request.expected_nonce {
         let actual = claims
@@ -249,6 +270,8 @@ pub fn verify_dpop_proof(
         if !bool::from(actual.as_bytes().ct_eq(expected_nonce.as_bytes())) {
             return Err(DpopVerificationError::NonceMismatch);
         }
+    } else if claims.nonce.is_some() {
+        return Err(DpopVerificationError::NonceMismatch);
     }
 
     let jkt = dpop_jwk_thumbprint(&header.jwk).map_err(|_| DpopVerificationError::InvalidJwk)?;
@@ -259,7 +282,7 @@ pub fn verify_dpop_proof(
     })
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct DpopProofRequest {
     pub method: String,
     pub htu: String,
@@ -268,6 +291,21 @@ pub struct DpopProofRequest {
     pub canonical_request_digest: Option<arkret_wire::Hash>,
     pub issued_at: Timestamp,
     pub jti: String,
+}
+
+impl std::fmt::Debug for DpopProofRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DpopProofRequest")
+            .field("method", &self.method)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Drop for DpopProofRequest {
+    fn drop(&mut self) {
+        use zeroize::Zeroize;
+        self.access_token.zeroize();
+    }
 }
 
 impl DpopProofRequest {
@@ -284,6 +322,8 @@ impl DpopProofRequest {
     }
 
     pub fn access_token(mut self, access_token: impl Into<String>) -> Self {
+        use zeroize::Zeroize;
+        self.access_token.zeroize();
         self.access_token = Some(access_token.into());
         self
     }
@@ -619,6 +659,20 @@ mod tests {
         let verified = verify_dpop_proof(&request).unwrap();
         assert_eq!(verified.jkt, proof.jkt);
 
+        assert_eq!(
+            verify_dpop_proof(&DpopVerificationRequest {
+                access_token: None,
+                ..request.clone()
+            }),
+            Err(DpopVerificationError::AccessTokenHashMismatch)
+        );
+        assert_eq!(
+            verify_dpop_proof(&DpopVerificationRequest {
+                expected_nonce: None,
+                ..request.clone()
+            }),
+            Err(DpopVerificationError::NonceMismatch)
+        );
         let wrong_nonce = DpopVerificationRequest {
             expected_nonce: Some("different-nonce"),
             ..request.clone()

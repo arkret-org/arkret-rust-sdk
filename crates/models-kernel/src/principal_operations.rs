@@ -78,8 +78,7 @@ impl PcrGenesisAdmissionInput {
         authorize.validate_proof_bindings_with_digest_suite(canonical::DigestSuite::Sha256)?;
         let initial = self.genesis_unit.initial_policy();
         initial.validate_proof_bindings_with_digest_suite(canonical::DigestSuite::Sha256)?;
-        let policy: arkret_models_crypto::RecoveryPolicySetPayload =
-            serde_json::from_value(serde_json::to_value(&initial.payload)?)?;
+        let policy: arkret_models_crypto::RecoveryPolicySetPayload = initial.decode_payload()?;
         policy.validate_shape()?;
         let projection = policy.value.endpoint_projection()?;
         if policy.value.policy_revision != 1

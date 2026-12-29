@@ -9,12 +9,12 @@ use openmls::prelude::{
     ProcessedMessageContent, ProposalIn, ProposalStore, ProtocolMessage, PublicGroup,
     RatchetTreeIn, Sender,
 };
-use openmls_rust_crypto::OpenMlsRustCrypto;
 use openmls_traits::crypto::OpenMlsCrypto as _;
 use serde::{Deserialize, Serialize};
 use tls_codec::{Deserialize as TlsDeserializeTrait, Serialize as TlsSerializeTrait};
 
 use crate::identity::{decode_leaf_credential, verified_key_package_actor_and_signature_key};
+use crate::provider::PrivateProvider;
 use crate::{MlsError as Error, Result};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -282,7 +282,7 @@ fn build_public_tracker(
 
     let ratchet_tree =
         RatchetTreeIn::tls_deserialize_exact(ratchet_tree_bytes).map_err(mls_error)?;
-    let provider = OpenMlsRustCrypto::default();
+    let provider = PrivateProvider::default();
     let lifetime_policy = if accepted_snapshot {
         openmls::group::LeafNodeLifetimePolicy::Skip
     } else {
@@ -374,7 +374,7 @@ fn mls_error(error: impl std::fmt::Debug) -> Error {
 /// membership and confirmation MAC verification remains a member obligation.
 /// This type is not an alternate Arkret wire carrier.
 pub struct MlsPublicGroupTracker {
-    provider: OpenMlsRustCrypto,
+    provider: PrivateProvider,
     public_group: PublicGroup,
 }
 
@@ -610,7 +610,7 @@ impl MlsPublicGroupTracker {
                 "public tracker snapshot base mismatch".into(),
             ));
         }
-        let provider = OpenMlsRustCrypto::default();
+        let provider = PrivateProvider::default();
         crate::group::restore_provider_storage(&provider, &snapshot.storage_entries)?;
         let group_id = GroupId::from_slice(&arkret_canonical::base64url_decode(expected_group_id)?);
         let public_group = PublicGroup::load(provider.storage(), &group_id)

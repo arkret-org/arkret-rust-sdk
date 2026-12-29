@@ -298,7 +298,9 @@ mod tests {
     use arkret_canonical::DigestSuite;
     #[cfg(feature = "extension-call")]
     use arkret_models_collaboration::events_payloads::call::CallRecordingId;
-    use arkret_wire::{CallId, DidCoreId, EventId, RealmId};
+    #[cfg(feature = "extension-call")]
+    use arkret_wire::{CallId, DidCoreId};
+    use arkret_wire::{EventId, RealmId};
 
     use super::*;
 
@@ -392,7 +394,7 @@ mod tests {
         RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [3; 32]))
     }
 
-    #[allow(dead_code)]
+    #[cfg(feature = "extension-call")]
     fn call() -> CallId {
         CallId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [5; 32]))
     }
@@ -402,7 +404,7 @@ mod tests {
         CallRecordingId::new("rec-01").unwrap()
     }
 
-    #[allow(dead_code)]
+    #[cfg(feature = "extension-call")]
     fn media_service() -> DidCoreId {
         DidCoreId::new("ak:did_core:web:media.example").unwrap()
     }
