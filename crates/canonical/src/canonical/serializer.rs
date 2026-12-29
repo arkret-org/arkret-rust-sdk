@@ -37,7 +37,7 @@ impl<'a> serde::Serializer for Canonical<'a> {
     type SerializeTupleStruct = Sequence<'a>;
     type SerializeTupleVariant = Sequence<'a>;
     type SerializeMap = Object<'a>;
-    type SerializeStruct = Object<'a>;
+    type SerializeStruct = Struct<'a>;
     type SerializeStructVariant = Object<'a>;
 
     integers!(serialize_i8:i8,serialize_i16:i16,serialize_i32:i32,serialize_i64:i64,serialize_i128:i128,
@@ -136,12 +136,18 @@ impl<'a> serde::Serializer for Canonical<'a> {
     }
     fn serialize_struct(self, name: &'static str, len: usize) -> Result<Self::SerializeStruct> {
         // Never mistake serde_json's raw token carrier for an ordinary DTO.
-        if name == "$serde_json::private::RawValue" || name == "$serde_json::private::Number" {
+        if name == NUMBER_TOKEN {
+            if len != 1 {
+                return Err(Error::NonCanonicalNumber);
+            }
+            return Ok(Struct::Number(self.0, None));
+        }
+        if name == "$serde_json::private::RawValue" {
             return Err(Error::Protocol(
                 "raw JSON must be parsed before signing".into(),
             ));
         }
-        self.serialize_map(Some(len))
+        self.serialize_map(Some(len)).map(Struct::Object)
     }
     fn serialize_struct_variant(
         self,
@@ -276,5 +282,49 @@ macro_rules! object {
         }
     };
 }
-object!(SerializeStruct, false);
+// With arbitrary_precision, even small serde_json::Numbers serialize as
+// a one-field struct. Only that struct uses this path, never ordinary map keys.
+const NUMBER_TOKEN: &str = "$serde_json::private::Number";
+
+pub(super) enum Struct<'a> {
+    Object(Object<'a>),
+    Number(&'a mut Vec<u8>, Option<i128>),
+}
+
+impl SerializeStruct for Struct<'_> {
+    type Ok = ();
+    type Error = Error;
+
+    fn serialize_field<T: Serialize + ?Sized>(
+        &mut self,
+        key: &'static str,
+        value: &T,
+    ) -> Result<()> {
+        match self {
+            Self::Object(object) => object.member(key.into(), value),
+            Self::Number(_, slot) if key == NUMBER_TOKEN && slot.is_none() => {
+                let Value::String(text) = serde_json::to_value(value)? else {
+                    return Err(Error::NonCanonicalNumber);
+                };
+                let n = text
+                    .parse::<i128>()
+                    .map_err(|_| Error::NonCanonicalNumber)?;
+                if n.to_string() != text {
+                    return Err(Error::NonCanonicalNumber);
+                }
+                *slot = Some(n);
+                Ok(())
+            }
+            Self::Number(..) => Err(Error::NonCanonicalNumber),
+        }
+    }
+
+    fn end(self) -> Result<()> {
+        match self {
+            Self::Object(object) => object.finish(false),
+            Self::Number(out, Some(n)) => serde::Serializer::serialize_i128(Canonical(out), n),
+            Self::Number(_, None) => Err(Error::NonCanonicalNumber),
+        }
+    }
+}
 object!(SerializeStructVariant, true);

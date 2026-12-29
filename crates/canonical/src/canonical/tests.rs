@@ -609,3 +609,43 @@ fn numeric_map_keys_and_value_validation_share_the_safe_integer_limit() {
         Err(Error::NumberOutOfSafeRange)
     ));
 }
+
+#[test]
+fn precision_number_carrier_obeys_the_integer_profile() {
+    #[derive(Serialize)]
+    #[serde(rename = "$serde_json::private::Number")]
+    struct Carrier<'a> {
+        #[serde(rename = "$serde_json::private::Number")]
+        token: &'a str,
+    }
+    for token in ["0", "-9007199254740991", "9007199254740991"] {
+        assert_eq!(canonical_json_string(&Carrier { token }).unwrap(), token);
+    }
+    for token in [
+        "1.0",
+        "1e0",
+        "01",
+        "+1",
+        "-0",
+        " 1",
+        "1 ",
+        "1,2",
+        "null",
+        "9007199254740992",
+        "-9007199254740992",
+    ] {
+        assert!(canonical_json_bytes(&Carrier { token }).is_err());
+    }
+    #[derive(Serialize)]
+    #[serde(rename = "$serde_json::private::RawValue")]
+    struct Raw {
+        #[serde(rename = "$serde_json::private::RawValue")]
+        token: &'static str,
+    }
+    assert!(canonical_json_bytes(&Raw { token: "1" }).is_err());
+    let ordinary = std::collections::BTreeMap::from([("$serde_json::private::Number", "42")]);
+    assert_eq!(
+        canonical_json_string(&ordinary).unwrap(),
+        r#"{"$serde_json::private::Number":"42"}"#
+    );
+}
