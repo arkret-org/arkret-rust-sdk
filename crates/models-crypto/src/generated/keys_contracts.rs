@@ -46,7 +46,7 @@ pub struct EndpointLivenessAttestation {
     pub owner_transfer_acceptance_intent_digest: Option<Hash>,
     pub verification_method: DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
-    pub signature: arkret_wire::Base64UrlString,
+    pub signature: Base64UrlString,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/verified_device_projection`.

@@ -102,7 +102,7 @@ impl HumanSessionGrantRequestBody {
 }
 
 pub(crate) fn validate_agent_account(
-    account: &arkret_wire::AccountId,
+    account: &AccountId,
     audience: &DidCoreId,
     method: &DidUrl,
 ) -> Result<()> {
@@ -273,7 +273,7 @@ pub struct AgentSessionGrantProofInput {
 
 #[derive(Clone, Debug)]
 pub struct AgentSessionGrantSigningInput {
-    pub agent_account_id: arkret_wire::AccountId,
+    pub agent_account_id: AccountId,
     pub requested_scope: Vec<String>,
     /// Event id of the accepted `ak.agent.key.authorize` that authorized the
     /// runtime key. The Spec pins it to the `ak:event:` form, and
@@ -289,7 +289,7 @@ pub struct AgentSessionGrantSigningInput {
 impl AgentSessionGrantSigningInput {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
-        agent_account_id: arkret_wire::AccountId,
+        agent_account_id: AccountId,
         requested_scope: Vec<String>,
         agent_key_authorization_ref: EventId,
         agent_scope_request: RequestedAgentSessionGrantScope,

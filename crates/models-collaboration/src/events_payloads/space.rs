@@ -66,7 +66,7 @@ impl SpacePatchPayload {
             ) || path.starts_with("encrypted_metadata.")
                 || reducer_managed_patch_reason("space", path).is_some()
                 || forbidden_wire::forbidden_patch_entry(
-                    &arkret_wire::EventKind::SpaceUpdate,
+                    &EventKind::SpaceUpdate,
                     path,
                     &serde_json::to_value(operation)
                         .map_err(|err| WireError::Protocol(err.to_string()))?,

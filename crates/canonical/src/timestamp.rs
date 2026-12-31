@@ -166,9 +166,9 @@ impl Timestamp {
         let nanos = self.subsec_nanosecond();
         let format = if nanos == 0 {
             "%Y-%m-%dT%H:%M:%S"
-        } else if nanos % 1_000_000 == 0 {
+        } else if nanos.is_multiple_of(1_000_000) {
             "%Y-%m-%dT%H:%M:%S%.3f"
-        } else if nanos % 1_000 == 0 {
+        } else if nanos.is_multiple_of(1_000) {
             "%Y-%m-%dT%H:%M:%S%.6f"
         } else {
             "%Y-%m-%dT%H:%M:%S%.9f"
@@ -195,7 +195,7 @@ impl fmt::Display for Timestamp {
 }
 impl Serialize for Timestamp {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        if self.subsec_nanosecond() % 1_000_000 != 0 || self.utc_datetime().year() < 0 {
+        if !self.subsec_nanosecond().is_multiple_of(1_000_000) || self.utc_datetime().year() < 0 {
             return Err(serde::ser::Error::custom(
                 "expected a four-digit UTC year and exact milliseconds",
             ));

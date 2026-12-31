@@ -165,7 +165,7 @@ pub struct Space {
     pub updated_at: Option<Timestamp>,
 }
 
-impl serde::Serialize for Space {
+impl Serialize for Space {
     fn serialize<S: serde::Serializer>(
         &self,
         serializer: S,
@@ -177,7 +177,7 @@ impl serde::Serialize for Space {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Space {
+impl<'de> Deserialize<'de> for Space {
     fn deserialize<D: serde::Deserializer<'de>>(
         deserializer: D,
     ) -> std::result::Result<Self, D::Error> {
@@ -466,10 +466,10 @@ fn validate_space_fields(
     if mode.is_some_and(|v| !matches!(v.as_str(), Some("warn" | "reject" | "require_review"))) {
         return Err("invalid active_strand_count_enforcement");
     }
-    if let Some(max) = fields.get("max_active_strand_count") {
-        if mode.is_none() || !matches!(max.as_u64(), Some(1..=100000)) {
-            return Err("invalid active strand count or missing enforcement");
-        }
+    if let Some(max) = fields.get("max_active_strand_count")
+        && (mode.is_none() || !matches!(max.as_u64(), Some(1..=100000)))
+    {
+        return Err("invalid active strand count or missing enforcement");
     }
     Ok(())
 }

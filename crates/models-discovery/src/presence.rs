@@ -225,7 +225,6 @@ fn parse_utc_timestamp(value: &str) -> Result<Timestamp, PresenceValidationError
     }
     value
         .parse::<Timestamp>()
-        .map(|dt| dt)
         .map_err(|_| PresenceValidationError::MalformedLastActiveAt)
 }
 

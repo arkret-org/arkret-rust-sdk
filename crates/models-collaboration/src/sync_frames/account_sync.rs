@@ -9,8 +9,7 @@
 use std::collections::BTreeSet;
 
 use arkret_wire::{
-    ActorId, BlobRef, CommittedEventRef, RealmId, RealmSnapshotId, Result, StreamCommitId,
-    StreamRef, WireError, string_profiles,
+    ActorId, BlobRef, RealmId, Result, StreamCommitId, StreamRef, WireError, string_profiles,
 };
 use serde::{Deserialize, Serialize};
 

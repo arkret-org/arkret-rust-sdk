@@ -10,7 +10,7 @@
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentSessionGrantRequestBody {
-    pub agent_account_id: arkret_wire::AccountId,
+    pub agent_account_id: AccountId,
     pub requested_scope: Vec<String>,
     #[serde(rename = "agent_key_authorization_event_id")]
     pub agent_key_authorization_ref: EventId,

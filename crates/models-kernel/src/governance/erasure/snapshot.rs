@@ -280,12 +280,12 @@ impl AccountErasureEvidenceAssembler {
         }
         self.failed = true;
         page.validate_shape()?;
-        if let Some(cursor) = &page.next_cursor {
-            if !self.cursors.insert(cursor.as_str().to_owned()) {
-                return Err(WireError::Protocol(
-                    "repeated erasure evidence cursor".into(),
-                ));
-            }
+        if let Some(cursor) = &page.next_cursor
+            && !self.cursors.insert(cursor.as_str().to_owned())
+        {
+            return Err(WireError::Protocol(
+                "repeated erasure evidence cursor".into(),
+            ));
         }
         let continuation = self.evidence.is_some();
         let cut = self.evidence.get_or_insert_with(|| AccountErasureEvidence {

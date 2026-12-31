@@ -457,7 +457,7 @@ impl Event {
                 return Err(invalid());
             }
             let context = self.payload.get("creation_context").ok_or_else(invalid)?;
-            let facts = serde_json::from_value::<crate::MessageCreationContext>(context.clone())
+            let facts = serde_json::from_value::<MessageCreationContext>(context.clone())
                 .map_err(|_| invalid())?;
             facts.created_by.validate()?;
         }

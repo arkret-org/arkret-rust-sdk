@@ -63,7 +63,7 @@ impl<'a, T> IntoIterator for &'a OptionalField<Vec<T>> {
     type Item = <&'a Vec<T> as IntoIterator>::Item;
     type IntoIter = <&'a Vec<T> as IntoIterator>::IntoIter;
     fn into_iter(self) -> Self::IntoIter {
-        (&self.value).into_iter()
+        self.value.iter()
     }
 }
 
@@ -79,7 +79,7 @@ impl<'a, K, V> IntoIterator for &'a OptionalField<std::collections::BTreeMap<K, 
     type Item = <&'a std::collections::BTreeMap<K, V> as IntoIterator>::Item;
     type IntoIter = <&'a std::collections::BTreeMap<K, V> as IntoIterator>::IntoIter;
     fn into_iter(self) -> Self::IntoIter {
-        (&self.value).into_iter()
+        self.value.iter()
     }
 }
 

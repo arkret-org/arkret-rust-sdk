@@ -223,14 +223,14 @@ impl TryFrom<&Event> for RegisteredContent {
             },
             EventKind::RelationCreate => Self::Relation {
                 fields: read_slot(body.get("relation").and_then(|v| v.get("encrypted_fields")))?,
-                reason: Option::None,
+                reason: None,
             },
             EventKind::RelationReplace => Self::Relation {
                 fields: read_slot(body.get("relation").and_then(|v| v.get("encrypted_fields")))?,
                 reason: read_slot(body.get("encrypted_reason"))?,
             },
             EventKind::RelationTombstone => Self::Relation {
-                fields: Option::None,
+                fields: None,
                 reason: read_slot(body.get("encrypted_reason"))?,
             },
             EventKind::StrandCreate => strand_slots(body.get("object").unwrap_or(&Value::Null))?,

@@ -744,7 +744,7 @@ fn verify_sdk_precheck_fixture(
     });
 
     // 2. Empty payload for ak.strand.create
-    let mut empty_payload_doc = serde_json::from_value::<arkret_wire::Event>(base_event.clone())?;
+    let mut empty_payload_doc = serde_json::from_value::<arkret_wire::Event>(base_event)?;
     empty_payload_doc.payload.clear();
     let empty_payload_val = serde_json::to_value(&empty_payload_doc)?;
     let empty_jcs = canonical_json_value_bytes(&empty_payload_val)?;

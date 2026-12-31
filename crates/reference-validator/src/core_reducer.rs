@@ -608,7 +608,7 @@ fn apply_committed_event_to_snapshot(
                     )));
                 }
             }
-            realm.default_strand_id = payload.settings.default_strand_id.clone();
+            realm.default_strand_id = payload.settings.default_strand_id;
             realm.settings_revision = Some(revision.clone());
             realm.revision = revision.clone();
         }
@@ -653,7 +653,7 @@ fn apply_committed_event_to_snapshot(
                     space_kind: kind_str,
                     title: payload.object.title.clone(),
                     parent_space_id: payload.object.parent_space_id.clone(),
-                    rank: payload.object.rank.clone(),
+                    rank: payload.object.rank,
                     lifecycle_state: "active".to_owned(),
                     revision: revision.clone(),
                 },
@@ -821,7 +821,7 @@ fn apply_committed_event_to_snapshot(
                     strand_id,
                     strand_kind,
                     title,
-                    chat_rank: payload.object.chat_rank.clone(),
+                    chat_rank: payload.object.chat_rank,
                     stage: None,
                     board_space_id,
                     container_space_id,

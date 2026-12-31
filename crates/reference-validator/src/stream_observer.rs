@@ -117,7 +117,7 @@ struct ActiveTip {
 
 #[derive(Clone, Debug)]
 enum InternalStreamTrack {
-    Active(ActiveTip),
+    Active(Box<ActiveTip>),
     Frozen {
         governance_generation: u64,
         stream_position: u64,
@@ -178,13 +178,13 @@ impl ReferenceStreamCommitObserver {
         );
         self.streams.insert(
             stream_ref,
-            InternalStreamTrack::Active(ActiveTip {
+            InternalStreamTrack::Active(Box::new(ActiveTip {
                 last_commit: None,
                 head: anchor.head,
                 governance_generation: anchor.governance_generation,
                 committed_at,
                 accepted_count: 0,
-            }),
+            })),
         );
         Ok(())
     }
@@ -402,20 +402,17 @@ impl ReferenceStreamCommitObserver {
                         };
                     }
                 } else {
-                    let expected_pos = match tip.head.stream_position.checked_add(1) {
-                        Some(pos) => pos,
-                        None => {
-                            return StreamCommitObservation {
-                                index,
-                                stream_ref: commit.stream_ref.clone(),
-                                governance_generation: commit.governance_generation,
-                                stream_position: commit.stream_position,
-                                commit_id: commit.commit_id.clone(),
-                                status: StreamObservationStatus::RejectedInvalid,
-                                reason_code: Some("stream_position_overflow".to_owned()),
-                                detail: Some("anchor stream_position overflowed".to_owned()),
-                            };
-                        }
+                    let Some(expected_pos) = tip.head.stream_position.checked_add(1) else {
+                        return StreamCommitObservation {
+                            index,
+                            stream_ref: commit.stream_ref.clone(),
+                            governance_generation: commit.governance_generation,
+                            stream_position: commit.stream_position,
+                            commit_id: commit.commit_id.clone(),
+                            status: StreamObservationStatus::RejectedInvalid,
+                            reason_code: Some("stream_position_overflow".to_owned()),
+                            detail: Some("anchor stream_position overflowed".to_owned()),
+                        };
                     };
                     if commit.stream_position != expected_pos {
                         let code = if commit.stream_position > expected_pos {
@@ -479,7 +476,7 @@ impl ReferenceStreamCommitObserver {
         self.slot_history.insert(slot, commit.commit_id.clone());
         self.streams.insert(
             commit.stream_ref.clone(),
-            InternalStreamTrack::Active(ActiveTip {
+            InternalStreamTrack::Active(Box::new(ActiveTip {
                 last_commit: Some(commit.clone()),
                 head: CommitStreamHead {
                     stream_ref: commit.stream_ref.clone(),
@@ -489,7 +486,7 @@ impl ReferenceStreamCommitObserver {
                 governance_generation: commit.governance_generation,
                 committed_at: commit.committed_at,
                 accepted_count: next_count,
-            }),
+            })),
         );
 
         StreamCommitObservation {

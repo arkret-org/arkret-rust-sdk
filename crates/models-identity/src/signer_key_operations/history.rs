@@ -116,7 +116,7 @@ pub(super) enum QueryKeyWireRef<'a> {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum SignerKeyResolution {
     HistoricalRealmDeviceResolved {
-        authorization_event_id: arkret_wire::EventId,
+        authorization_event_id: EventId,
         authorized_device_generation: u64,
         applet_admission: Option<Box<arkret_wire::AppletAdmission>>,
         ghost_binding: Option<Box<arkret_wire::GhostBinding>>,
@@ -435,7 +435,7 @@ pub(super) struct SignerKeyQueryResultWire {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub(super) authorization_event_id: Option<arkret_wire::EventId>,
+    pub(super) authorization_event_id: Option<EventId>,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
@@ -494,7 +494,7 @@ pub(super) struct CanonicalAcceptedAt(
 #[derive(Serialize)]
 pub(super) struct SignerKeyQueryResultWireRef<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) authorization_event_id: Option<&'a arkret_wire::EventId>,
+    pub(super) authorization_event_id: Option<&'a EventId>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) authorized_device_generation: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]

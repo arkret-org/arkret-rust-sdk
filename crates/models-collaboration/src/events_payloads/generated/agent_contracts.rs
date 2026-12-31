@@ -22,7 +22,7 @@ pub struct AgentActionApprovePayload {
     pub approval_handle: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub request_id: Option<arkret_wire::RequestId>,
+    pub request_id: Option<RequestId>,
     pub agent_id: DidCoreId,
     pub proposed_action: String,
     pub target: AgentActionTarget,
@@ -42,7 +42,7 @@ pub struct AgentActionApprovePayload {
 pub struct AgentActionRejectPayload {
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub rejection_handle: String,
-    pub request_id: arkret_wire::RequestId,
+    pub request_id: RequestId,
     pub agent_id: DidCoreId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -57,7 +57,7 @@ pub struct AgentActionRejectPayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentActionRequestPayload {
-    pub request_id: arkret_wire::RequestId,
+    pub request_id: RequestId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
     pub draft_handle: Option<String>,
@@ -117,10 +117,10 @@ pub struct AgentKeyScope {
 #[serde(deny_unknown_fields)]
 pub struct AgentKeyAuthorizePayload {
     pub agent_id: DidCoreId,
-    pub key_id: arkret_wire::AgentKeyId,
+    pub key_id: AgentKeyId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub runtime_installation_id: Option<arkret_wire::RuntimeInstallationId>,
+    pub runtime_installation_id: Option<RuntimeInstallationId>,
     pub public_key: crate::agent_scope::AgentRuntimePublicKey,
     pub accountable_principal_id: DidCoreId,
     pub agent_key_scope: AgentKeyScope,
@@ -150,7 +150,7 @@ pub struct AgentKeyAuthorizePayload {
 #[serde(deny_unknown_fields)]
 pub struct AgentKeyRevokePayload {
     pub agent_id: DidCoreId,
-    pub key_id: arkret_wire::AgentKeyId,
+    pub key_id: AgentKeyId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<AuditReasonText>,

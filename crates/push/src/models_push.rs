@@ -632,20 +632,22 @@ impl PushRegistrationInstallationReceipt {
     }
 
     pub fn proof_binding_bytes(&self) -> WireResult<Vec<u8>> {
-        arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1, &serde_json::json!({
-            "context": arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1,
-            "payload_digest": self.proof.payload_digest,
-            "push_registration_handle": self.push_registration_handle,
-            "push_target_id": self.push_target_id,
-            "state": self.state,
-            "request_digest": self.request_digest,
-            "source_station_id": self.source_station_id,
-            "destination_gateway_id": self.destination_gateway_id,
-            "verification_method": self.proof.verification_method,
-            "created_at": arkret_canonical::format_timestamp_canonical(self.proof.created_at),
-            "audience": self.proof.audience,
-        }))
-        .map_err(Into::into)
+        arkret_wire::native_signing_bytes(
+            arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1,
+            &serde_json::json!({
+                "context": arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1,
+                "payload_digest": self.proof.payload_digest,
+                "push_registration_handle": self.push_registration_handle,
+                "push_target_id": self.push_target_id,
+                "state": self.state,
+                "request_digest": self.request_digest,
+                "source_station_id": self.source_station_id,
+                "destination_gateway_id": self.destination_gateway_id,
+                "verification_method": self.proof.verification_method,
+                "created_at": arkret_canonical::format_timestamp_canonical(self.proof.created_at),
+                "audience": self.proof.audience,
+            }),
+        )
     }
 
     /// Validate every receipt/proof binding that does not require resolving the

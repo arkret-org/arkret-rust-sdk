@@ -241,7 +241,7 @@ impl SignalAeadBinding<'_> {
         );
         object.insert(
             "sender_endpoint".to_owned(),
-            serde_json::to_value(&self.sender_endpoint)?,
+            serde_json::to_value(self.sender_endpoint)?,
         );
         object.insert(
             "authority_commit_id".to_owned(),

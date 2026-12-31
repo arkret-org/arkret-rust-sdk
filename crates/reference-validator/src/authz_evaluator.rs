@@ -243,7 +243,7 @@ pub fn evaluate_authorization(input: &AuthzEvaluationInput) -> Result<AuthzEvalu
         .map(|item| VerifiedGrantApproval {
             grant_id: item.grant_id.clone(),
             constraint_digest: item.constraint_digest.clone(),
-            action: item.action.clone(),
+            action: item.action,
         })
         .collect();
 

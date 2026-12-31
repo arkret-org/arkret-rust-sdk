@@ -126,17 +126,16 @@ impl SelfReadEvent {
         {
             return Err(protocol_error("invalid Self commit projection"));
         }
-        if let Self::Full { event, .. } = self {
-            if event.event_id != commit.event_id
+        if let Self::Full { event, .. } = self
+            && (event.event_id != commit.event_id
                 || event.stream_ref()? != commit.stream_ref
                 || event
                     .kind
-                    .requires_authority_signature(&serde_json::to_value(&event.payload)?, None)
-            {
-                return Err(protocol_error(
-                    "Self event requires a matching stream and any mandatory authority proof",
-                ));
-            }
+                    .requires_authority_signature(&serde_json::to_value(&event.payload)?, None))
+        {
+            return Err(protocol_error(
+                "Self event requires a matching stream and any mandatory authority proof",
+            ));
         }
         Ok(())
     }

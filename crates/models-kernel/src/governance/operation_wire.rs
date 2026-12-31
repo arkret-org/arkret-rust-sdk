@@ -544,7 +544,7 @@ pub struct Invite {
     )]
     pub updated_at: Option<Timestamp>,
     #[serde(default, flatten)]
-    pub extensions: arkret_wire::XExtensionMap,
+    pub extensions: XExtensionMap,
 }
 
 impl Invite {

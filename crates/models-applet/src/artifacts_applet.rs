@@ -311,14 +311,13 @@ struct PlannedEventWire {
 
 impl PlannedEvent {
     fn validate_payload(&self) -> arkret_wire::Result<()> {
-        if let Some(refs) = &self.semantic_refs {
-            if !(1..=128).contains(&refs.len())
-                || refs.iter().enumerate().any(|(i, r)| refs[..i].contains(r))
-            {
-                return Err(arkret_wire::WireError::Protocol(
-                    "invalid planned semantic references".into(),
-                ));
-            }
+        if let Some(refs) = &self.semantic_refs
+            && (!(1..=128).contains(&refs.len())
+                || refs.iter().enumerate().any(|(i, r)| refs[..i].contains(r)))
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "invalid planned semantic references".into(),
+            ));
         }
         let payload = serde_json::to_value(&self.payload)?;
         match self.event_kind.as_str() {
@@ -350,7 +349,7 @@ impl TryFrom<PlannedEventWire> for PlannedEvent {
 }
 
 impl Serialize for PlannedEvent {
-    fn serialize<S: serde::Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
         self.validate_payload().map_err(serde::ser::Error::custom)?;
         let mut event = s.serialize_struct(

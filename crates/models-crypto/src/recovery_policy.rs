@@ -98,13 +98,12 @@ impl RecoveryPolicy {
         use arkret_wire::EndpointCustodyMode;
         let core = arkret_wire::EndpointRecoveryPolicyCore {
             policy_revision: policy.policy_revision,
-            policy_digest: arkret_wire::Hash::new(arkret_canonical::canonical_sha256(policy)?)?,
-            custody_mode: if policy.methods.iter().any(|method| {
-                matches!(
-                    method,
-                    arkret_wire::RecoveryMethod::TrustedRecoveryService { .. }
-                )
-            }) {
+            policy_digest: Hash::new(arkret_canonical::canonical_sha256(policy)?)?,
+            custody_mode: if policy
+                .methods
+                .iter()
+                .any(|method| matches!(method, RecoveryMethod::TrustedRecoveryService { .. }))
+            {
                 EndpointCustodyMode::EnterpriseCustodial
             } else {
                 EndpointCustodyMode::SelfCustodial

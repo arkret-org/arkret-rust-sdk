@@ -54,10 +54,6 @@ impl MessageEncryptionContext {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
-)]
 pub enum MessageAuthoringContent {
     Plaintext {
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
@@ -237,7 +233,7 @@ impl MessageAuthoringIntent {
             encrypted_content: None,
             metadata: None,
             encrypted_metadata: None,
-            blob_refs: self.blob_refs.clone().into(),
+            blob_refs: self.blob_refs.clone(),
             reply_to_id: self.reply_to_id.clone(),
             poll_response_heads: Vec::new(),
         };

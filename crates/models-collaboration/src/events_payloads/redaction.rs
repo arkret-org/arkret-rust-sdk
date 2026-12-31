@@ -301,10 +301,7 @@ impl ObjectRedactionCurrentValue {
                     && stub.redaction_revision.commit_id == revision.commit_id
                     && stub.redaction_revision.stream_position == revision.stream_position
                     && stub.actor_id.is_some() == keep.iter().any(|k| k == "actor_id")
-                    && stub.created_at.is_some() == keep.iter().any(|k| k == "created_at") =>
-            {
-                ()
-            }
+                    && stub.created_at.is_some() == keep.iter().any(|k| k == "created_at") => {}
             (Some("event" | "message"), None, None) => return Err(invalid()),
             (_, None, None) if arkret_wire::is_object_ref(target) => (),
             _ => return Err(invalid()),

@@ -414,7 +414,7 @@ impl AppletInstallAuthoringRequestBasis {
             common = Some(pair);
             capability_grants.push(InstallCapabilityGrantIntent {
                 actions: g.actions,
-                constraints: g.constraints.into(),
+                constraints: g.constraints,
             });
         }
         let (issued_at, source) =

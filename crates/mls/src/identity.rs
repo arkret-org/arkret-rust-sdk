@@ -383,6 +383,7 @@ fn verify_local_bundle(entry: &arkret_wire::EndpointAuthBundleEntry) -> Result<(
     Ok(())
 }
 
+#[cfg(any(test, feature = "test-utils"))]
 fn key_package_backdate_secs() -> u64 {
     u64::try_from(
         arkret_wire::ProtocolTimeToleranceScenario::MlsKeyPackage

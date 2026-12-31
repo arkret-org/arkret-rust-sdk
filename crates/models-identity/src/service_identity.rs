@@ -66,7 +66,7 @@ impl ServiceDidDocument {
         if self
             .service
             .iter()
-            .find(|entry| entry.service_kind == *&ServiceKind::Station)
+            .find(|entry| entry.service_kind == ServiceKind::Station)
             .is_none_or(|entry| entry.service_endpoint != *public_base_url)
         {
             return Err(WireError::Protocol(

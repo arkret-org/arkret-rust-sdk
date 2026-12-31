@@ -37,7 +37,7 @@ pub enum ResolvedKeyWire {
         accepted_at: Timestamp,
     },
     HistoricalRealmDevice {
-        authorization_event_id: arkret_wire::EventId,
+        authorization_event_id: EventId,
         authorized_device_generation: u64,
         #[serde(
             default,

@@ -371,10 +371,7 @@ impl PeerRealmJoinBootstrapRequestBody {
                         (1..=5462).contains(&s.len())
                             && s.bytes()
                                 .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
-                    }) =>
-            {
-                ()
-            }
+                    }) => {}
             _ => {
                 return Err(WireError::Protocol(
                     "incomplete or mixed bootstrap continuation".into(),

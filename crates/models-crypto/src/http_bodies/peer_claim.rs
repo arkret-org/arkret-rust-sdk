@@ -569,12 +569,8 @@ pub fn keypackage_claim_authorization_signing_bytes(
     service_binding: &KeyPackagesClaimServiceBinding,
     authorization: &PeerKeyPackageRequesterAuthorization,
 ) -> arkret_canonical::Result<Vec<u8>> {
-    super::claim::validate_key_packages_claim_request_shape(
-        request,
-        authorization,
-        service_binding,
-    )
-    .map_err(|error| arkret_canonical::CanonicalError::Protocol(error.to_string()))?;
+    validate_key_packages_claim_request_shape(request, authorization, service_binding)
+        .map_err(|error| arkret_canonical::CanonicalError::Protocol(error.to_string()))?;
     let metadata = match authorization {
         PeerKeyPackageRequesterAuthorization::Device {
             verification_method,

@@ -296,23 +296,6 @@ pub(super) fn validate_generation_advance(previous: u64, outcome: u64) -> Result
     Ok(())
 }
 
-pub(super) fn valid_reason_code(value: &str) -> bool {
-    let mut chars = value.chars();
-    matches!(chars.next(), Some(first) if first.is_ascii_lowercase())
-        && value.len() <= 64
-        && chars.all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_')
-}
-
-pub(super) fn require_sha256(name: &str, digest: &Hash) -> Result<()> {
-    if !matches!(
-        digest.digest_suite(),
-        Ok(arkret_canonical::DigestSuite::Sha256)
-    ) {
-        return protocol(format!("{name} must use SHA-256"));
-    }
-    Ok(())
-}
-
 pub(super) fn digest_value<T: Serialize + ?Sized>(
     suite: arkret_canonical::DigestSuite,
     value: &T,
@@ -321,18 +304,6 @@ pub(super) fn digest_value<T: Serialize + ?Sized>(
     Ok(Hash::new(arkret_canonical::canonical::digest(
         suite, &bytes,
     ))?)
-}
-
-pub(super) fn validate_digest_of<T: Serialize + ?Sized>(
-    name: &str,
-    value: &T,
-    digest: &Hash,
-) -> Result<()> {
-    let expected = digest_value(digest.digest_suite()?, value)?;
-    if &expected != digest {
-        return protocol(format!("{name} digest does not match canonical bytes"));
-    }
-    Ok(())
 }
 
 pub(super) fn canonical_equal<A: Serialize + ?Sized, B: Serialize + ?Sized>(

@@ -420,7 +420,7 @@ impl SignalPlaintext {
         }
         if let Some(ttl_ms) = self.ttl_ms() {
             let envelope_ms = (expires_at - sent_at).as_millis();
-            if envelope_ms <= 0 || i128::from(ttl_ms) > i128::from(envelope_ms) {
+            if envelope_ms <= 0 || i128::from(ttl_ms) > envelope_ms {
                 return Err(schema_violation(format!(
                     "{} ttl_ms may only tighten the envelope expires_at",
                     self.kind().as_str()

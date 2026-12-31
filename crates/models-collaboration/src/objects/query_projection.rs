@@ -169,7 +169,7 @@ pub struct StrandView {
     pub updated_at: Option<Timestamp>,
 }
 
-impl serde::Serialize for StrandView {
+impl Serialize for StrandView {
     fn serialize<S: serde::Serializer>(
         &self,
         serializer: S,
@@ -184,7 +184,7 @@ impl serde::Serialize for StrandView {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for StrandView {
+impl<'de> Deserialize<'de> for StrandView {
     fn deserialize<D: serde::Deserializer<'de>>(
         deserializer: D,
     ) -> std::result::Result<Self, D::Error> {

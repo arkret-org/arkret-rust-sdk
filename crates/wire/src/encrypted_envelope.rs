@@ -7,8 +7,6 @@
 
 #![allow(unused_qualifications)]
 
-use std::collections::BTreeSet;
-
 use arkret_canonical::{base64url_decode, base64url_encode, canonical};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -45,10 +43,6 @@ fn sha256_ref(value: &Hash) -> Result<()> {
         return protocol("content commitment must use SHA-256");
     }
     Ok(())
-}
-
-fn unique<T: Ord>(values: &[T]) -> bool {
-    values.iter().collect::<BTreeSet<_>>().len() == values.len()
 }
 
 impl ContentRootContext {

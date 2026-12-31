@@ -196,6 +196,10 @@ pub struct CurrentModerationState {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
+)]
 pub enum ExactCurrentState {
     MlsGroup(CurrentMlsGroup),
     ActorProfileRealmOverride(CurrentActorProfileRealmOverride),
@@ -765,10 +769,7 @@ impl ExactCurrentStateReadResponseBody {
 }
 
 /// Validate minimal Calendar sources against the same authenticated current cut.
-pub fn validate_calendar_current_pairs(
-    realm: &RealmId,
-    entries: &[arkret_wire::CurrentState],
-) -> Result<()> {
+pub fn validate_calendar_current_pairs(realm: &RealmId, entries: &[CurrentState]) -> Result<()> {
     use arkret_wire::{CurrentSelector as S, CurrentState as R};
     let reject = |message: &str| WireError::Protocol(message.into());
     for entry in entries {

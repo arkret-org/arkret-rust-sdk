@@ -95,7 +95,7 @@ impl ProtocolRejection {
 
 impl From<WireError> for ProtocolRejection {
     fn from(error: WireError) -> Self {
-        let code = error.error_code().unwrap_or_else(|| match &error {
+        let code = error.error_code().unwrap_or(match &error {
             WireError::BodyWireBytesExceeded { .. }
             | WireError::BodyCanonicalBytesExceeded { .. } => ErrorCode::PayloadTooLarge,
             WireError::Json(_) => ErrorCode::InvalidRequest,

@@ -106,10 +106,6 @@ pub struct ContentRecoverySupersededPage {
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_source`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
-)]
 #[serde(untagged)]
 pub enum ContentRecoveryScopeCleanupSource {
     Inline(ContentRecoveryScopeCleanupInline),

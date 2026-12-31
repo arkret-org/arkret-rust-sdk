@@ -196,17 +196,15 @@ mod tests {
 
 include!("generated/registry_state_contracts.rs");
 
-fn validate_schema_document(
-    doc: &serde_json::Map<String, serde_json::Value>,
-) -> std::result::Result<(), &'static str> {
-    if doc.get("$schema").and_then(serde_json::Value::as_str)
+fn validate_schema_document(doc: &Map<String, Value>) -> std::result::Result<(), &'static str> {
+    if doc.get("$schema").and_then(Value::as_str)
         != Some("https://json-schema.org/draft/2020-12/schema")
     {
         return Err("expected JSON Schema 2020-12");
     }
     let (path, version) = doc
         .get("$id")
-        .and_then(serde_json::Value::as_str)
+        .and_then(Value::as_str)
         .and_then(|id| id.strip_prefix("ak.schema."))
         .and_then(|id| id.rsplit_once(".v"))
         .ok_or("invalid schema id")?;

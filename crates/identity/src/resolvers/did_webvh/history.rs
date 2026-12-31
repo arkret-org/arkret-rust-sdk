@@ -243,15 +243,14 @@ pub(super) fn verify_controller_history(
                 ));
             }
         };
-        if deactivated {
-            if index == 0
+        if deactivated
+            && (index == 0
                 || index + 1 != entries.len()
-                || entry.version_created_at <= entries[index - 1].version_created_at
-            {
-                return Err(IdentityError::Protocol(
-                    "invalid terminal WebVH deactivation entry".into(),
-                ));
-            }
+                || entry.version_created_at <= entries[index - 1].version_created_at)
+        {
+            return Err(IdentityError::Protocol(
+                "invalid terminal WebVH deactivation entry".into(),
+            ));
         }
         let prerotation = previous_next_hashes
             .as_ref()

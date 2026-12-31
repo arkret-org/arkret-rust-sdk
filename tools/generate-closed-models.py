@@ -669,6 +669,9 @@ class Generator:
                     self.names[row["schema"]] = row["name"]
                     self.local_aliases[qualified] = row["name"]
             contents = "\n".join(self.declaration(row) for row in family["types"])
+            for qualified in family.get("imports", []):
+                local = qualified.rsplit("::", 1)[-1]
+                contents = re.sub(r"(?<![\w:])" + re.escape(qualified) + r"(?![\w:])", local, contents)
             if "state_write_indices" in family:
                 spec = family["state_write_indices"]
                 event_kind = spec["event_kind"]

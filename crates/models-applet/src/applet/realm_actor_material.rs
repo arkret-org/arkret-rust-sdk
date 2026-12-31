@@ -78,6 +78,10 @@ pub enum RealmActorOperationStatus {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
+)]
 pub enum RealmActorRequestStatus {
     Submitted(AuthoritySubmitResponseBody),
     Status { status: RealmActorOperationStatus },

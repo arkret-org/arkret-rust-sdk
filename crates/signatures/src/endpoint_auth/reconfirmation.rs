@@ -52,7 +52,7 @@ pub fn sign_exchange(
     endpoint_subject: EndpointSubject,
     issued_at: Timestamp,
     nonce: String,
-    proof: Option<(arkret_wire::Hash, arkret_wire::Base64UrlString)>,
+    proof: Option<(Hash, arkret_wire::Base64UrlString)>,
     key: &[u8; 32],
 ) -> Result<Exchange> {
     let (candidate_digest, candidate_pop_signature) = proof.unzip();
@@ -64,7 +64,7 @@ pub fn sign_exchange(
         issued_at: Timestamp,
         nonce: &'a str,
         #[serde(skip_serializing_if = "Option::is_none")]
-        candidate_digest: Option<&'a arkret_wire::Hash>,
+        candidate_digest: Option<&'a Hash>,
         #[serde(skip_serializing_if = "Option::is_none")]
         candidate_pop_signature: Option<&'a arkret_wire::Base64UrlString>,
     }

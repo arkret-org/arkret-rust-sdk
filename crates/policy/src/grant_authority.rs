@@ -675,8 +675,7 @@ pub fn moderation_dependency(
     Ok(actions.iter().any(|action| {
         matches!(
             action.as_str(),
-            arkret_wire::CapabilityActionId::MODERATION_DECISION
-                | arkret_wire::CapabilityActionId::MODERATION_DECISION_LIFT
+            CapabilityActionId::MODERATION_DECISION | CapabilityActionId::MODERATION_DECISION_LIFT
         )
     }) || subject_dependencies.contains(&"moderation_state")
         || constraint_dependencies.contains(&"moderation_state"))

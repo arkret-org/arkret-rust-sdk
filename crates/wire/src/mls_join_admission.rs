@@ -417,7 +417,7 @@ impl MlsJoinKeypackageGrant {
             crate::event_kind_str::INVITE_ACCEPT => {
                 &event.actor_id == target
                     && target.as_account_id().is_some()
-                    && event.payload.get("invitee_account_id").is_none()
+                    && !event.payload.contains_key("invitee_account_id")
             }
             crate::event_kind_str::REALM_INVITE_LINK_ACCEPT => {
                 // The link proof binds the signed envelope's complete account.

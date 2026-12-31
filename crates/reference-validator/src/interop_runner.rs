@@ -573,14 +573,13 @@ async fn execute_core_event_store_suite(
             let mut observer = ReferenceStreamCommitObserver::new(station_keys.clone(), None);
             let mut all_ok = !scan.committed_events.is_empty();
             for (idx, item) in scan.committed_events.iter().enumerate() {
-                if let CommittedEventView::Full(full) = item {
-                    if full
+                if let CommittedEventView::Full(full) = item
+                    && full
                         .event
                         .verify_event_id_matches_content_with_digest_suite(DigestSuite::Sha256)
                         .is_err()
-                    {
-                        all_ok = false;
-                    }
+                {
+                    all_ok = false;
                 }
                 let obs = observer.observe_commit(idx, item.commit());
                 if obs.status != crate::stream_observer::StreamObservationStatus::Accepted {

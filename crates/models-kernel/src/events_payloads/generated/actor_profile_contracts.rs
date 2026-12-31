@@ -21,7 +21,7 @@ pub struct ActorProfileCreatePayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActorProfileUpdatePayload {
-    pub expected_commit_id: arkret_wire::StreamCommitId,
+    pub expected_commit_id: StreamCommitId,
     pub actor_profile_id: ActorProfileId,
     pub patch: Patch,
 }

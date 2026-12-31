@@ -142,7 +142,6 @@ impl UnsignedAccountStatusRecord {
                 "created_at": arkret_canonical::format_timestamp_canonical(proof.created_at),
             }),
         )
-        .map_err(Into::into)
     }
 
     pub fn attach_proof(self, proof: PayloadProof) -> Result<AccountStatusRecord> {
@@ -344,7 +343,6 @@ impl UnsignedAccountStatusReceipt {
                 "created_at": arkret_canonical::format_timestamp_canonical(proof.created_at),
             }),
         )
-        .map_err(Into::into)
     }
 
     pub fn attach_proof(self, proof: PayloadProof) -> Result<AccountStatusReceipt> {

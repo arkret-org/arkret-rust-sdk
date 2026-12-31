@@ -12,7 +12,7 @@ pub enum EncryptedPayloadScheme {
 impl EncryptedPayloadScheme {
     pub fn as_str(&self) -> &'static str {
         match self {
-            Self::EpochContentAead => crate::profile_tables::AK_ENCRYPTION_EPOCH_CONTENT_AEAD_V1,
+            Self::EpochContentAead => profile_tables::AK_ENCRYPTION_EPOCH_CONTENT_AEAD_V1,
         }
     }
 }
@@ -27,7 +27,7 @@ pub enum EncryptionBackupStrategy {
 
 impl EncryptionBackupStrategy {
     pub const fn as_str(self) -> &'static str {
-        crate::profile_tables::AK_ENCRYPTION_BACKUP_EPOCH_CONTENT_ROOTS_V1
+        profile_tables::AK_ENCRYPTION_BACKUP_EPOCH_CONTENT_ROOTS_V1
     }
 }
 
@@ -199,10 +199,7 @@ pub fn native_signature_carrier(signature: Option<&str>) -> Result<String> {
         .ok_or_else(|| WireError::Protocol("expected a 64-byte Ed25519 signature".into()))
 }
 
-pub fn native_signing_bytes<T: serde::Serialize + ?Sized>(
-    context: &str,
-    binding: &T,
-) -> Result<Vec<u8>> {
+pub fn native_signing_bytes<T: Serialize + ?Sized>(context: &str, binding: &T) -> Result<Vec<u8>> {
     if context.is_empty()
         || !context.bytes().all(|c| {
             c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'.' | b'_' | b'-')

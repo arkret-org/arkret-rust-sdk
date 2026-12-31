@@ -365,7 +365,7 @@ impl CalendarEventFields {
         original.occurrence_overrides = None;
         for entry in self.occurrence_overrides.iter().flatten() {
             let start = original_override_start(self, &entry.occurrence_key)?;
-            let end = LocalValue(start.0 + jiff::SignedDuration::from_hours((1) * 24));
+            let end = LocalValue(start.0 + jiff::SignedDuration::from_hours(24));
             let page = original.expand_occurrences(&CalendarExpansionInput {
                 range_start: start.render(self.all_day),
                 range_end: end.render(self.all_day),
@@ -884,8 +884,8 @@ fn last_day_of_month(year: i16, month: i8) -> Option<Date> {
 }
 
 fn weekday_distance(first: Weekday, day: Weekday) -> u8 {
-    let first = first.to_monday_zero_offset() as i8;
-    let day = day.to_monday_zero_offset() as i8;
+    let first = first.to_monday_zero_offset();
+    let day = day.to_monday_zero_offset();
     (day - first).rem_euclid(7) as u8
 }
 

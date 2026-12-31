@@ -146,8 +146,8 @@ impl SidecarEnsureJournalEntry {
                 "Sidecar claim requires signed endpoint requests".into(),
             ));
         }
-        if let Some(claims) = &b.confirmed_agent_claim_requests {
-            if claims.is_empty()
+        if let Some(claims) = &b.confirmed_agent_claim_requests
+            && (claims.is_empty()
                 || claims.iter().enumerate().any(|(i, c)| {
                     c.intended_scope != scope
                         || c.sidecar_device_allocation.is_some()
@@ -158,10 +158,9 @@ impl SidecarEnsureJournalEntry {
                                 || prior.target_agent_verification_method
                                     == c.target_agent_verification_method
                         })
-                })
-            {
-                return Err(WireError::Protocol("invalid Sidecar Agent claims".into()));
-            }
+                }))
+        {
+            return Err(WireError::Protocol("invalid Sidecar Agent claims".into()));
         }
         if (events.is_empty() && b.claim_confirmed_agent_keypackages != Some(true))
             || b.permission_set_events.as_ref().is_some_and(|v| {
@@ -261,10 +260,7 @@ pub fn validate_founding_unit(create: &Event, main: &Event) -> Result<()> {
         || create.applet_id.is_some()
         || main.applet_id.is_some()
         || create.scope_ref != ScopeRef::RealmGenesis
-        || main.scope_ref
-            != (ScopeRef::Realm {
-                realm_id: realm_id.clone(),
-            })
+        || main.scope_ref != (ScopeRef::Realm { realm_id })
         || main.payload.len() != 1
         || main.payload.get("object") != Some(&serde_json::to_value(expected)?)
     {

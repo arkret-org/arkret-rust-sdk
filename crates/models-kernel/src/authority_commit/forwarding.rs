@@ -234,7 +234,7 @@ pub struct PeerAuthorityForwardMlsRequestBody {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub session_anchor_at: Option<arkret_canonical::Timestamp>,
+    pub session_anchor_at: Option<Timestamp>,
     pub mls_submission: crate::content_history::PeerMlsCommitSubmission,
     pub mls_group_state_material: MlsGroupStateMaterial,
     #[serde(
@@ -284,7 +284,7 @@ pub struct PeerAuthorityForwardMlsHttpBody {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub session_anchor_at: Option<arkret_canonical::Timestamp>,
+    pub session_anchor_at: Option<Timestamp>,
     pub mls_submission:
         arkret_wire::MlsCommitHttpBody<crate::content_history::ContentRecoverySource>,
     pub mls_group_state_material: MlsGroupStateMaterial,

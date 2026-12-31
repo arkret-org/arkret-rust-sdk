@@ -1,4 +1,4 @@
-use arkret_wire::{EndpointId, KeyPackageClaimAttestation, Result, WireError};
+use arkret_wire::{KeyPackageClaimAttestation, Result, WireError};
 
 pub fn validate_record(
     attestation: &KeyPackageClaimAttestation,

@@ -107,15 +107,14 @@ impl IdentityCreationLease {
                 "identity creation lease state contradicts its reserved identity".to_owned(),
             ));
         }
-        if let Some(reserved) = &self.reserved_identity {
-            if ReservedIdentityCreation::from_anchor(
+        if let Some(reserved) = &self.reserved_identity
+            && ReservedIdentityCreation::from_anchor(
                 reserved.principal_registration_anchor.clone(),
             )? != *reserved
-            {
-                return Err(WireError::Protocol(
-                    "reserved identity differs from its creation anchor".into(),
-                ));
-            }
+        {
+            return Err(WireError::Protocol(
+                "reserved identity differs from its creation anchor".into(),
+            ));
         }
         Ok(())
     }

@@ -242,7 +242,7 @@ impl ActorProfile {
             avatar_blob_ref: definition.avatar_blob_ref,
             accountable_principal_ids: definition.accountable_principal_ids,
             resolution: None,
-            profile_fields: definition.profile_fields.into(),
+            profile_fields: definition.profile_fields,
             created_at,
             updated_by: None,
             updated_at: None,
@@ -386,17 +386,17 @@ mod override_profile_fields {
     pub(super) fn serialize<S: serde::Serializer>(
         value: &Option<Fields>,
         serializer: S,
-    ) -> std::result::Result<S::Ok, S::Error> {
+    ) -> Result<S::Ok, S::Error> {
         if let Some(fields) = value {
             validate_public_fields(fields).map_err(serde::ser::Error::custom)?;
         }
         value.serialize(serializer)
     }
-    pub(super) fn deserialize<'de, D: serde::Deserializer<'de>>(
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(
         deserializer: D,
-    ) -> std::result::Result<Option<Fields>, D::Error> {
+    ) -> Result<Option<Fields>, D::Error> {
         let fields = Fields::deserialize(deserializer)?;
-        validate_public_fields(&fields).map_err(serde::de::Error::custom)?;
+        validate_public_fields(&fields).map_err(de::Error::custom)?;
         Ok(Some(fields))
     }
 }

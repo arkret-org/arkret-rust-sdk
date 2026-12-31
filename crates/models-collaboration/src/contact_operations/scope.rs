@@ -168,7 +168,7 @@ pub fn validate_contact_evidence_directions(
             ));
         }
     }
-    if bundle.current_proofs.len() == 2 && proof_peers != pair.clone().into_iter().collect() {
+    if bundle.current_proofs.len() == 2 && proof_peers != pair.into_iter().collect() {
         return Err(arkret_wire::WireError::Protocol(
             "Contact current proofs do not cover the exact pair".to_owned(),
         ));

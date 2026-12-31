@@ -347,28 +347,28 @@ pub struct AgentActionRequestPage {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceRevokeApprovalRequestBody {
-    pub account_id: crate::AccountId,
-    pub authorizing_device_id: crate::DeviceId,
+    pub account_id: AccountId,
+    pub authorizing_device_id: DeviceId,
     pub device_generation: u64,
-    pub revoke_event_id: crate::EventId,
+    pub revoke_event_id: EventId,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceRevokeApproval {
-    pub issuer_id: crate::DidCoreId,
-    pub station_id: crate::DidCoreId,
-    pub account_id: crate::AccountId,
-    pub authorizing_device_id: crate::DeviceId,
+    pub issuer_id: DidCoreId,
+    pub station_id: DidCoreId,
+    pub account_id: AccountId,
+    pub authorizing_device_id: DeviceId,
     pub device_generation: u64,
-    pub revoke_event_id: crate::EventId,
+    pub revoke_event_id: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: arkret_canonical::Timestamp,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: arkret_canonical::Timestamp,
-    pub verification_method: crate::DidUrl,
-    pub signature: crate::Base64UrlString,
+    pub expires_at: Timestamp,
+    pub verification_method: DidUrl,
+    pub signature: Base64UrlString,
 }
 
 impl DeviceRevokeApproval {
@@ -1134,8 +1134,8 @@ impl PcrGenesisUnit {
             event.executed_by.is_some()
                 || event.authorization_ref.is_some()
                 || event.producer_proof.is_none()
-        }) || !matches!(create.scope_ref, crate::ScopeRef::RealmGenesis)
-            || authorize.scope_ref != crate::ScopeRef::realm(realm.clone())
+        }) || !matches!(create.scope_ref, ScopeRef::RealmGenesis)
+            || authorize.scope_ref != ScopeRef::realm(realm)
             || policy.scope_ref != authorize.scope_ref
             || [authorize, policy].iter().any(|event| {
                 event.semantic_refs.iter().any(|reference| {

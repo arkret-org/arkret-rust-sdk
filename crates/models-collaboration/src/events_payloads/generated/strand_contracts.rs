@@ -28,7 +28,7 @@ pub struct StrandCreatePayload {
 pub struct StrandStageSetPayload {
     pub strand_id: StrandId,
     pub stage: String,
-    pub expected_commit_id: arkret_wire::StreamCommitId,
+    pub expected_commit_id: StreamCommitId,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/strand_move_payload`.
@@ -103,7 +103,7 @@ pub struct StrandWatchSetPayload {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub level_public: Option<bool>,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
+    pub expected_commit_id: Option<StreamCommitId>,
 }
 
 /// Counterpart: `current-state.schema.json#/$defs/strand_watch_value/oneOf/1`.

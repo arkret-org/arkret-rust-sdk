@@ -149,7 +149,7 @@ impl Client {
         }
         Ok(AgentView {
             agent: view.agent,
-            grants: view.grants.into(),
+            grants: view.grants,
             key_state: Some(*view.key_state),
         })
     }

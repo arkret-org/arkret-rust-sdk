@@ -123,17 +123,7 @@ pub fn verify_snapshot_bundle_json(
         private_realm,
         expected_visible_streams,
         tail_commits_by_stream,
-    ) = if is_direct_manifest {
-        let snap = assemble_direct_or_stored_snapshot(&schema_registry, &document);
-        (
-            snap,
-            RealmAuthorityKeyMap::new(),
-            options.public_key.clone(),
-            None,
-            None,
-            BTreeMap::new(),
-        )
-    } else if is_direct_stored {
+    ) = if is_direct_manifest || is_direct_stored {
         let snap = assemble_direct_or_stored_snapshot(&schema_registry, &document);
         (
             snap,
@@ -636,23 +626,20 @@ fn evaluate_single_stream_tail(
                 };
             }
         } else {
-            let expected_pos = match head.stream_position.checked_add(1) {
-                Some(pos) => pos,
-                None => {
-                    return SnapshotTailStreamReport {
-                        stream_ref: stream_ref.clone(),
-                        snapshot_head_position: head.stream_position,
-                        snapshot_head_commit_id: head.commit_id.clone(),
-                        final_position: current_pos,
-                        final_commit_id: current_id,
-                        applied_tail_commits: applied,
-                        halted: true,
-                        halted_at_index: Some(idx),
-                        recovery_action: Some("stop_this_stream_and_refetch_snapshot".to_owned()),
-                        error_code: Some("stream_position_overflow".to_owned()),
-                        detail: Some("snapshot head stream_position overflowed".to_owned()),
-                    };
-                }
+            let Some(expected_pos) = head.stream_position.checked_add(1) else {
+                return SnapshotTailStreamReport {
+                    stream_ref: stream_ref.clone(),
+                    snapshot_head_position: head.stream_position,
+                    snapshot_head_commit_id: head.commit_id.clone(),
+                    final_position: current_pos,
+                    final_commit_id: current_id,
+                    applied_tail_commits: applied,
+                    halted: true,
+                    halted_at_index: Some(idx),
+                    recovery_action: Some("stop_this_stream_and_refetch_snapshot".to_owned()),
+                    error_code: Some("stream_position_overflow".to_owned()),
+                    detail: Some("snapshot head stream_position overflowed".to_owned()),
+                };
             };
             if commit.stream_position != expected_pos
                 || commit.previous_commit_ref.as_ref() != Some(&head.commit_id)

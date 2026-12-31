@@ -24,14 +24,10 @@ fn binding_error(code: ErrorCode, message: &str) -> WireError {
     }
 }
 
-fn binding_bytes(value: &impl Serialize, request: bool) -> Result<()> {
+fn binding_bytes(value: &impl Serialize) -> Result<()> {
     if arkret_canonical::canonical_json_bytes(value)?.len() > SERVICE_BINDING_RESULT_MAX_BYTES {
         return Err(binding_error(
-            if request {
-                ErrorCode::PayloadTooLarge
-            } else {
-                ErrorCode::PayloadTooLarge
-            },
+            ErrorCode::PayloadTooLarge,
             "service binding result exceeds its canonical byte budget",
         ));
     }
@@ -92,7 +88,7 @@ pub struct MediaServiceBindingRequestBody {
 impl MediaServiceBindingRequestBody {
     pub fn validate(&self) -> Result<()> {
         self.scope_ref.validate_chat()?;
-        binding_bytes(self, true)?;
+        binding_bytes(self)?;
         Ok(())
     }
 }
@@ -114,7 +110,7 @@ pub struct MediaServiceBindingResponseBody {
 impl MediaServiceBindingResponseBody {
     pub fn validate(&self) -> Result<()> {
         self.scope_ref.validate_chat()?;
-        binding_bytes(self, false)?;
+        binding_bytes(self)?;
         self.route.validate()?;
         if ![
             ServiceKind::Station.as_str(),

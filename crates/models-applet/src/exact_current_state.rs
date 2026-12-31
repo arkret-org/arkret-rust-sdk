@@ -360,7 +360,7 @@ pub enum SidecarExactSelector {
     },
     SidecarExchangeControls {
         strand_id: arkret_wire::StrandId,
-        control_event_id: arkret_wire::EventId,
+        control_event_id: EventId,
     },
 }
 

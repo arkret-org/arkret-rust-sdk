@@ -514,8 +514,8 @@ impl Problem {
         {
             return Err(invalid());
         }
-        if let Some(instance) = &self.instance {
-            if !(1..=512).contains(&instance.chars().count())
+        if let Some(instance) = &self.instance
+            && (!(1..=512).contains(&instance.chars().count())
                 || instance
                     .chars()
                     .any(|c| c.is_whitespace() || c.is_control())
@@ -524,26 +524,23 @@ impl Problem {
                         &url::Url::parse(PROBLEM_TYPE_BASE).expect("constant URL"),
                     ))
                     .parse(instance)
-                    .is_err()
-            {
-                return Err(invalid());
-            }
+                    .is_err())
+        {
+            return Err(invalid());
         }
-        if let Some(value) = self.extensions.get("retry_after_ms") {
-            if !value
+        if let Some(value) = self.extensions.get("retry_after_ms")
+            && !value
                 .as_u64()
                 .is_some_and(|ms| (1..=9_007_199_254_740_991).contains(&ms))
-            {
-                return Err(invalid());
-            }
+        {
+            return Err(invalid());
         }
-        if let Some(value) = self.extensions.get("reason_code") {
-            if !value
+        if let Some(value) = self.extensions.get("reason_code")
+            && !value
                 .as_str()
                 .is_some_and(|code| (1..=128).contains(&code.chars().count()))
-            {
-                return Err(invalid());
-            }
+        {
+            return Err(invalid());
         }
         let selector = self
             .extensions

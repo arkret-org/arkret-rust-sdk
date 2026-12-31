@@ -3,8 +3,6 @@
 //! Backup records are bound to current authority commits and local encryption
 //! material; they do not carry producer ordering coordinates.
 
-use std::collections::BTreeMap;
-
 use arkret_canonical::Timestamp;
 use arkret_wire::{
     ActorId, BackupId, BackupSeriesId, Base64UrlString, DeviceId, DidUrl, EventId,
@@ -46,10 +44,10 @@ fn validate_contents(contents: &[SecretStorageContentIndex]) -> Result<()> {
         {
             return protocol("duplicate content root commitment or context");
         }
-        if let Some(reference) = &item.key_ref {
-            if !core_refs.insert(reference) {
-                return protocol("duplicate mls_account_secret key_ref");
-            }
+        if let Some(reference) = &item.key_ref
+            && !core_refs.insert(reference)
+        {
+            return protocol("duplicate mls_account_secret key_ref");
         }
     }
     Ok(())
@@ -597,8 +595,8 @@ impl KeyBackup {
 }
 impl KeyBackupUpload {
     fn validate(&self) -> Result<()> {
-        if let Some(event) = &self.initial_active_series_event {
-            if self.series_sequence != 0
+        if let Some(event) = &self.initial_active_series_event
+            && (self.series_sequence != 0
                 || self.supersedes_id.is_some()
                 || self.supersedes_digest.is_some()
                 || self.actor_id.as_account_id().is_none()
@@ -609,10 +607,9 @@ impl KeyBackupUpload {
                 || event.executed_by.is_some()
                 || event.producer_proof.as_ref().is_none_or(|proof| {
                     proof.verification_method != self.signature_proof.verification_method
-                })
-            {
-                return protocol("initial active series must be signed by the first backup writer");
-            }
+                }))
+        {
+            return protocol("initial active series must be signed by the first backup writer");
         }
         const MAX_INTEGER: u64 = 9_007_199_254_740_991;
         if self.series_sequence > MAX_INTEGER {

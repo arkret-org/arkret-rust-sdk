@@ -84,9 +84,9 @@ impl EncryptedShardRef {
                 .bytes()
                 .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(&c))
             || key_bytes.len() != 32
-            || arkret_canonical::base64url_encode(&key_bytes) != self.key_base64url
+            || base64url_encode(&key_bytes) != self.key_base64url
             || nonce_bytes.len() != 24
-            || arkret_canonical::base64url_encode(&nonce_bytes) != self.nonce_base64url
+            || base64url_encode(&nonce_bytes) != self.nonce_base64url
         {
             return Err(WireError::Protocol(
                 "invalid private shard format or key material".into(),
@@ -240,10 +240,7 @@ impl FileTransferRecord {
         self.access.validate()?;
         match (&self.access.visibility, &self.encryption.key_commitment) {
             (FileTransferAccessVisibility::DeviceBound, Some(digest))
-                if digest.as_str().starts_with("sha256:") =>
-            {
-                ()
-            }
+                if digest.as_str().starts_with("sha256:") => {}
             (FileTransferAccessVisibility::ActorPrivate, None) => (),
             _ => {
                 return Err(WireError::Protocol(

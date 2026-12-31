@@ -332,18 +332,18 @@ impl FreshnessProfile {
     /// `expires_at` for a binding verified at `verified_at`.
     pub fn expires_at(&self, verified_at: Timestamp) -> Option<Timestamp> {
         self.hard_ttl_ms
-            .and_then(|ms| Some(SignedDuration::from_millis(ms as i64)))
+            .map(|ms| SignedDuration::from_millis(ms as i64))
             .map(|window| verified_at + window)
     }
 
     fn max_age(&self) -> Option<SignedDuration> {
         self.fresh_for_ms
-            .and_then(|ms| Some(SignedDuration::from_millis(ms as i64)))
+            .map(|ms| SignedDuration::from_millis(ms as i64))
     }
 
     fn stale_grace(&self) -> Option<SignedDuration> {
         self.hard_ttl_ms
-            .and_then(|ms| Some(SignedDuration::from_millis(ms as i64)))
+            .map(|ms| SignedDuration::from_millis(ms as i64))
     }
 }
 

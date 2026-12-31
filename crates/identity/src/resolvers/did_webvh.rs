@@ -746,7 +746,7 @@ type WitnessResult<T> = std::result::Result<T, DidWebvhWitnessValidationError>;
 enum WitnessSource {
     Online,
     Frozen,
-    #[cfg(any(feature = "extension-realm-actor", test))]
+    #[cfg(test)]
     Plan(usize),
 }
 
@@ -778,7 +778,7 @@ impl VerifiedDidWebvhLog {
     }
 }
 
-#[cfg(any(feature = "extension-realm-actor", test))]
+#[cfg(test)]
 pub(crate) fn verify_recovery_witnesses(
     log: VerifiedDidWebvhLog,
     records: &[Value],
@@ -795,11 +795,11 @@ fn verify_witness_sets_for_log(
     use DidWebvhWitnessValidationError::{ProofInvalid, ProofsUnavailable, ThresholdNotMet};
     let policies = log.witness_policies()?;
     let cutoff = match source {
-        #[cfg(any(feature = "extension-realm-actor", test))]
+        #[cfg(test)]
         WitnessSource::Plan(n) if n == 0 || n > policies.len() => {
             return Err(ProofInvalid("invalid recovery cutoff".into()));
         }
-        #[cfg(any(feature = "extension-realm-actor", test))]
+        #[cfg(test)]
         WitnessSource::Plan(n) => n,
         _ => policies.len(),
     };

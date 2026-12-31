@@ -11,8 +11,8 @@ use arkret_models_identity::account::AccountDataEntry;
 use arkret_models_kernel::device_messages::DeviceMessagesGetResponseBody;
 use arkret_wire::cursor::validate_stream_cursor;
 use arkret_wire::{
-    AccountId, ActorId, CommittedEventView, Cursor, Event, EventId, RealmId, Result, SchemaId,
-    StreamRef, WireError, canonical,
+    AccountId, ActorId, CommittedEventView, Cursor, Event, RealmId, Result, SchemaId, StreamRef,
+    WireError, canonical,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

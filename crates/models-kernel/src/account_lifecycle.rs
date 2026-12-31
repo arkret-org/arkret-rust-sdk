@@ -76,7 +76,7 @@ pub struct AccountStatusPublicationResponseBody {
     pub receipt: Option<AccountStatusReceipt>,
 }
 
-impl serde::Serialize for AccountStatusPublicationResponseBody {
+impl Serialize for AccountStatusPublicationResponseBody {
     fn serialize<S: serde::Serializer>(
         &self,
         serializer: S,
@@ -91,7 +91,7 @@ impl serde::Serialize for AccountStatusPublicationResponseBody {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for AccountStatusPublicationResponseBody {
+impl<'de> Deserialize<'de> for AccountStatusPublicationResponseBody {
     fn deserialize<D: serde::Deserializer<'de>>(
         deserializer: D,
     ) -> std::result::Result<Self, D::Error> {

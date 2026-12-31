@@ -173,7 +173,7 @@ impl ArkretMlsIdentity {
             ));
         }
         DidUrl::new(receipt.signature.kid.as_str().to_owned())
-            .map_err(|e| Error::Protocol(e.to_string()))
+            .map_err(|e| Error::Protocol(e.to_owned()))
     }
 
     /// Reuse the original endpoint signature without signing a second envelope.

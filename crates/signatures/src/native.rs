@@ -1,6 +1,6 @@
 //! Native proof inputs, independent of external JOSE, MLS and DID method formats.
 
-use arkret_canonical::{base64url_decode, base64url_encode};
+use arkret_canonical::base64url_encode;
 use curve25519_dalek::edwards::CompressedEdwardsY;
 use ed25519_dalek::{Signer, VerifyingKey};
 
@@ -80,7 +80,7 @@ mod tests {
                 continue;
             }
             let jwk = &row["did_document_fragment"]["publicKeyJwk"];
-            let key = base64url_decode(jwk["x"].as_str().unwrap()).unwrap();
+            let key = arkret_canonical::base64url_decode(jwk["x"].as_str().unwrap()).unwrap();
             let algorithm = "Ed25519";
             let mut binding = b"ak.event_proof.v1\n".to_vec();
             binding.extend(arkret_canonical::canonical_json_bytes(&row["binding_object"]).unwrap());

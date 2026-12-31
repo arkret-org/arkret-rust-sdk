@@ -479,6 +479,7 @@ impl MlsPublicGroupTracker {
             ))
         }
     }
+    #[cfg(feature = "roster-authority")]
     pub(crate) fn active_author_leaves(&self) -> Vec<crate::AuthorLeaf> {
         author_leaves(&self.public_group)
     }

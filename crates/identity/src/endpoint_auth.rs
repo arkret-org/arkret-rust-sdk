@@ -376,7 +376,7 @@ impl EndpointAuthorityVerifier for WebvhEndpointVerifier<'_> {
                     .find(|r| r.service_id == entry.service_id)
                     .ok_or_else(|| invalid("recovery service history missing"))?;
                 let document = crate::authenticated_service_document_at(
-                    &resolution.clone().into(),
+                    &resolution.clone(),
                     &entry.service_id,
                     at,
                 )

@@ -11,9 +11,9 @@ impl GrantConstraint {
                 .collect::<std::collections::BTreeSet<_>>()
                 .len()
                 != self.approval_principal_ids.len()
-            || matches!(self.approval_threshold, Some(super::GrantApprovalThreshold::Count(n)) if n.get() > 8)
+            || matches!(self.approval_threshold, Some(GrantApprovalThreshold::Count(n)) if n.get() > 8)
         {
-            return Err(arkret_wire::WireError::Protocol(
+            return Err(WireError::Protocol(
                 "invalid approval principal roster or threshold".into(),
             ));
         }
@@ -365,7 +365,7 @@ pub struct CapabilityGrant {
     )]
     pub revoked_at: Option<Timestamp>,
     #[serde(default, flatten)]
-    pub extensions: arkret_wire::XExtensionMap,
+    pub extensions: XExtensionMap,
 }
 
 pub(crate) fn validate_ghost_lookup(

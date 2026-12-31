@@ -339,7 +339,7 @@ pub struct KeyBackupSignatureProof {
     #[serde(rename = "agent_authorization_event_id")]
     pub agent_authorization_event_ref: Option<EventId>,
     #[serde(default, flatten)]
-    pub extensions: arkret_wire::XExtensionMap,
+    pub extensions: XExtensionMap,
 }
 
 impl KeyBackupSignatureProof {
@@ -381,9 +381,7 @@ pub struct KeyBackupRetention {
 }
 
 impl<'de> Deserialize<'de> for KeyBackupRetention {
-    fn deserialize<D: serde::Deserializer<'de>>(
-        deserializer: D,
-    ) -> std::result::Result<Self, D::Error> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
         /// Counterpart: `key-backup.schema.json#/properties/retention`.
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]

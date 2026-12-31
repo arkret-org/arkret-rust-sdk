@@ -9,7 +9,7 @@ use crate::internal_prelude::*;
 
 impl ParticipantBinding {
     /// schema id for the participant_binding signing envelope.
-    pub const SCHEMA: &'static str = arkret_wire::DomainSeparationId::MEDIA_PARTICIPANT_BINDING_V1;
+    pub const SCHEMA: &'static str = DomainSeparationId::MEDIA_PARTICIPANT_BINDING_V1;
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

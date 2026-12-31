@@ -174,7 +174,7 @@ pub struct RealmActorStateValue {
 pub fn realm_actor_creation_current_rows(
     event: &arkret_wire::Event,
     commit: &arkret_wire::StreamCommit,
-) -> Result<Vec<arkret_wire::CurrentState>> {
+) -> Result<Vec<CurrentState>> {
     let invalid = || WireError::Protocol("Realm actor creation and accepting Commit differ".into());
     let candidate: RealmActorCreatePayload = event.decode_payload()?;
     candidate.validate()?;

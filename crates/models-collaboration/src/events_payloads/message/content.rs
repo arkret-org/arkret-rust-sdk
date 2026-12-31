@@ -13,7 +13,7 @@ pub fn long_text_prefix(normalized: &str) -> &str {
 }
 
 pub(super) fn is_valid_blob_ref(blob_ref: &str) -> bool {
-    arkret_wire::BlobRef::new(blob_ref).is_ok()
+    BlobRef::new(blob_ref).is_ok()
 }
 
 impl ContentBlock {

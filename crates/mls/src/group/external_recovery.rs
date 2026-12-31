@@ -203,7 +203,7 @@ impl PreparedMlsRecoveryExternalCommit {
             current: self.current.clone(),
             evidence: self.evidence().clone(),
         };
-        Ok(crate::provider::serialize_private(&frozen)?)
+        crate::provider::serialize_private(&frozen)
     }
 
     /// Restore the exact persisted candidate; never rebuild a timed-out

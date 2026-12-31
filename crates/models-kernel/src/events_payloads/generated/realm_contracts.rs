@@ -18,7 +18,7 @@ pub struct RealmOwnerTransferPayload {
     pub patch: RealmOwnerTransferPatch,
     pub successor_acceptance: DetachedObjectSignature,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
+    pub expected_commit_id: Option<StreamCommitId>,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/birth_anchor_assertion`.
@@ -102,7 +102,7 @@ pub struct RealmOrganizationPayload {
 #[serde(deny_unknown_fields)]
 pub struct RealmAuthorityResetPayload {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
+    pub expected_commit_id: Option<StreamCommitId>,
 }
 
 /// Counterpart:

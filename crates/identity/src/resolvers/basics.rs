@@ -50,7 +50,7 @@ pub trait AsyncDidResolver {
     fn resolve_did_async(
         &self,
         did: &Did,
-    ) -> impl std::future::Future<Output = std::result::Result<ResolvedDid, Self::Error>> + Send;
+    ) -> impl Future<Output = std::result::Result<ResolvedDid, Self::Error>> + Send;
 
     #[cfg(target_arch = "wasm32")]
     fn resolve_did_async(
@@ -63,7 +63,7 @@ pub trait AsyncDidResolver {
     fn resolve_fresh(
         &self,
         did: &Did,
-    ) -> impl std::future::Future<Output = std::result::Result<ResolvedDid, Self::Error>> + Send;
+    ) -> impl Future<Output = std::result::Result<ResolvedDid, Self::Error>> + Send;
 
     #[cfg(target_arch = "wasm32")]
     fn resolve_fresh(

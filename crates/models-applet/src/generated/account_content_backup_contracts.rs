@@ -32,10 +32,6 @@ pub struct SidecarDepositBackupUnlockResponseBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(remote = "Self")]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
-)]
 #[serde(untagged)]
 pub enum KeysBackupsUnlockResponseBody {
     Account(arkret_models_crypto::KeyBackup),

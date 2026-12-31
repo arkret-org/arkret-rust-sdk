@@ -195,12 +195,12 @@ impl ContentScopeRetirementProof {
         bytes32(proof.nonce)?;
         sha256_ref(proof.inventory_digest)?;
         sha256_ref(proof.request_digest)?;
-        match self {
-            Self::Terminated {
-                terminal_source_digest,
-                ..
-            } => sha256_ref(terminal_source_digest)?,
-            _ => {}
+        if let Self::Terminated {
+            terminal_source_digest,
+            ..
+        } = self
+        {
+            sha256_ref(terminal_source_digest)?
         }
         validate_signature_shape(proof.signature)
     }

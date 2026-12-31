@@ -168,6 +168,10 @@ impl CallServiceHistoricalSignerFact {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
+)]
 pub enum HistoricalProducerSignerFact {
     AccountDevice(AccountDeviceHistoricalSignerFact),
     Service(ServiceHistoricalSignerFact),
@@ -399,7 +403,7 @@ fn native_roster_leave(value: &serde_json::Value) -> bool {
         Leave {
             actor_id: ActorId,
             endpoint: arkret_wire::EndpointId,
-            expected_commit_id: arkret_wire::StreamCommitId,
+            expected_commit_id: StreamCommitId,
         },
     }
     match serde_json::from_value::<NativeDelta>(value.clone()) {

@@ -100,12 +100,10 @@ impl RelationUpdatePayload {
                     "Relation identity is create-locked; update path '{path}' is not one of rank, fields, or encrypted_fields"
                 ));
             }
-            if (path == "fields" || path.starts_with("fields."))
-                && op.op() != arkret_wire::patch::PatchOpKind::Unset
-            {
+            if (path == "fields" || path.starts_with("fields.")) && op.op() != PatchOpKind::Unset {
                 sets_fields = true;
             }
-            if path == "encrypted_fields" && op.op() != arkret_wire::patch::PatchOpKind::Unset {
+            if path == "encrypted_fields" && op.op() != PatchOpKind::Unset {
                 sets_encrypted_fields = true;
             }
         }
@@ -150,7 +148,7 @@ struct RelationTombstonePayloadWire {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    encrypted_reason: Option<arkret_wire::EncryptedEnvelope>,
+    encrypted_reason: Option<EncryptedEnvelope>,
 }
 
 impl RelationTombstonePayload {
@@ -364,7 +362,7 @@ pub struct RelationReplacePayload {
     pub reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub encrypted_reason: Option<arkret_wire::EncryptedEnvelope>,
+    pub encrypted_reason: Option<EncryptedEnvelope>,
 }
 
 impl RelationReplacePayload {

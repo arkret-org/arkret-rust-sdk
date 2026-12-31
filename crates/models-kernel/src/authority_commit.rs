@@ -449,10 +449,10 @@ impl RealmDeviceHistoricalSignerFact {
             };
         };
         let realm_id = event.require_realm_id()?;
-        let public = arkret_wire::StreamRef::Realm {
+        let public = StreamRef::Realm {
             realm_id: realm_id.clone(),
         };
-        let control = arkret_wire::StreamRef::RealmControl {
+        let control = StreamRef::RealmControl {
             realm_id: realm_id.clone(),
         };
         let terminal = a
@@ -563,6 +563,10 @@ impl RealmDeviceHistoricalSignerFact {
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
+)]
 pub enum ForwardedAuthorityResponseBody {
     DirectConversationFounding(Box<DirectConversationFoundingAcceptanceOutcome>),
     Ordinary(arkret_wire::AuthoritySubmitResponseBody),

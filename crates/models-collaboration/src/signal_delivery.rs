@@ -99,15 +99,10 @@ impl SidecarSignalProductAuthority {
         for sender in [&self.historical_sender, &self.current_sender] {
             match sender {
                 SidecarSignalSender::Owner { .. }
-                    if matches!(
-                        envelope.sender_endpoint,
-                        arkret_wire::EndpointId::Device { .. }
-                    ) => {}
+                    if matches!(envelope.sender_endpoint, EndpointId::Device { .. }) => {}
                 SidecarSignalSender::Agent { key_scope, .. }
-                    if matches!(
-                        envelope.sender_endpoint,
-                        arkret_wire::EndpointId::AgentRuntime { .. }
-                    ) && key_scope.len() <= 3
+                    if matches!(envelope.sender_endpoint, EndpointId::AgentRuntime { .. })
+                        && key_scope.len() <= 3
                         && !key_scope
                             .iter()
                             .enumerate()
@@ -414,10 +409,7 @@ impl RealmSignalProductAuthority {
             || StreamRef::from_scope(&envelope.scope_ref, None)? != realm_stream
             || self.applet.is_some() != envelope.sender_actor_id.as_realm_actor_id().is_some()
             || (self.agent.is_some()
-                != matches!(
-                    envelope.sender_endpoint,
-                    arkret_wire::EndpointId::AgentRuntime { .. }
-                ))
+                != matches!(envelope.sender_endpoint, EndpointId::AgentRuntime { .. }))
             || arkret_canonical::canonical_json_bytes(self)?.len() > Self::MAX_CANONICAL_BYTES
         {
             return Err(WireError::Protocol(

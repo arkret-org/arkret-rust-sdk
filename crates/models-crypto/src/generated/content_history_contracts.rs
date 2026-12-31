@@ -46,7 +46,7 @@ pub enum HistoryKeySelector {
     },
     #[serde(rename = "epoch_root")]
     EpochRoot {
-        root_context: arkret_wire::ContentRootContext,
+        root_context: ContentRootContext,
         root_ref: arkret_wire::Hash,
         closed_epoch_cut: arkret_wire::CommittedEventRef,
     },
@@ -78,7 +78,7 @@ pub struct HistoryGrantEntry {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HistoryGrant {
-    pub recipient: arkret_wire::ContentEndpoint,
+    pub recipient: ContentEndpoint,
     pub recipient_hpke_key_base64url: String,
     #[serde(rename = "recipient_key_event_id")]
     pub recipient_key_event_ref: arkret_wire::EventId,
@@ -99,7 +99,7 @@ pub struct HistoryGrant {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContentRecoveryBinding {
-    pub replacement: arkret_wire::ContentEndpoint,
+    pub replacement: ContentEndpoint,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub expected_epoch: u64,
@@ -166,7 +166,7 @@ pub struct ContentRecoveryPreparation {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HistoryRequest {
-    pub recipient: arkret_wire::ContentEndpoint,
+    pub recipient: ContentEndpoint,
     pub recipient_hpke_key_base64url: String,
     pub history_cut: arkret_wire::CommittedEventRef,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -203,7 +203,7 @@ pub struct ContentRecoveryInventoryEntry {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContentRecoveryInventory {
-    pub replacement: arkret_wire::ContentEndpoint,
+    pub replacement: ContentEndpoint,
     pub pcr_cut: arkret_wire::CommittedEventRef,
     pub entries: Vec<ContentRecoveryInventoryEntry>,
 }
@@ -215,7 +215,7 @@ pub struct ContentRecoveryInventory {
 pub enum ContentScopeRetirementProof {
     #[serde(rename = "removed")]
     Removed {
-        replacement: arkret_wire::ContentEndpoint,
+        replacement: ContentEndpoint,
         inventory_digest: arkret_wire::Hash,
         inventory_entry_digest: arkret_wire::Hash,
         request_digest: arkret_wire::Hash,
@@ -240,7 +240,7 @@ pub enum ContentScopeRetirementProof {
     },
     #[serde(rename = "terminated")]
     Terminated {
-        replacement: arkret_wire::ContentEndpoint,
+        replacement: ContentEndpoint,
         inventory_digest: arkret_wire::Hash,
         inventory_entry_digest: arkret_wire::Hash,
         request_digest: arkret_wire::Hash,
@@ -282,7 +282,7 @@ pub struct ContentCleanupInventory {
 pub struct ContentRecoverySourceAttestation {
     #[serde(rename = "event_id")]
     pub event_ref: arkret_wire::EventId,
-    pub replacement: arkret_wire::ContentEndpoint,
+    pub replacement: ContentEndpoint,
     pub effective_scope: arkret_wire::ScopeRef,
     #[serde(rename = "base_group_state_event_id")]
     pub base_group_state_ref: arkret_wire::EventId,
@@ -340,7 +340,7 @@ pub struct ContentRecoveryCensusCommitment {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContentRecoveryScopeCleanupAuthorization {
-    pub replacement: arkret_wire::ContentEndpoint,
+    pub replacement: ContentEndpoint,
     pub inventory_digest: arkret_wire::Hash,
     pub inventory_entry: ContentRecoveryInventoryEntry,
     pub destination_service_id: arkret_wire::DidCoreId,
@@ -466,7 +466,7 @@ pub struct ContentRecoveryScopeCleanupSelfRetired {
 )]
 #[serde(untagged)]
 pub enum ContentRecoveryScopeCleanupSelfDelivery {
-    Pending(crate::content_history::ContentRecoveryScopeCleanupPending),
+    Pending(ContentRecoveryScopeCleanupPending),
     Retired(ContentRecoveryScopeCleanupSelfRetired),
 }
 

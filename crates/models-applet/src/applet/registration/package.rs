@@ -433,7 +433,7 @@ struct PlannedManifest {
     command_catalog: Option<AppletCommandCatalog>,
 }
 
-pub(crate) fn check_registration_projection(payload: serde_json::Value) -> Result<()> {
+pub(crate) fn check_registration_projection(payload: Value) -> Result<()> {
     let planned: PlannedRegistration = serde_json::from_value(payload)?;
     if !planned.base_url.starts_with("https://")
         || planned.claimed_profiles.is_empty()

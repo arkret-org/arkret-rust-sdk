@@ -14,5 +14,5 @@ pub struct ProfileRealmOverridePayload {
     pub actor_profile_id: ActorProfileId,
     pub patch: Patch,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
+    pub expected_commit_id: Option<StreamCommitId>,
 }

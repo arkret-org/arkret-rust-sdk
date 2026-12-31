@@ -37,7 +37,7 @@ pub struct PeerRealmJoinBootstrapRequestBody {
         skip_serializing_if = "Vec::is_empty",
         deserialize_with = "deserialize_bootstrap_bundle_refs"
     )]
-    pub known_endpoint_bundle_refs: Vec<arkret_wire::EndpointBundleRef>,
+    pub known_endpoint_bundle_refs: Vec<EndpointBundleRef>,
 }
 
 /// Counterpart: `realm-join-intake.schema.json#/$defs/owned_agent_content_intent`.

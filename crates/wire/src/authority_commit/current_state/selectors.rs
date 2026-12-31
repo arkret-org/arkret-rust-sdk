@@ -556,7 +556,7 @@ impl CurrentSelector {
             && !value
                 .get("id")
                 .and_then(Value::as_str)
-                .is_some_and(|s| crate::RelationId::new(s).is_ok())
+                .is_some_and(|s| RelationId::new(s).is_ok())
         {
             return Err(WireError::Protocol(
                 "schema_violation: relation current requires its creation-derived id".into(),

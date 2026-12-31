@@ -105,7 +105,7 @@ pub struct KeyPackagesClaimRequestBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub target_agent_account_id: Option<arkret_wire::AccountId>,
+    pub target_agent_account_id: Option<AccountId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

@@ -377,25 +377,22 @@ impl OrdinaryRealmBootstrapUnitSubmission {
                 ));
             }
             let submitted = &event.event;
-            match submitted.kind {
-                EventKind::StrandCreate => {
-                    let object = submitted
-                        .payload
-                        .get("object")
-                        .ok_or_else(|| WireError::Protocol("missing initial Strand".into()))?;
-                    if object.get("metadata").is_some()
-                        || object.get("encrypted_metadata").is_some()
-                        || object["tracks"].get("discussion").is_none()
-                        || object["tracks"]["discussion"]["enabled"] == false
-                        || object["tracks"]["synthesis"]["primary"] == true
-                    {
-                        return Err(WireError::Protocol(
-                            "invalid initial discussion Strand".into(),
-                        ));
-                    }
-                    strand_id = Some(arkret_wire::StrandId::from_event_id(&submitted.event_id));
+            if submitted.kind == EventKind::StrandCreate {
+                let object = submitted
+                    .payload
+                    .get("object")
+                    .ok_or_else(|| WireError::Protocol("missing initial Strand".into()))?;
+                if object.get("metadata").is_some()
+                    || object.get("encrypted_metadata").is_some()
+                    || object["tracks"].get("discussion").is_none()
+                    || object["tracks"]["discussion"]["enabled"] == false
+                    || object["tracks"]["synthesis"]["primary"] == true
+                {
+                    return Err(WireError::Protocol(
+                        "invalid initial discussion Strand".into(),
+                    ));
                 }
-                _ => {}
+                strand_id = Some(arkret_wire::StrandId::from_event_id(&submitted.event_id));
             }
             if submitted.executed_by.is_some()
                 || submitted
@@ -518,7 +515,7 @@ pub fn validate_direct_conversation_event_order(
                 "direct_conversation_founding_unit",
             )]
         || genesis.scope_ref
-            != arkret_wire::ScopeRef::realm(arkret_wire::RealmId::from_event_id(&founder.event_id))
+            != arkret_wire::ScopeRef::realm(RealmId::from_event_id(&founder.event_id))
     {
         return Err(WireError::Protocol(
             "Direct Genesis is not bound to the founder and Realm".into(),
@@ -732,7 +729,7 @@ pub struct PeerAuthorityForwardEventRequestBody {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub session_anchor_at: Option<arkret_canonical::Timestamp>,
+    pub session_anchor_at: Option<Timestamp>,
     pub event_submission: EventAdmissionSubmission,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mls_group_state_material: Option<MlsGroupStateMaterial>,

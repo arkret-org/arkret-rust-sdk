@@ -383,7 +383,7 @@ impl IdentityBundleBackend for FileIdentityBundleBackend {
         let path = self.path_for();
         let bytes = match fs::read(&path) {
             Ok(bytes) => bytes,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(io_protocol_error("read identity bundle", &path, error)),
         };
         let bundle = decode_stored_identity_bundle(&bytes)?;
@@ -406,7 +406,7 @@ impl IdentityBundleBackend for FileIdentityBundleBackend {
         let path = self.path_for();
         match fs::remove_file(&path) {
             Ok(()) => Ok(()),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
             Err(error) => Err(io_protocol_error("delete identity bundle", &path, error)),
         }
     }
@@ -467,7 +467,7 @@ impl IdentityBundleBackend for KeyStoreIdentityBundleBackend {
     }
 }
 
-fn io_protocol_error(action: &str, path: &Path, error: std::io::Error) -> IdentityError {
+fn io_protocol_error(action: &str, path: &Path, error: io::Error) -> IdentityError {
     IdentityError::Protocol(format!("failed to {action} {}: {error}", path.display()))
 }
 

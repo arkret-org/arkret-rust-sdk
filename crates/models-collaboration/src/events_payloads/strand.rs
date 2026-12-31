@@ -239,14 +239,14 @@ impl StrandPatchPayload {
                     | "chat_rank"
                     | "tracks.synthesis.content"
                     | "tracks.synthesis.encrypted_content"
-            )) || arkret_wire::patch::reducer_managed_patch_reason("strand", path).is_some()
+            )) || reducer_managed_patch_reason("strand", path).is_some()
             {
                 return Err(WireError::Protocol(format!(
                     "Strand update patch path is forbidden: {path}"
                 )));
             }
-            if arkret_wire::forbidden_wire::forbidden_patch_entry(
-                &arkret_wire::EventKind::StrandUpdate,
+            if forbidden_wire::forbidden_patch_entry(
+                &EventKind::StrandUpdate,
                 path,
                 &serde_json::to_value(op).map_err(|e| WireError::Protocol(e.to_string()))?,
             ) {

@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 
 use arkret_canonical::Timestamp;
 use arkret_wire::{
-    AccountId, ActorId, Base64UrlString, DeviceId, DidUrl, EventId, KeypackageClaimId, ReasonCode,
-    Result, Sha256Digest, WireError, XExtensionMap,
+    AccountId, ActorId, Base64UrlString, DeviceId, EventId, KeypackageClaimId, ReasonCode, Result,
+    Sha256Digest, WireError, XExtensionMap,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
@@ -49,13 +49,12 @@ impl KeyBackupPlaintext {
             if !identities.insert((index.item_kind, &index.secret_key)) {
                 return protocol("duplicate keybag secret identity");
             }
-            if let SecretStorageEntry::Secret(value) = secret {
-                if value.item_kind == SecretStorageItemKind::MlsAccountSecret
-                    && (!core_refs.insert(index.key_ref.as_ref())
-                        || !core_generations.insert(value.secret_generation))
-                {
-                    return protocol("duplicate core secret reference or generation");
-                }
+            if let SecretStorageEntry::Secret(value) = secret
+                && value.item_kind == SecretStorageItemKind::MlsAccountSecret
+                && (!core_refs.insert(index.key_ref.as_ref())
+                    || !core_generations.insert(value.secret_generation))
+            {
+                return protocol("duplicate core secret reference or generation");
             }
             secret.validate()?;
             if secret.content_index()? != *index {
@@ -213,7 +212,7 @@ pub fn core_item_key_ref_mls_account_secret(secret: &[u8; 32]) -> Sha256Digest {
         &mut *commitment_key,
     )
     .expect("fixed 32-byte HKDF expansion is valid");
-    Sha256Digest::new(arkret_canonical::canonical::sha256_digest(&*commitment_key))
+    Sha256Digest::new(arkret_canonical::canonical::sha256_digest(*commitment_key))
         .expect("SHA-256 produces a canonical SHA-256 digest")
 }
 
@@ -651,8 +650,10 @@ mod realm_claim_record_tests {
         assert!(invalid.validate_shape().is_err());
         invalid = record;
         invalid.endpoint = arkret_wire::EndpointId::AgentRuntime {
-            verification_method: DidUrl::new("did:webvh:zRealmClaimRecipient:host.example#agent")
-                .unwrap(),
+            verification_method: arkret_wire::DidUrl::new(
+                "did:webvh:zRealmClaimRecipient:host.example#agent",
+            )
+            .unwrap(),
         };
         invalid.claim_attestation.endpoint = invalid.endpoint.clone();
         assert!(invalid.validate_shape().is_err());

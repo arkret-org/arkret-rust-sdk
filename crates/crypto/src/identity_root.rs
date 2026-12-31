@@ -306,9 +306,9 @@ pub fn initial_recovery_policy_draft(
     use arkret_wire::{DidUrl, WireError};
     let key_expires_at = issued_at + jiff::SignedDuration::from_hours((3650) * 24);
     let recovery_proof_ref = DidUrl::new(format!("{principal_did}#recovery-proof-0"))
-        .map_err(|error| WireError::Protocol(error.to_string()))?;
+        .map_err(|error| WireError::Protocol(error.to_owned()))?;
     let backup_hpke_ref = DidUrl::new(format!("{principal_did}#backup-hpke-0"))
-        .map_err(|error| WireError::Protocol(error.to_string()))?;
+        .map_err(|error| WireError::Protocol(error.to_owned()))?;
     let typed_policy = RecoveryPolicy {
         schema: arkret_wire::SchemaId::RECOVERY_POLICY_V1.to_owned(),
         policy_id,
@@ -342,10 +342,10 @@ pub fn initial_recovery_policy_draft(
         expires_at: None,
         signature_proof: RecoveryPolicySignatureProof {
             verification_method: DidUrl::new(verification_method.to_owned())
-                .map_err(|error| WireError::Protocol(error.to_string()))?,
+                .map_err(|error| WireError::Protocol(error.to_owned()))?,
             signature_algorithm: RecoverySignatureAlgorithm::Ed25519,
             signature: arkret_wire::Base64UrlString::new("AA".to_owned())
-                .map_err(|e| WireError::Protocol(e.to_string()))?,
+                .map_err(|e| WireError::Protocol(e.to_owned()))?,
         },
         extra: Default::default(),
     };

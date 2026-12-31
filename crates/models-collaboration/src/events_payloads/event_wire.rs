@@ -3,7 +3,6 @@ use arkret_models_kernel::events_payloads::event_wire::*;
 use arkret_wire::{ActorId, Event, EventId, MessageId, Result, SchemaId, ScopeRef, StrandId};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 use super::message::ContentBlock;
 use crate::objects::strand::MessageMetadata;
@@ -82,7 +81,7 @@ pub struct Message {
     pub extensions: crate::objects::strand::CollaborationExtensions,
 }
 
-impl serde::Serialize for Message {
+impl Serialize for Message {
     fn serialize<S: serde::Serializer>(
         &self,
         serializer: S,
@@ -96,7 +95,7 @@ impl serde::Serialize for Message {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Message {
+impl<'de> Deserialize<'de> for Message {
     fn deserialize<D: serde::Deserializer<'de>>(
         deserializer: D,
     ) -> std::result::Result<Self, D::Error> {

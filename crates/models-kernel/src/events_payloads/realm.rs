@@ -392,7 +392,7 @@ impl FoundingDeviceDescriptor {
     }
 
     pub fn validate(&self) -> Result<()> {
-        if !arkret_identifiers::is_x25519_multikey(self.hpke_key.as_str())
+        if !is_x25519_multikey(self.hpke_key.as_str())
             || self.descriptor_version != 1
             || !self.device_public_key_did.as_str().starts_with("did:key:z")
             || self.algorithms.is_empty()
@@ -422,7 +422,7 @@ pub struct HistoricalPredecessorRef {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "deserialize_non_null_optional"
     )]
-    pub predecessor_snapshot_id: Option<arkret_wire::RealmSnapshotId>,
+    pub predecessor_snapshot_id: Option<RealmSnapshotId>,
 }
 
 /// Minimal immutable identity and authority root carried by `ak.realm.create`.

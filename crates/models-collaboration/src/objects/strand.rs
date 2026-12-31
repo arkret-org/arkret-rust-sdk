@@ -647,7 +647,7 @@ pub struct Strand {
     pub updated_at: Option<Timestamp>,
 }
 
-impl serde::Serialize for Strand {
+impl Serialize for Strand {
     fn serialize<S: serde::Serializer>(
         &self,
         serializer: S,
@@ -662,7 +662,7 @@ impl serde::Serialize for Strand {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Strand {
+impl<'de> Deserialize<'de> for Strand {
     fn deserialize<D: serde::Deserializer<'de>>(
         deserializer: D,
     ) -> std::result::Result<Self, D::Error> {

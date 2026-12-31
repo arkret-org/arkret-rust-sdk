@@ -247,7 +247,6 @@ impl AgentRequestedScopeDisclosure {
                 "created_at": canonical::format_timestamp_canonical(proof.created_at),
             }),
         )
-        .map_err(Into::into)
     }
 
     pub fn validate(&self) -> Result<()> {

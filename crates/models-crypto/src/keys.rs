@@ -32,14 +32,10 @@ fn validate_device_key_selectors(
     arkret_wire::validate_identity_entries(selectors)
 }
 
-fn validate_keys_query_bytes(value: &impl Serialize, request: bool) -> arkret_wire::Result<()> {
+fn validate_keys_query_bytes(value: &impl Serialize) -> arkret_wire::Result<()> {
     if arkret_canonical::canonical_json_bytes(value)?.len() > KEYS_QUERY_MAX_BYTES {
         return Err(arkret_wire::WireError::ProtocolCode {
-            code: if request {
-                arkret_wire::ErrorCode::PayloadTooLarge
-            } else {
-                arkret_wire::ErrorCode::PayloadTooLarge
-            },
+            code: arkret_wire::ErrorCode::PayloadTooLarge,
             message: "keys query exceeds its canonical byte budget".to_owned(),
         });
     }
@@ -67,7 +63,7 @@ pub struct KeysQueryRequestBody {
 impl KeysQueryRequestBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
         validate_device_key_selectors(&self.device_key_selectors)?;
-        validate_keys_query_bytes(self, true)
+        validate_keys_query_bytes(self)
     }
 }
 
@@ -638,7 +634,7 @@ impl arkret_wire::CanonicalIdentityEntry for AccountDeviceGenerationEntry {
 impl KeysQueryResponseBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
         validate_query_failures(&self.failures)?;
-        validate_keys_query_bytes(self, false)
+        validate_keys_query_bytes(self)
     }
 
     pub fn devices_for(&self, account_id: &AccountId) -> Option<&DeviceKeyViews> {
@@ -769,7 +765,7 @@ impl PeerKeysQueryRequestBody {
             }
             _ => {}
         }
-        validate_keys_query_bytes(self, true)
+        validate_keys_query_bytes(self)
     }
 
     pub fn requester(&self) -> arkret_wire::Result<arkret_wire::ActorId> {
@@ -852,7 +848,7 @@ impl PeerKeysQueryResponseBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
         peer_keys_requester(&self.requester_account_id, &self.requester_actor_id)?;
         validate_query_failures(&self.failures)?;
-        validate_keys_query_bytes(self, false)
+        validate_keys_query_bytes(self)
     }
 
     /// Reject a response that answers a different request or requester before
@@ -965,7 +961,6 @@ include!("generated/keys_contracts.rs");
 
 fn deserialize_device_generations<'de, D: serde::Deserializer<'de>>(
     d: D,
-) -> std::result::Result<arkret_canonical::OptionalField<Vec<AccountDeviceGenerationEntry>>, D::Error>
-{
+) -> Result<arkret_canonical::OptionalField<Vec<AccountDeviceGenerationEntry>>, D::Error> {
     arkret_wire::deserialize_identity_entries(d).map(Into::into)
 }

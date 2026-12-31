@@ -411,10 +411,6 @@ impl DirectConversationFoundingFederationSubmission {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
-)]
 pub enum PeerRegisteredAtomicUnit {
     DirectConversationFounding(DirectConversationFoundingFederationSubmission),
 }
@@ -647,9 +643,7 @@ impl PeerAuthoritySubmitResponseBody {
                 RegisteredAtomicUnitAdmissionOutcome::Rejected(value) => {
                     validate_reason_code(&value.reason_code)?;
                     if let Some(missing_dependencies) = &value.missing_dependencies {
-                        arkret_models_kernel::authority_commit::validate_missing_dependencies(
-                            missing_dependencies,
-                        )?;
+                        validate_missing_dependencies(missing_dependencies)?;
                     }
                     Ok(())
                 }

@@ -18,7 +18,7 @@ pub trait AsyncAuthorityDidHistoryResolver {
     fn resolve_complete_history_async(
         &self,
         did: &Did,
-    ) -> impl std::future::Future<Output = Result<WebvhHistory, AuthorityHistoryUnavailable>> + Send;
+    ) -> impl Future<Output = Result<WebvhHistory, AuthorityHistoryUnavailable>> + Send;
 
     #[cfg(target_arch = "wasm32")]
     fn resolve_complete_history_async(
