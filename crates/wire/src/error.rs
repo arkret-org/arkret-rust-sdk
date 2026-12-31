@@ -4,10 +4,29 @@ use crate::error_codes::{ErrorCode, ReasonCode};
 
 pub type Result<T> = std::result::Result<T, WireError>;
 
+/// Local diagnostics for a directory projection, never sent as protocol codes.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum DeviceTimeError {
+    #[error(
+        "Device attestation is {ahead_ms} ms ahead of local time (limit {limit_ms} ms). Check device and Station clock synchronization."
+    )]
+    ClockSkew { ahead_ms: i64, limit_ms: i64 },
+    #[error("Device attestation expired. Check system time and retry to refresh it.")]
+    AttestationExpired,
+    #[error("Device authorization has not started. Check system time and wait until it starts.")]
+    AuthorizationPending,
+    #[error("Device authorization expired. Check system time and renew the authorization.")]
+    AuthorizationExpired,
+    #[error("Station returned an invalid device attestation time window.")]
+    InvalidWindow,
+}
+
 /// Errors produced while constructing or validating base wire shapes.
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum WireError {
+    #[error("wire validation failed: {0}")]
+    DeviceTime(#[from] DeviceTimeError),
     /// A readable stream has an unexplained forward position jump. This is
     /// a local validation error, not a service problem or a new wire shape.
     #[error("stream {stream_ref:?} skipped readable position {expected}; received {actual}")]

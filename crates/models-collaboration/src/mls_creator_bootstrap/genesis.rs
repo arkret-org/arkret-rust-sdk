@@ -67,23 +67,24 @@ impl MlsCreatorBootstrapDeviceAuthority {
     }
 
     pub fn validate_binding(&self, intent: &MlsCreatorBootstrapIntent) -> Result<()> {
-        let window = &self.projection.authorization_window;
         if intent.owner_actor_id().as_account_id() != Some(&self.account_id)
             || intent.creator_device_id() != &self.device_id
             || intent.creator_endpoint()
                 != &(arkret_wire::EndpointId::Device {
                     device_id: self.device_id.clone(),
                 })
-            || self.projection.authorized_device_generation
-                != self.generation.current_device_generation
-            || self.projection.attested_at > self.verified_at
-            || self.verified_at >= self.projection.expires_at
-            || self.verified_at < window.not_before
-            || window.expires_at.is_some_and(|at| self.verified_at >= at)
         {
-            return Err(WireError::Protocol("creator Device evidence does not bind the exact current endpoint at the verified cut".into()));
+            return Err(WireError::Protocol(
+                "creator account or device does not match the requested endpoint".into(),
+            ));
         }
-        Ok(())
+        if self.projection.authorized_device_generation != self.generation.current_device_generation
+        {
+            return Err(WireError::Protocol(
+                "creator device authorization generation is no longer current".into(),
+            ));
+        }
+        self.projection.validate_online_at(self.verified_at)
     }
 
     pub fn projection(&self) -> &arkret_models_crypto::VerifiedDeviceProjection {

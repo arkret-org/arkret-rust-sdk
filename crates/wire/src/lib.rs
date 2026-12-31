@@ -152,7 +152,7 @@ pub use consent_scope::*;
 pub use constants::*;
 pub use current_key_derivations::*;
 pub use device_revocation::*;
-pub use error::{Result, WireError};
+pub use error::{DeviceTimeError, Result, WireError};
 pub use error_codes::*;
 pub use event_envelope::*;
 pub use event_submission::*;

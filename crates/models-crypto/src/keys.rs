@@ -334,6 +334,42 @@ pub fn project_verified_local_endpoint(
     })
 }
 
+impl VerifiedDeviceProjection {
+    /// Check a live directory observation at one verifier cut. The Station's
+    /// observation is not a local not-before. The grant remains independent.
+    pub fn validate_online_at(&self, now: Timestamp) -> arkret_wire::Result<()> {
+        use arkret_wire::{DeviceTimeError as Time, ProtocolTimeToleranceScenario as Clock};
+
+        let proof = Clock::EndpointAttestation;
+        let grant = &self.authorization_window;
+        if !proof.accepts_lifetime(self.attested_at, self.expires_at) {
+            return Err(Time::InvalidWindow.into());
+        }
+        if !proof.accepts_at(self.attested_at, now) {
+            return Err(Time::ClockSkew {
+                ahead_ms: self.attested_at.as_millisecond() - now.as_millisecond(),
+                limit_ms: proof.rule().tolerance_ms(),
+            }
+            .into());
+        }
+        if !Clock::ScheduledAuthorization.accepts_at(grant.not_before, now) {
+            return Err(Time::AuthorizationPending.into());
+        }
+        if grant.expires_at.is_some_and(|end| now >= end) {
+            return Err(Time::AuthorizationExpired.into());
+        }
+        if !Clock::DeviceWindow.accepts_at(grant.not_before, self.attested_at)
+            || grant.expires_at.is_some_and(|end| self.expires_at > end)
+        {
+            return Err(Time::InvalidWindow.into());
+        }
+        if !proof.before_expiry(now, self.expires_at) {
+            return Err(Time::AttestationExpired.into());
+        }
+        Ok(())
+    }
+}
+
 impl DeviceKeyView {
     /// Return whether this device is usable in the reducer's current accepted
     /// generation.
