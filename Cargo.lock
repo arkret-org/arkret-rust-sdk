@@ -2441,7 +2441,7 @@ dependencies = [
  "httpdate",
  "itoa",
  "pin-project-lite",
- "smallvec",
+ "smallvec 1.16.3",
  "tokio",
  "want",
 ]
@@ -2546,7 +2546,7 @@ dependencies = [
  "icu_normalizer_data",
  "icu_properties",
  "icu_provider",
- "smallvec",
+ "smallvec 1.16.3",
  "zerovec",
 ]
 
@@ -2607,7 +2607,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de"
 dependencies = [
  "idna_adapter",
- "smallvec",
+ "smallvec 1.16.3",
  "utf8_iter",
 ]
 
@@ -3204,16 +3204,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d5848f5a9e8117cf94f2f90faac24a87ff81600ff8628c1e3deaab572e76bfa1"
 
 [[package]]
-name = "mime-infer"
-version = "6.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "24b3ac3a9b9f5a60c3ca3f4dbf40683e2da94b57f1d63b060add8eb9f3aad325"
-dependencies = [
- "mime",
- "unicase",
-]
-
-[[package]]
 name = "mime_guess"
 version = "2.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3578,7 +3568,7 @@ dependencies = [
  "cfg-if",
  "libc",
  "redox_syscall 0.5.18",
- "smallvec",
+ "smallvec 1.16.3",
  "windows-link",
 ]
 
@@ -3590,7 +3580,7 @@ checksum = "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826"
 dependencies = [
  "libc",
  "redox_syscall 0.9.5",
- "smallvec",
+ "smallvec 1.16.3",
  "windows-link",
 ]
 
@@ -4367,31 +4357,25 @@ checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
 name = "salvo-oapi"
-version = "2.0.0-rc.4"
+version = "2.0.0-rc.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1593d6703ebf89dd252dee33b3fe5f130850c681cfed1b2786dce28cf70d31c3"
+checksum = "97aadd2586cd75253d3f3937e984949ebb92d6c8e6c610a165c96ca77bf8f499"
 dependencies = [
- "base64 0.23.1",
  "bytes",
- "futures-util",
- "http",
  "indexmap",
- "mime-infer",
  "regex",
  "salvo-oapi-macros",
  "salvo_core",
  "serde",
  "serde_json",
- "thiserror",
- "tokio",
  "tracing",
 ]
 
 [[package]]
 name = "salvo-oapi-macros"
-version = "2.0.0-rc.4"
+version = "2.0.0-rc.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a1ec048431c32e478b83bd80c1d1cffa386d06345eab5dcd1ba2fe40db98598b"
+checksum = "210da1dfd6be950fbe72096f6fe88f10eaf45508b4f12566718f78489752804f"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4401,9 +4385,9 @@ dependencies = [
 
 [[package]]
 name = "salvo-serde-util"
-version = "2.0.0-rc.4"
+version = "2.0.0-rc.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ba9e5eebe31e6a5e276e8d1dbce4c622348d48dae3e30842c569f80438d49607"
+checksum = "bfd337b1f1791eaf0cb97cb06e091850bc0edf5540143b3f68919e8e50f19af4"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -4414,9 +4398,9 @@ dependencies = [
 
 [[package]]
 name = "salvo_core"
-version = "2.0.0-rc.4"
+version = "2.0.0-rc.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c9cd3f17e5b4866959ccb18f2f846e81e93675e98b609410241e17e845625e3e"
+checksum = "296dd2f2ea052a76a3c90cb34a76f38f982076e1684fe44fae32915bc9c27fd0"
 dependencies = [
  "async-trait",
  "bytes",
@@ -4438,7 +4422,7 @@ dependencies = [
  "salvo_macros",
  "serde",
  "serde_json",
- "smallvec",
+ "smallvec 2.0.0",
  "sync_wrapper",
  "thiserror",
  "tokio",
@@ -4448,9 +4432,9 @@ dependencies = [
 
 [[package]]
 name = "salvo_macros"
-version = "2.0.0-rc.4"
+version = "2.0.0-rc.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bfc764e6fb4714362f9367816eaefbbb98e1cf0f366cb6d80d9fd1ae16f5c94c"
+checksum = "6d2ee73fb3ca1e9072df5e8bd109efebff237b8084ab108ebac53843ddc30476"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4745,6 +4729,12 @@ name = "smallvec"
 version = "1.16.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5b3dc8af474f516a851ff4bd12db780f948b9250ad37211e4eec0bccea54e01b"
+
+[[package]]
+name = "smallvec"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "67e30a71d94fb456138fe66a47afec4a944113e0ae911e6f58237c089ed39915"
 
 [[package]]
 name = "socket2"

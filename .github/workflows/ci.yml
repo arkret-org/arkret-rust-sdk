@@ -36,7 +36,7 @@ jobs:
           components: rustfmt
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.99"
+          toolchain: "1.100"
           components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
@@ -96,7 +96,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.99"
+          toolchain: "1.100"
           components: clippy
       - uses: Swatinem/rust-cache@v2
       - name: Install native Secret Service
@@ -137,7 +137,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.99"
+          toolchain: "1.100"
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
       - run: rustup target add wasm32-unknown-unknown
@@ -162,7 +162,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.99"
+          toolchain: "1.100"
       - uses: Swatinem/rust-cache@v2
       - name: Build docs
         env:
@@ -179,7 +179,7 @@ jobs:
         with:
           # Pinned MSRV — bumping requires a workspace Cargo.toml change and
           # a CHANGELOG entry. Keeping a separate job documents the contract.
-          toolchain: "1.99"
+          toolchain: "1.100"
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --workspace --all-features --locked
 
@@ -213,7 +213,7 @@ jobs:
           token: ${{ secrets.CI_REPO_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.99"
+          toolchain: "1.100"
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: arkret-rust-sdk
@@ -242,7 +242,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.99"
+          toolchain: "1.100"
       - uses: Swatinem/rust-cache@v2
       - run: cargo xtask check-publish-order
       - name: Verify normalized packages in a fresh Cargo registry
@@ -281,7 +281,7 @@ jobs:
           components: rustfmt
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.99"
+          toolchain: "1.100"
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: arkret-rust-sdk

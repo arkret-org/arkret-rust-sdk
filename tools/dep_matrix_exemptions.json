@@ -8,7 +8,7 @@
       "verify": "python arkret-rust-sdk/tools/dep_matrix.py --why elliptic-curve  (coauth must resolve 0.14 only)"
     },
     "cookie-0.18-crypto-generation": {
-      "summary": "salvo_core 2.0.0-rc.4, coauth (cookie 0.18 private/key-expansion), and inkson desktop (wry) still pull cookie 0.18.3, whose optional crypto features depend on aes-gcm 0.10, sha2 0.10, hkdf 0.12, hmac 0.12, rand 0.8 and base64 0.22.",
+      "summary": "salvo_core 2.0.0-rc.5, coauth (cookie 0.18 private/key-expansion), and inkson desktop (wry) still pull cookie 0.18.3, whose optional crypto features depend on aes-gcm 0.10, sha2 0.10, hkdf 0.12, hmac 0.12, rand 0.8 and base64 0.22.",
       "owner": "coland",
       "expires_when": "cookie publishes a release on RustCrypto 0.11 / rand 0.10 / base64 0.23 and salvo_core, coauth and wry move to it.",
       "verify": "python arkret-rust-sdk/tools/dep_matrix.py --why aes-gcm  (cookie must disappear from the 0.10 column)"
@@ -75,7 +75,7 @@
         "cookie-0.18-crypto-generation"
       ],
       "owner": "coauth",
-      "reason": "Core repositories declare 0.13.0; coauth declares 0.12.1 for pbkdf2 0.12 / hkdf 0.12, and cookie 0.18.3 pulls 0.12.1 transitively across salvo_core 2.0.0-rc.4 consumers.",
+      "reason": "Core repositories declare 0.13.0; coauth declares 0.12.1 for pbkdf2 0.12 / hkdf 0.12, and cookie 0.18.3 pulls 0.12.1 transitively across salvo_core 2.0.0-rc.5 consumers.",
       "expires_when": "families coauth-jose-pkcs8-generation and cookie-0.18-crypto-generation expire.",
       "review_after": "2027-03-20"
     },

@@ -78,8 +78,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- Raised the minimum supported Rust version from `1.96` to `1.97`, and pinned
-  every CI job and the compile baseline to the same toolchain.
+- Raised the minimum supported Rust version to `1.100` and updated the pinned
+  CI toolchains and compile baseline. Salvo dependencies now use `2.0.0-rc.5`.
 - `VerifiedDidBindingInput.{verified_at,refresh_at,expires_at}` and
   `CalendarOccurrence.{start_instant,end_instant}` now serialize through the
   canonical UTC-millisecond timestamp adapter instead of chrono's default
