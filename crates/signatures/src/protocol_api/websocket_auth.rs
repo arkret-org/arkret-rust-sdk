@@ -431,8 +431,8 @@ mod tests {
             (-31, false),
             (-30, true),
             (30, true),
-            (31, true),
-            (299, true),
+            (31, false),
+            (299, false),
             (300, false),
         ] {
             let mut request = verification(EXPECTED_JWS, &record);

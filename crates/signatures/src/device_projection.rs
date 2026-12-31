@@ -5,7 +5,7 @@
 //! device_authorize_event_id, attested_at, expires_at, owner_transfer_acceptance_intent_digest?,
 //! verification_method)`. Both `H` at issuance and `G` at first admission enforce
 //! `0 < expires_at - attested_at <= 30000ms`, `expires_at <= min_chain_cert_expires_at`
-//! when `capability_certificates` is non-empty, `attested_at <= G_now + 60000ms`, and
+//! when `capability_certificates` is non-empty, the registered endpoint issuance bound, and
 //! `G_now < expires_at`.
 
 use arkret_canonical::Timestamp;
@@ -57,7 +57,7 @@ pub fn sign_endpoint_liveness_attestation(
 /// - `verification_method` DID projects onto `expected_station_id`
 /// - `0 < expires_at - attested_at <= 30000ms`
 /// - `expires_at <= min_chain_cert_expires_at` when non-empty delegation chain
-/// - `attested_at <= now + 60000ms` (60s skew tolerance applies only to `attested_at`)
+/// - `ak.time_tolerance.endpoint_attestation.v1` skew applies only to `attested_at`
 /// - `now < expires_at`
 /// - bare 64-byte Ed25519 signature over `ak.endpoint_liveness_attestation.v1\n` + JCS(unsigned)
 pub fn verify_endpoint_liveness_attestation(
@@ -258,18 +258,20 @@ mod tests {
         )
         .unwrap();
 
-        // 60s skew tolerance applies to attested_at (when attested_at <= G_now + 60s and G_now <
-        // expires_at), e.g. attested_at is 20s in the future relative to G_now while expires_at =
-        // attested_at + 30s.
-        let skew_now = attested_at - jiff::SignedDuration::from_secs(20);
-        verify_endpoint_liveness_attestation(
-            &signed,
-            &station_id(),
-            None,
-            &signing_key.verifying_key(),
-            skew_now,
-        )
-        .unwrap();
+        for (ahead_ms, accepted) in [(1, true), (30_000, true), (30_001, false)] {
+            let cut = attested_at - jiff::SignedDuration::from_millis(ahead_ms);
+            assert_eq!(
+                verify_endpoint_liveness_attestation(
+                    &signed,
+                    &station_id(),
+                    None,
+                    &signing_key.verifying_key(),
+                    cut,
+                )
+                .is_ok(),
+                accepted
+            );
+        }
 
         // Skew NEVER extends expires_at: at G_now == expires_at it MUST reject!
         assert!(

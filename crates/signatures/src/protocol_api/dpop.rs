@@ -12,6 +12,14 @@ use crate::{Error, Result};
 pub const DPOP_PROOF_TYP: &str = "dpop+jwt";
 pub const DPOP_PROOF_ALG: &str = "Ed25519";
 
+/// Symmetric NumericDate bound shared by HTTP verifiers and post-wait checks.
+pub const DPOP_IAT_WINDOW: jiff::SignedDuration = jiff::SignedDuration::from_millis(
+    -arkret_wire::ProtocolTimeToleranceScenario::Dpop
+        .rule()
+        .min_delta_ms
+        .expect("registered DPoP lower bound"),
+);
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct VerifiedDpopClaims {
@@ -33,8 +41,10 @@ impl VerifiedDpopClaims {
     /// Exclusive replay retention bound covering the final acceptable whole Unix second.
     pub fn replay_until(&self, accepted_at: Timestamp) -> Option<Timestamp> {
         let rule = arkret_wire::ProtocolTimeToleranceScenario::Dpop.rule();
-        let skew = rule.tolerance_ms();
-        let last = self.iat.checked_add(skew / 1000)?.checked_add(1)?;
+        let last = self
+            .iat
+            .checked_add(DPOP_IAT_WINDOW.as_secs())?
+            .checked_add(1)?;
         let floor =
             accepted_at.checked_add(jiff::SignedDuration::from_millis(rule.replay_floor_ms?))?;
         Some(floor.max(Timestamp::from_parts(last, 0)?))
@@ -508,6 +518,17 @@ mod tests {
                 .unwrap()
         );
         let earliest = request.now - jiff::SignedDuration::from_secs(30);
+        for (seconds, accepted) in [(-31, false), (-30, true), (30, true), (31, false)] {
+            let check = DpopVerificationRequest {
+                now: request.now
+                    + jiff::SignedDuration::from_secs(seconds)
+                    + jiff::SignedDuration::from_millis(999),
+                max_age: jiff::SignedDuration::from_secs(300),
+                max_future_skew: jiff::SignedDuration::from_secs(300),
+                ..request.clone()
+            };
+            assert_eq!(verify_dpop_proof(&check).is_ok(), accepted);
+        }
         assert_eq!(
             verified.claims.replay_until(earliest),
             Some(earliest + jiff::SignedDuration::from_secs(61))
