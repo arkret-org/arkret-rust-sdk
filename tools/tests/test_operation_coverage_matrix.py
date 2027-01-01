@@ -82,8 +82,12 @@ class EvidenceSymbolTests(unittest.TestCase):
 
     def test_unique_called_helper_is_traced_but_ambiguous_and_cyclic_helpers_are_not(self):
         test = "#[tokio::test] async fn exercise() { assert!(call().await); }"
-        helper = "async fn call() { " + self.send + " }"
+        helper = "async fn call() { let client = Client::builder(url).build().unwrap(); " + self.send + " }"
         self.check(test + helper)
+        for invalid in [test.replace("assert!(call().await)", "call().await; assert!(unrelated)") + helper,
+                        test + helper.replace("client.send_operation", "other.send_operation")]:
+            with self.assertRaisesRegex(ValueError, "no client_test binding"):
+                self.check(invalid)
         for defs in (helper * 2, "fn call(){ again() } fn again(){ call() }"):
             with self.assertRaisesRegex(ValueError, "no client_test binding"):
                 self.check(test + defs)
@@ -96,8 +100,30 @@ class EvidenceSymbolTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no model_test binding"):
             self.check(source.replace("MlsFirstLeafRequestBody", "Unrelated"), "model_test")
 
+    def test_unrelated_receiver_dead_branch_and_ignored_result_are_not_evidence(self):
+        methods = {"client": ["endpoint.rs::Client::scan_commit_stream"]}
+        header = "#[tokio::test] async fn exercise() { let client = Client::builder(url).build().unwrap(); "
+        call = "let answer = client.scan_commit_stream(&req).await;"
+        check = "assert!(answer.is_ok());"
+
+        def validate(body):
+            MODULE.validate_binding(self.operation, "client_test", self.sample,
+                                    MODULE.rust_functions(header + body + "}"), set(), methods)
+
+        validate(call + check)
+        for body in ["let _ = other.scan_commit_stream(&req).await; assert!(true);",
+                     call.replace("client.", "other.") + check,
+                     "if false {" + call + check + "} assert!(unrelated);",
+                     call + "assert!(true);", call + "assert!(other.is_ok());",
+                     call + "let answer = unrelated;" + check,
+                     "let _ = client.scan_commit_stream(&req).await; assert!(other);"]:
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                validate(body)
+
     def test_operation_scoped_evidence_is_reused_across_inherited_rows(self):
-        doc = MODULE.generate(MODULE.DEFAULT_ARTIFACTS, MODULE.DEFAULT_EVIDENCE)
+        # The companion --check command regenerates this document from source.
+        # Read its checked output here instead of launching the extractor twice.
+        doc = MODULE.DEFAULT_OUTPUT.read_text(encoding="utf-8")
         summary, requirements = doc.split("## Effective profile requirements")
         for operation, method in (("ak.self.events.command.submit.v1", "submit_to_realm_authority"),
                                   ("ak.self.committed_event.read.scan.v1", "scan_commit_stream")):

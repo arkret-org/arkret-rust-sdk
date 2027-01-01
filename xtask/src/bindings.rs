@@ -9,7 +9,21 @@ use syn::{Expr, ExprMethodCall, ImplItem, Item, Type, Visibility};
 use crate::Result;
 
 #[derive(Default)]
-struct Operations(BTreeSet<String>);
+struct Operations {
+    direct: BTreeSet<String>,
+    forwarded: BTreeSet<String>,
+}
+
+fn literal_bool(expr: &Expr) -> Option<bool> {
+    match expr {
+        Expr::Lit(lit) => match &lit.lit {
+            syn::Lit::Bool(value) => Some(value.value),
+            _ => None,
+        },
+        Expr::Paren(inner) => literal_bool(&inner.expr),
+        _ => None,
+    }
+}
 
 fn operation(mut arg: &Expr) -> Option<String> {
     if let Expr::Try(expr) = arg {
@@ -38,6 +52,35 @@ fn operation(mut arg: &Expr) -> Option<String> {
 
 impl<'ast> Visit<'ast> for Operations {
     fn visit_item(&mut self, _: &Item) {}
+    fn visit_expr_if(&mut self, branch: &syn::ExprIf) {
+        match literal_bool(&branch.cond) {
+            Some(false) => {
+                if let Some((_, other)) = &branch.else_branch {
+                    self.visit_expr(other);
+                }
+            }
+            Some(true) => self.visit_block(&branch.then_branch),
+            None => visit::visit_expr_if(self, branch),
+        }
+    }
+
+    fn visit_expr_while(&mut self, loop_expr: &syn::ExprWhile) {
+        if literal_bool(&loop_expr.cond) != Some(false) {
+            visit::visit_expr_while(self, loop_expr);
+        }
+    }
+
+    fn visit_expr_await(&mut self, expr: &syn::ExprAwait) {
+        if let Expr::MethodCall(call) = &*expr.base
+            && let Expr::Field(field) = &*call.receiver
+            && matches!(&field.member, syn::Member::Named(id) if id == "client")
+            && matches!(&*field.base, Expr::Path(path) if path.path.is_ident("self"))
+        {
+            self.forwarded.insert(call.method.to_string());
+        }
+        visit::visit_expr_await(self, expr);
+    }
+
     fn visit_expr_method_call(&mut self, call: &ExprMethodCall) {
         if matches!(
             call.method.to_string().as_str(),
@@ -54,20 +97,20 @@ impl<'ast> Visit<'ast> for Operations {
         ) && matches!(&*call.receiver,Expr::Path(path) if path.path.is_ident("self"))
             && let Some(id) = call.args.first().and_then(operation)
         {
-            self.0.insert(id);
+            self.direct.insert(id);
         }
         visit::visit_expr_method_call(self, call);
     }
 }
 
-fn bindings(source: &str) -> Result<BTreeSet<(String, String)>> {
+fn bindings(source: &str, owner: &str) -> Result<BTreeSet<(String, String)>> {
     let mut found = BTreeSet::new();
     for item in syn::parse_file(source)?.items {
         let Item::Impl(block) = item else {
             continue;
         };
         if block.trait_.is_some()
-            || !matches!(&*block.self_ty, Type::Path(path) if path.path.is_ident("Client"))
+            || !matches!(&*block.self_ty, Type::Path(path) if path.path.is_ident(owner))
             || block.attrs.iter().any(|a| a.path().is_ident("cfg"))
         {
             continue;
@@ -87,7 +130,12 @@ fn bindings(source: &str) -> Result<BTreeSet<(String, String)>> {
             }
             let mut operations = Operations::default();
             operations.visit_block(&method.block);
-            for id in operations.0 {
+            let targets = if owner == "Client" {
+                operations.direct
+            } else {
+                operations.forwarded
+            };
+            for id in targets {
                 found.insert((id, method.sig.ident.to_string()));
             }
         }
@@ -97,6 +145,8 @@ fn bindings(source: &str) -> Result<BTreeSet<(String, String)>> {
 
 pub fn print() -> Result<()> {
     let mut rows = BTreeSet::new();
+    let wrappers = "crates/http-client/src/own_station_results.rs";
+    let delegated = bindings(&fs::read_to_string(wrappers)?, "OwnStationStateClient")?;
     let root = "crates/http-client/src/endpoints";
     for item in syn::parse_file(&fs::read_to_string(format!("{root}.rs"))?)?.items {
         let Item::Mod(module) = item else {
@@ -106,7 +156,14 @@ pub fn print() -> Result<()> {
             continue;
         }
         let path = format!("{root}/{}.rs", module.ident);
-        for (id, name) in bindings(&fs::read_to_string(&path)?)? {
+        for (id, name) in bindings(&fs::read_to_string(&path)?, "Client")? {
+            for (target, wrapper) in &delegated {
+                if *target == name && wrapper == target {
+                    rows.insert(format!(
+                        "{id}\t{wrappers}::OwnStationStateClient::{wrapper}"
+                    ));
+                }
+            }
             rows.insert(format!("{id}\t{path}::Client::{name}"));
         }
     }
@@ -127,6 +184,7 @@ fn collects_only_public_direct_transport_calls() {
             pub async fn page(&self) {
                 self.operation_request(bind(Operation::ListV1, id)?)?;
                 other.send_operation(Operation::UnrelatedV1, body);
+                if false { self.operation_request(Operation::NeverV1); }
                 fn nested() { self.operation_request(Operation::NestedV1); }
             }
             #[cfg(test)]
@@ -134,7 +192,27 @@ fn collects_only_public_direct_transport_calls() {
             async fn internal(&self) { self.send_operation(Operation::HiddenV1, body); }
         }
     "#,
+        "Client",
     )
     .unwrap();
     assert_eq!(found, BTreeSet::from([("ListV1".into(), "page".into())]));
+}
+
+#[test]
+fn collects_only_awaited_calls_on_the_wrapped_client() {
+    let found = bindings(
+        r#"
+        impl OwnStationStateClient {
+            pub async fn scan(&self) {
+                if false { self.client.unreachable().await; }
+                other.client.wrong().await;
+                self.client.not_awaited();
+                self.client.scan(request).await?;
+            }
+        }
+    "#,
+        "OwnStationStateClient",
+    )
+    .unwrap();
+    assert_eq!(found, BTreeSet::from([("scan".into(), "scan".into())]));
 }

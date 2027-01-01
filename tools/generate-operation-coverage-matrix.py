@@ -81,6 +81,27 @@ class Function(NamedTuple):
     test: bool
 
 
+def mask_unreachable(body: str) -> str:
+    for match in re.finditer(r"\b(?:if|while)\s*\(*\s*false\s*\)*\s*\{", body):
+        start = match.end() - 1
+        if body[start] == "{":
+            end = matching_brace(body, start) + 1
+            body = body[:start] + " " * (end - start) + body[end:]
+    return body
+
+
+def assertions(body: str):
+    for marker in ASSERTION.finditer(body):
+        opening = re.match(r"\s*[({\[]", body[marker.end():])
+        if not opening:
+            continue
+        start = marker.end() + opening.end() - 1
+        end = matching_delimiter(body, start)
+        content = body[start + 1:end]
+        if not re.fullmatch(r"\s*\(*\s*true\s*\)*\s*(?:,.*)?", content, re.S):
+            yield start, end, content
+
+
 def rust_functions(source: str) -> list[Function]:
     code = mask_non_code(source)
     owners = [(m.start(), matching_brace(code, m.end() - 1), m[1]) for m in OWNER.finditer(code)]
@@ -93,7 +114,7 @@ def rust_functions(source: str) -> list[Function]:
         body = None
         if match[2] == "{":
             end = matching_brace(code, match.end() - 1)
-            body = code[match.end():end]
+            body = mask_unreachable(code[match.end():end])
             # A nested item is not a call by its enclosing function.
             if FUNCTION.search(body):
                 body = None
@@ -156,12 +177,53 @@ def model_names(operation: dict, artifacts: Path, mappings: dict[str, str]) -> s
     return names
 
 
-def awaits_call(body: str, pattern: str) -> bool:
-    for call in re.finditer(pattern, body):
+def checked_client_call(body: str, pattern: str, *, functions: list[Function], returned: bool) -> bool:
+    """Credit a recognized client only when the test checks the observed result."""
+    for call in re.finditer(r"\b(?P<receiver>\w+)\s*" + pattern, body):
         end = matching_delimiter(body, body.index("(", call.start()))
-        if re.match(r"\s*\.\s*await\b", body[end + 1:]):
+        if not re.match(r"\s*\.\s*await\b", body[end + 1:]):
+            continue
+        prefix = body[:call.start()]
+        receiver = re.escape(call["receiver"])
+        declarations = list(re.finditer(rf"\blet\s+(?:mut\s+)?{receiver}\s*=\s*([\w:]+)", prefix))
+        if not declarations:
+            continue
+        constructor = declarations[-1][1]
+        if constructor == "OwnStationStateClient::new":
+            method = re.search(r"\.\s*(\w+)", call[0])[1]
+            wrappers = [f for f in functions if f.owner == "OwnStationStateClient" and f.name == method]
+            if len(wrappers) != 1 or not re.search(
+                rf"\bself\s*\.\s*client\s*\.\s*{method}\s*\([^()]*\)\s*\.\s*await\b",
+                wrappers[0].body or "",
+            ):
+                continue
+        elif constructor != "Client::builder":
+            continue
+        if any(start < call.start() < stop for start, stop, _ in assertions(body)):
+            return True
+        assigned = re.search(r"\blet\s+(\w+)\s*(?::[^;=]*)?=\s*$", prefix)
+        if assigned and assigned[1] != "_":
+            name = re.escape(assigned[1])
+            tail = re.split(rf"\blet\s+(?:mut\s+)?{name}\b", body[end + 1:], maxsplit=1)[0]
+            if any(re.search(rf"\b{name}\b", content) for _, _, content in assertions(tail)):
+                return True
+        if returned and re.fullmatch(r"\s*\.\s*await\s*", body[end + 1:]):
             return True
     return False
+
+
+def checked_helper_returns(test: Function, functions: list[Function]) -> set[str]:
+    """Only a unique local helper awaited inside an assertion can forward a result."""
+    checked = set()
+    for _, _, content in assertions(test.body or ""):
+        for call in re.finditer(r"(?<![\w.:])(\w+)\s*\(", content):
+            end = matching_delimiter(content, call.end() - 1)
+            if not re.match(r"\s*\.\s*await\b", content[end + 1:]):
+                continue
+            local = [f for f in functions if not f.owner and f.name == call[1] and not f.test]
+            if len(local) == 1 and local[0].body is not None:
+                checked.add(local[0].body)
+    return checked
 
 
 def validate_binding(operation_id: str, kind: str, reference: str, functions: list[Function],
@@ -182,16 +244,17 @@ def validate_binding(operation_id: str, kind: str, reference: str, functions: li
         valid = not item.test and re.search(typed, item.body or "")
     else:
         bodies = reachable_bodies(item, functions)
-        if not item.test or not any(ASSERTION.search(body) for body in bodies):
+        if not item.test or not any(list(assertions(body)) for body in bodies):
             raise ValueError(f"expected an asserting test: {reference}")
         if kind == "model_test":
             valid = any(re.search(rf"\b{name}\b", body) for body in bodies for name in models)
         elif kind == "client_test":
             methods = [ref.split("::")[-1] for ref in evidence.get("client", [])]
+            checked = checked_helper_returns(item, functions)
+            patterns = [transport, *(rf"\.\s*{re.escape(method)}\s*\(" for method in methods)]
             valid = any(
-                awaits_call(body, transport) or
-                any(awaits_call(body, rf"\.\s*{re.escape(method)}\s*\(") for method in methods)
-                for body in bodies
+                checked_client_call(body, pattern, functions=functions, returned=body in checked)
+                for body in bodies for pattern in patterns
             )
         else:
             calls = [ref.split("::", 1)[1] for ref in evidence.get("support", [])]
@@ -268,7 +331,7 @@ def short_evidence(references: list[str]) -> str:
 
 
 def collect_client_bindings(operations: dict, evidence: dict) -> None:
-    """Resolve only direct public method calls identified by the Rust AST."""
+    """Resolve direct public methods and same-name wrappers verified by the Rust AST."""
     by_variant = {}
     for op in operations:
         parts = op.removeprefix("ak.").split(".")
@@ -335,16 +398,21 @@ def generate(artifacts: Path, evidence_path_value: Path) -> str:
                 )
             )
 
+    counts = Counter(row[2] for row in rows)
+    test_rows = sum(counts[op] for op, proof in evidence.items()
+                    if any(proof[kind] for kind in KINDS if kind.endswith("_test")))
     lines = [
         "# Claimable Profile Operation Coverage Matrix",
         "",
         "> Generated by `tools/generate-operation-coverage-matrix.py`; do not edit by hand.",
-        "> Direct client calls are extracted by `cargo xtask client-bindings`. Additional evidence comes from `tools/operation-coverage-evidence.json`.",
+        "> Direct client calls and awaited own-station wrappers are extracted by `cargo xtask client-bindings`. Additional evidence comes from `tools/operation-coverage-evidence.json`.",
         "",
         f"- Claimable profiles: {len(claimable)} (implementation + deployment + hardening profiles)",
         f"- Effective profile/operation requirements: {len(rows)}",
         f"- Distinct operations: {len({row[2] for row in rows})}",
         f"- Partial rows: {sum(row[-1] == 'partial' for row in rows)}",
+        f"- Rows with registered test source: {test_rows}",
+        "- Execution receipts: not collected by this static check",
         f"- Gap rows: {sum(row[-1] == 'gap' for row in rows)}",
         "",
         "## SDK evidence by operation",
@@ -356,7 +424,6 @@ def generate(artifacts: Path, evidence_path_value: Path) -> str:
         "| Operation | Profile rows | Interface | Client | Support | Model test | Client test | Support test | Handler execution |",
         "| --- | ---: | --- | --- | --- | --- | --- | --- | --- |",
     ]
-    counts = Counter(row[2] for row in rows)
     for op, proof in sorted(evidence.items()):
         count = counts[op]
         columns = [f"`{op}`", str(count), *(short_evidence(proof[k]) for k in KINDS), "Unverified"]

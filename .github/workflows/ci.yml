@@ -293,15 +293,11 @@ jobs:
         run: cargo check --locked --manifest-path fuzz/Cargo.toml
       - name: Install spec generation and independent wire KAT dependencies
         run: python -m pip install "cryptography>=41" "PyYAML>=6.0"
-      - name: Run Python tool unit tests
-        working-directory: arkret-rust-sdk
-        run: |
-          python -m unittest discover -s tools -p "test_*.py"
       - name: Run manifest SDK schema and artifact checks
         working-directory: arkret-rust-sdk
         run: >-
           python tools/compatibility_gate.py run --workspace-root .. --category static
-          --repository arkret-rust-sdk
+          --repository arkret-rust-sdk --discover-python
           --skip sdk.wire-type-ownership --skip sdk.dependency-matrix --skip sdk.test-kit-production-boundary
           --report "${{ runner.temp }}/sdk-schema-artifacts.json"
       - name: Preserve SDK schema and artifact results
@@ -322,4 +318,6 @@ jobs:
         working-directory: arkret-rust-sdk
         env:
           ARKRET_SPEC_ARTIFACTS: ${{ github.workspace }}/arkret/spec/v1/artifacts
-        run: cargo run --locked -p arkret-schema-conformance --example spec_drift_report
+        run: |
+          cargo test --locked -p arkret-schema --test draft202012_runtime -- --ignored --nocapture
+          cargo run --locked -p arkret-schema-conformance --example spec_drift_report

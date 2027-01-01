@@ -1,20 +1,23 @@
 use arkret_schema_conformance::{
     ProtocolSchemaRegistry, SchemaError, SchemaValidationReason,
-    schema_registry_from_spec_artifacts, spec_json_artifact,
+    schema_registry_from_spec_artifacts,
 };
 use serde_json::{Value, json};
 
 const STRING_PROFILE_FIXTURE: &str = "fixtures/string-profile-fixture.json";
 const STRING_PROFILE_SCHEMA: &str = "schemas/string-profiles.schema.json";
 
-/// Load one spec artifact from the explicitly configured or sibling checkout.
-fn spec_artifact(relative_path: &str) -> Option<Value> {
-    if let Ok(artifacts_dir) = std::env::var("ARKRET_SPEC_ARTIFACTS") {
-        let path = std::path::Path::new(&artifacts_dir).join(relative_path);
-        let raw = std::fs::read_to_string(path).expect("live spec artifact must be readable");
-        return Some(serde_json::from_str(&raw).expect("live spec artifact must be JSON"));
-    }
-    spec_json_artifact(relative_path).ok()
+fn artifacts_dir() -> std::path::PathBuf {
+    let dir = std::env::var_os("ARKRET_SPEC_ARTIFACTS")
+        .filter(|dir| !dir.is_empty())
+        .expect("set ARKRET_SPEC_ARTIFACTS to the current spec/v1/artifacts");
+    std::path::PathBuf::from(dir)
+}
+
+fn spec_artifact(relative_path: &str) -> Value {
+    let path = artifacts_dir().join(relative_path);
+    let raw = std::fs::read(&path).unwrap_or_else(|err| panic!("{}: {err}", path.display()));
+    serde_json::from_slice(&raw).unwrap_or_else(|err| panic!("{}: {err}", path.display()))
 }
 
 #[test]
@@ -96,14 +99,11 @@ fn runtime_enforces_draft_2020_12_keywords_and_standard_formats() {
 /// coarse JSON Schema shape alone cannot reject it and the custom format
 /// assertion carries the normative semantics.
 #[test]
+#[ignore = "requires ARKRET_SPEC_ARTIFACTS (spec-drift job)"]
 fn runtime_enforces_arkret_custom_string_formats_from_spec_vectors() {
-    let (Some(fixture), Some(profiles)) = (
-        spec_artifact(STRING_PROFILE_FIXTURE),
-        spec_artifact(STRING_PROFILE_SCHEMA),
-    ) else {
-        return;
-    };
-
+    let fixture = spec_artifact(STRING_PROFILE_FIXTURE);
+    let profiles = spec_artifact(STRING_PROFILE_SCHEMA);
+    let common_ids = spec_artifact("schemas/common-ids.schema.json");
     let vectors = fixture["vectors"]
         .as_array()
         .expect("fixture must declare vectors");
@@ -118,29 +118,37 @@ fn runtime_enforces_arkret_custom_string_formats_from_spec_vectors() {
         "every declared custom format needs a vector"
     );
 
+    assert!(!vectors.is_empty());
+    let mut formats = std::collections::BTreeSet::new();
     for vector in vectors {
         let format = vector["format"].as_str().expect("vector needs a format");
+        assert!(formats.insert(format), "duplicate format {format}");
         let pointer = vector["schema_ref"]
             .as_str()
             .and_then(|schema_ref| schema_ref.split_once('#'))
             .map(|(_, fragment)| format!("#{fragment}"))
             .expect("vector needs a schema_ref fragment");
-        let _definition = profiles
+        let definition = profiles
             .pointer(pointer.trim_start_matches('#'))
             .unwrap_or_else(|| panic!("{pointer} must exist in the string profiles schema"));
 
-        let mut registry = ProtocolSchemaRegistry::new();
-        if let Some(common_ids) = spec_artifact("schemas/common-ids.schema.json") {
-            registry.register("common-ids", common_ids);
+        assert_eq!(definition["format"], format, "wrong format for {pointer}");
+        for key in ["accepted", "rejected"] {
+            assert!(
+                vector[key]
+                    .as_array()
+                    .is_some_and(|values| !values.is_empty()),
+                "{format} needs {key} samples"
+            );
         }
+        let mut registry = ProtocolSchemaRegistry::new();
+        registry.register("common-ids", common_ids.clone());
         registry
             .register_fragment(format, profiles.clone(), &pointer)
             .expect("string profile fragment must register");
 
         let mut shape_registry = ProtocolSchemaRegistry::new();
-        if let Some(common_ids) = spec_artifact("schemas/common-ids.schema.json") {
-            shape_registry.register("common-ids", common_ids);
-        }
+        shape_registry.register("common-ids", common_ids.clone());
         let mut profiles_without_format = profiles.clone();
         profiles_without_format
             .pointer_mut(pointer.trim_start_matches('#'))
@@ -185,6 +193,7 @@ fn runtime_enforces_arkret_custom_string_formats_from_spec_vectors() {
             }
         }
     }
+    println!("Verified {} string format vectors", formats.len());
 }
 
 #[test]
@@ -343,10 +352,33 @@ fn logical_schema_ids_can_target_registered_document_fragments() {
 }
 
 #[test]
-fn live_spec_catalog_compiles_when_explicitly_available() {
-    let Ok(artifacts_dir) = std::env::var("ARKRET_SPEC_ARTIFACTS") else {
-        return;
-    };
-    let registry = schema_registry_from_spec_artifacts(artifacts_dir).unwrap();
+#[ignore = "requires ARKRET_SPEC_ARTIFACTS (spec-drift job)"]
+fn live_spec_catalog_compiles() {
+    let registry = schema_registry_from_spec_artifacts(artifacts_dir()).unwrap();
+    let count = registry.schema_ids().count();
+    assert!(count > 0, "empty live schema catalog");
     registry.ensure_all_schemas_compile().unwrap();
+    println!("Compiled {count} live schemas");
+}
+
+#[test]
+#[ignore = "requires ARKRET_SPEC_ARTIFACTS (spec-drift job)"]
+fn directory_resource_kinds_match_the_current_schema() {
+    let mut registry = schema_registry_from_spec_artifacts(artifacts_dir()).unwrap();
+    registry
+        .register_fragment(
+            "resource-kinds",
+            spec_artifact("schemas/service-describe.schema.json"),
+            "#/properties/resource_kinds",
+        )
+        .unwrap();
+    registry
+        .validate_value("resource-kinds", &json!(["realm"]))
+        .unwrap();
+    for bad in [json!([]), json!(["other"]), json!(["realm", "realm"])] {
+        assert!(
+            registry.validate_value("resource-kinds", &bad).is_err(),
+            "{bad}"
+        );
+    }
 }

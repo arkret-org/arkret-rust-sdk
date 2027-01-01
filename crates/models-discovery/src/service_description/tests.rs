@@ -353,19 +353,35 @@ fn directory_public_read_bundle_advertises_only_current_read_operations() {
 }
 
 #[test]
-fn directory_service_requires_overlay_fields() {
+fn directory_service_requires_nonempty_resource_kinds() {
     let mut description = directory_description();
     description.resource_kinds.clear();
-
-    let error = description.validate().unwrap_err().to_string();
-    assert!(error.contains("public Realm metadata"));
+    assert!(matches!(
+        description.validate(),
+        Err(WireError::Protocol(_))
+    ));
 }
 
 #[test]
 fn directory_service_rejects_non_realm_resource_kinds() {
-    let mut description = directory_description();
-    description.resource_kinds.clear();
+    let mut wire = serde_json::to_value(directory_description()).unwrap();
+    serde_json::from_value::<ServiceDescribe>(wire.clone())
+        .unwrap()
+        .validate()
+        .unwrap();
+    wire["resource_kinds"] = json!(["other"]);
+    let error = serde_json::from_value::<ServiceDescribe>(wire).unwrap_err();
+    assert!(error.is_data());
+}
 
-    let error = description.validate().unwrap_err().to_string();
-    assert!(error.contains("public Realm metadata"));
+#[test]
+fn directory_service_rejects_duplicate_resource_kinds() {
+    let mut description = directory_description();
+    description
+        .resource_kinds
+        .push(DirectoryResourceKind::Realm);
+    assert!(matches!(
+        description.validate(),
+        Err(WireError::Protocol(_))
+    ));
 }

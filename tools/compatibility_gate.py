@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
 import json
 import os
@@ -461,6 +462,7 @@ def run_checks(
     selected: set[str] | None = None,
     *,
     repository: str | None = None,
+    discover_python: bool = False,
 ) -> list[dict[str, Any]]:
     known_checks = {check["id"] for check in document["checks"]}
     unknown = (selected or set()) - known_checks
@@ -481,10 +483,33 @@ def run_checks(
             conflicts.append(f"{check['id']} requires category {check['category']}")
     if conflicts:
         raise CompatibilityError("conflicting exact checks: " + ", ".join(conflicts))
+    checks = document["checks"]
+    suites = {}
+    if discover_python:
+        if repository != "arkret-rust-sdk" or categories != {"static"} or selected:
+            raise CompatibilityError("Python discovery requires the SDK static job")
+        if __package__:
+            from . import python_suites
+        else:
+            import python_suites
+        # A skipped named suite must not reappear in the unregistered remainder.
+        eligible = [check for check in checks if check["category"] in categories
+                    and check["repository"] == repository]
+        try:
+            suites = python_suites.discover(repository_root(document, workspace_root, repository), eligible)
+        except ValueError as error:
+            raise CompatibilityError(str(error)) from error
+        print("Python selection:", {name: len(group) for name, group in suites.items()}, flush=True)
+        checks = [*checks, {
+            "id": "sdk.python-discovery", "repository": repository, "category": "static",
+            "surface": {"kind": "type", "name": "unregistered tool tests"},
+            "working_directory": document["repositories"][repository]["checkout_path"],
+            "command": ["python", "-m", "unittest", "discover", "-s", "tools"],
+        }]
     results: list[dict[str, Any]] = []
     statuses: dict[str, str] = {}
     failures: list[dict[str, Any]] = []
-    for check in document["checks"]:
+    for check in checks:
         result = {
             "check_id": check["id"], "repository": check["repository"],
             "surface": check["surface"], "command": check["command"],
@@ -521,12 +546,17 @@ def run_checks(
                 command[0] = sys.executable
             else:
                 command[0] = shutil.which(command[0]) or command[0]
-            completed = subprocess.run(command, cwd=working_directory, check=False)
+            if check["id"] in suites:
+                group = suites[check["id"]]
+                result["test_ids"] = [case.id() for case in group]
+                with contextlib.chdir(working_directory):
+                    completed_code = python_suites.execute(group)
+            else:
+                completed_code = subprocess.run(command, cwd=working_directory, check=False).returncode
         except OSError as error:
             completed_code = 127
             detail = str(error)
         else:
-            completed_code = completed.returncode
             detail = "command exited non-zero"
         if completed_code:
             failure = {
@@ -638,6 +668,7 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--check", action="append", default=[],
                             help="select an exact manifest check id (repeatable; default selects all)")
     run_parser.add_argument("--repository", help="select manifest checks owned by one repository")
+    run_parser.add_argument("--discover-python", action="store_true")
     run_parser.add_argument("--skip", action="append", default=[])
     run_parser.add_argument("--report", type=Path, help="write every check status, including failures and skips")
 
@@ -687,7 +718,7 @@ def main(argv: list[str] | None = None) -> int:
             if unknown_skips:
                 raise CompatibilityError("unknown skipped checks: " + ", ".join(sorted(unknown_skips)))
             run_checks(document, arguments.workspace_root, categories, set(arguments.skip), arguments.report,
-                       set(arguments.check), repository=arguments.repository)
+                       set(arguments.check), repository=arguments.repository, discover_python=arguments.discover_python)
             print("selected compatibility checks passed")
         elif arguments.command == "negative-mutation":
             failure = negative_mutation(document, arguments.workspace_root)

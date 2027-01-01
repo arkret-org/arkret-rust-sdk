@@ -148,8 +148,48 @@ impl PushRulesConfiguration {
         validate_rules(&self.rules)
     }
 
+    /// Parse once, classifying a recognized server locus only after checking
+    /// the entire closed document, and before testing disclosure boundaries.
+    pub fn parse_for_buckets(
+        value: &serde_json::Value,
+        buckets: &[(u64, Option<u64>)],
+    ) -> Result<Self, &'static str> {
+        use serde_json::Value;
+        let rules = value
+            .get("rules")
+            .and_then(Value::as_array)
+            .ok_or("schema_violation")?;
+        let is_server =
+            |rule: &Value| rule.get("evaluation_locus").and_then(Value::as_str) == Some("server");
+        if rules.iter().any(is_server) {
+            // Never turn an unsupported document into a usable configuration.
+            // Only this exceptional path needs a private mutable copy.
+            let mut candidate = value.clone();
+            for rule in candidate["rules"]
+                .as_array_mut()
+                .ok_or("schema_violation")?
+            {
+                if is_server(rule) {
+                    rule["evaluation_locus"] = Value::String("client".into());
+                }
+            }
+            Self::deserialize(candidate).map_err(|_| "schema_violation")?;
+            return Err("unsupported_feature");
+        }
+        let config = Self::deserialize(value).map_err(|_| "schema_violation")?;
+        config.check_buckets(buckets)?;
+        Ok(config)
+    }
+
     pub fn validate_for_buckets(&self, buckets: &[(u64, Option<u64>)]) -> Result<(), &'static str> {
         self.validate()?;
+        self.check_buckets(buckets)
+    }
+
+    fn check_buckets(&self, buckets: &[(u64, Option<u64>)]) -> Result<(), &'static str> {
+        if buckets.is_empty() {
+            return Ok(());
+        }
         for rule in &self.rules {
             for condition in &rule.conditions {
                 if let PushCondition::MemberCount { pattern } = condition {
@@ -203,6 +243,34 @@ pub fn contains_folded_keyword(text: &str, keywords: &[String]) -> bool {
         let needle = fold_keyword(word);
         !needle.is_empty() && text.contains(&needle)
     })
+}
+
+/// Holder-private runtime material. Never stores message text or serializes
+/// its contents. Compare the exact source list before reuse after a rule edit.
+pub struct PreparedKeywords {
+    source: Vec<String>,
+    folded: Vec<String>,
+}
+
+impl PreparedKeywords {
+    pub fn new(keywords: &[String]) -> Self {
+        Self {
+            source: keywords.to_vec(),
+            folded: keywords
+                .iter()
+                .map(|word| fold_keyword(word))
+                .filter(|word| !word.is_empty())
+                .collect(),
+        }
+    }
+
+    pub fn is_for(&self, keywords: &[String]) -> bool {
+        self.source == keywords
+    }
+
+    pub fn matches_folded(&self, folded_body: &str) -> bool {
+        self.folded.iter().any(|word| folded_body.contains(word))
+    }
 }
 
 fn valid_keywords(words: &[String]) -> bool {
@@ -407,6 +475,10 @@ fn keyword_literals_are_canonically_caseless_and_bounded() {
         (r"a\b", r"A\B"),
     ] {
         assert!(contains_keyword(text, &[word.to_owned()]));
+        let prepared = PreparedKeywords::new(&[word.to_owned()]);
+        assert!(prepared.matches_folded(&fold_keyword(text)));
+        assert!(prepared.is_for(&[word.to_owned()]));
+        assert!(!prepared.is_for(&["changed".into()]));
     }
     assert!(!contains_keyword("a", &["a|b".into()]));
     assert!(!contains_keyword("i", &["İ".into()]));
