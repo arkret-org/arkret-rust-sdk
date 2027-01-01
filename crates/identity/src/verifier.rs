@@ -522,7 +522,9 @@ pub fn verify_native_with_binding(
 fn verify_account_proof_window(signed: &[u8], now: Timestamp) -> Result<(), BindingVerifyError> {
     #[derive(serde::Deserialize)]
     struct Window {
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         issued_at: Timestamp,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         expires_at: Timestamp,
     }
     let window: Window =

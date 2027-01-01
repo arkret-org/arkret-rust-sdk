@@ -393,6 +393,30 @@ fn verify_with_binding_round_trips() {
 }
 
 #[test]
+fn account_proof_window_requires_canonical_instants_at_both_ends() {
+    let now = Timestamp::from_utc_calendar(2026, 10, 1, 0, 0, 0).unwrap();
+    let window = serde_json::json!({
+        "issued_at": "2026-10-01T00:00:00.000Z",
+        "expires_at": "2026-10-01T00:05:00.000Z",
+    });
+    verify_account_proof_window(&serde_json::to_vec(&window).unwrap(), now).unwrap();
+    for field in ["issued_at", "expires_at"] {
+        for suffix in ["Z", ".000+00:00", ".000000Z"] {
+            let mut malformed = window.clone();
+            malformed[field] = window[field]
+                .as_str()
+                .unwrap()
+                .replace(".000Z", suffix)
+                .into();
+            assert!(matches!(
+                verify_account_proof_window(&serde_json::to_vec(&malformed).unwrap(), now),
+                Err(BindingVerifyError::AccountProofWindow)
+            ));
+        }
+    }
+}
+
+#[test]
 fn account_proof_checks_the_signed_challenge_window_only_for_account_binding() {
     let document = document(&format!("{}#key-1", did()));
     let binding = accepted_for(&document, DidBindingPurpose::AccountBinding);

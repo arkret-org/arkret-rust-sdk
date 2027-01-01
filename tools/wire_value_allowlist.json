@@ -132,21 +132,6 @@
       "adjudication": "manual"
     },
     {
-      "finding": "closed_dispatch:crates/models-kernel/src/authority_commit/committed.rs::validate:5fe83cea4507beba",
-      "category": "closed_dispatch",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "OrdinaryRealmBootstrapUnitSubmission and realm_bootstrap_profile_descriptor",
-      "owner_repository": "arkret-rust-sdk",
-      "owner": "arkret-models-kernel::authority_commit::committed",
-      "fingerprint": "sha256:9deb53d25c84d85925cfd24a0acc55f63910050ff26f92e9ee7fe4fdfa007f20",
-      "action": "Keep this check confined to the existing validation or projection boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The ordered slot check fixes the allowed event kinds before the validator inspects the signed Strand genesis object. This check neither creates nor rewrites the submitted event.",
-      "adjudication": "manual"
-    },
-    {
       "finding": "coauth/crates/account-types/src/passkey.rs::PasskeyAuthFinishRequestBody.assertion",
       "category": "public_value_field",
       "classification": "polymorphic_boundary",
@@ -218,6 +203,20 @@
       "adjudication": "manual"
     },
     {
+      "finding": "coauth/crates/admin-types/src/account_claims_admin.rs::ClaimRecord.payload",
+      "category": "public_value_field",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Coauth deployment claim record",
+      "owner_repository": "coauth",
+      "owner": "coauth-admin-types::account_claims_admin",
+      "fingerprint": "sha256:647222d58d6fe37628e358e427a76450bcab1d794a329b6939aea061f734b129",
+      "action": "Keep claim data inside the local admin projection. Interpret it only under the matching claim definition.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "ClaimRecord mirrors the provider-dependent payload of a stored organization claim for administrators."
+    },
+    {
       "finding": "coauth/crates/admin-types/src/audit_admin.rs::AuditEntry.details",
       "category": "public_value_field",
       "classification": "independent",
@@ -231,6 +230,20 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "Resource kind identifies the audited resource but does not select the supplementary audit context shape.",
       "adjudication": "manual"
+    },
+    {
+      "finding": "coauth/crates/admin-types/src/resource_models.rs::UpstreamProviderRequestBody.claims_imports",
+      "category": "public_value_field",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Coauth provider::ClaimsImports",
+      "owner_repository": "coauth",
+      "owner": "coauth-admin-types::resource_models",
+      "fingerprint": "sha256:647222d58d6fe37628e358e427a76450bcab1d794a329b6939aea061f734b129",
+      "action": "Require typed deserialization in the upstream OAuth provider handler before storing settings.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "The private admin transport passes provider configuration to the backend that owns ClaimsImports. The contract crate must remain independent of that backend."
     },
     {
       "finding": "coauth/crates/backend/src/handlers/account/agents/session_proof.rs::AgentSessionAuthorization.scope_details",
@@ -701,21 +714,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "codmin/src/pages/station.rs::Document.sections",
-      "category": "public_value_field",
-      "classification": "internal_or_fixture",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Codmin local Document rendering model",
-      "owner_repository": "codmin",
-      "owner": "codmin::pages::station",
-      "fingerprint": "sha256:f6e44662849f8b8781386371fbbc2df5944208144925271f1f5b43992785d529",
-      "action": "Retain only the exact reviewed local presentation, privacy probe or durable journal identity; never treat it as an independent protocol DTO or current authorization.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "Document is a Clone/Default UI model. section(title,&impl Serialize) converts already-typed administrative results into titled generic values for value_view; Document itself is not a wire Serialize/Deserialize/request/response type. Real reads remain the SDK/typed API result before this final presentation projection.",
-      "adjudication": "manual"
-    },
-    {
       "finding": "codmin/src/types/policy.rs::AdminPolicy.opaque_resource",
       "category": "public_value_field",
       "classification": "polymorphic_boundary",
@@ -854,6 +852,20 @@
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "coland/crates/contracts/src/admin/server.rs::HealthReport.checks",
+      "category": "public_value_field",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Coland deployment health diagnostics",
+      "owner_repository": "coland",
+      "owner": "coland-contracts::admin::server",
+      "fingerprint": "sha256:647222d58d6fe37628e358e427a76450bcab1d794a329b6939aea061f734b129",
+      "action": "Restrict checks to the operator health report and keep the public ServiceDescribe projection typed.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "The local health endpoint includes deployment-specific diagnostics from different probes."
     },
     {
       "finding": "coland/crates/contracts/src/admin/service_routes.rs::AdminServiceRouteQuarantine.diagnostic",
@@ -1172,62 +1184,6 @@
       "authority": "Value",
       "owner_repository": "coland",
       "owner": "coland-http::state::notification",
-      "fingerprint": "sha256:dec29575306dbc43c0c17b45ef3762c4344fdde2589929f4c1448eed839f9156",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "coland/crates/http/src/wire.rs::AuthBridgeExamples.register_device_request",
-      "category": "public_value_field",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "coland",
-      "owner": "coland-http::wire",
-      "fingerprint": "sha256:dec29575306dbc43c0c17b45ef3762c4344fdde2589929f4c1448eed839f9156",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "coland/crates/http/src/wire.rs::AuthBridgeExamples.session_grant_issue_request",
-      "category": "public_value_field",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "coland",
-      "owner": "coland-http::wire",
-      "fingerprint": "sha256:dec29575306dbc43c0c17b45ef3762c4344fdde2589929f4c1448eed839f9156",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "coland/crates/http/src/wire.rs::AuthBridgeExamples.unregister_device_request",
-      "category": "public_value_field",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "coland",
-      "owner": "coland-http::wire",
-      "fingerprint": "sha256:dec29575306dbc43c0c17b45ef3762c4344fdde2589929f4c1448eed839f9156",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "coland/crates/http/src/wire.rs::HealthReport.checks",
-      "category": "public_value_field",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "coland",
-      "owner": "coland-http::wire",
       "fingerprint": "sha256:dec29575306dbc43c0c17b45ef3762c4344fdde2589929f4c1448eed839f9156",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
@@ -3711,6 +3667,20 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
+      "finding": "inkson/src/presentation/context.rs::InksonContext.live_presence",
+      "category": "public_value_field",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Inkson transient Signal projection",
+      "owner_repository": "inkson",
+      "owner": "inkson::presentation::context",
+      "fingerprint": "sha256:5448d1ad132d23fac285714494cbd21ec0d74fe73b2d5b280294483068d1a0fc",
+      "action": "Keep the UI cache transient and scoped to received presence updates. Author outgoing Signals using the SDK.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "The presentation cage holds a revision and the received bodies for chat and roster refresh. It has no signed authoring role."
+    },
+    {
       "finding": "inkson/src/presentation/context.rs::InksonContext.restore_payload_cache",
       "category": "public_value_field",
       "classification": "internal_or_fixture",
@@ -3724,20 +3694,6 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "Writers cache the current authenticated list/projection result and, after unlock, the local aggregate of full original backups. Discovery is built by serializing the authoritative SDK KeysBackupsPage after bounded typed pagination/current-pointer equality. The hydrated aggregate is local UI/recovery input rather than that metadata wire page. Consumers decode current pointers/AccountId and full KeyBackup values, verify actual unlock/chain/summary/material and endpoint bindings before import. The context itself has no Serialize/Deserialize wire role, no standalone protocol shape or new type ownership.",
       "adjudication": "manual"
-    },
-    {
-      "finding": "inkson/src/state/projection/model.rs::ProjectionEvent.encrypted_payload",
-      "category": "public_value_field",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Option<serde_json::Value>",
-      "owner_repository": "inkson",
-      "owner": "inkson::state::projection::model",
-      "fingerprint": "sha256:2bc99b860ca486d74a1467488ba2539f1d015c8369c29bb6481917cbec440b88",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
       "finding": "inkson/src/state/projection_views.rs::RsvpRetainedWrite.entry",
@@ -3791,20 +3747,6 @@
       "owner_repository": "inkson",
       "owner": "inkson::state::types",
       "fingerprint": "sha256:52f44891f88f93e037343809262ffb26fb6113229aa9365620461b2992a70fb0",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "inkson/src/state/types.rs::ClientLocalState.presence_projection",
-      "category": "public_value_field",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Vec<Value>",
-      "owner_repository": "inkson",
-      "owner": "inkson::state::types",
-      "fingerprint": "sha256:28707f6f0b2ea190faaf03a44829a0e7d0b89711ebbe2192f3712e37acfe03a3",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
@@ -4006,20 +3948,6 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/http/src/routing/admin/collection.rs::admin_space_container_items:fb745ed2aa08e9c3",
-      "category": "json_authoring",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "coland",
-      "owner": "coland-http::routing::admin::collection",
-      "fingerprint": "sha256:5604d0eb8b99326259da306b3ace72e5b359dee48c5990bce43f0a32d1ff6030",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
       "finding": "json_authoring:coland/crates/http/src/routing/admin/media.rs::admin_get_realm_media_service:1d7a089e1d85c2e8",
       "category": "json_authoring",
       "classification": "polymorphic_boundary",
@@ -4114,20 +4042,6 @@
       "owner_repository": "coland",
       "owner": "coland-http::routing::interop::webrtc",
       "fingerprint": "sha256:09b059599b5fdbe2325188d303c933d050a1c8bf4f0c89ce03cf5e36d8ec60c5",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/http/src/routing/system/describe.rs::auth_bridge_describe:76fc7e33e59cf721",
-      "category": "json_authoring",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning device_id,signature",
-      "owner_repository": "coland",
-      "owner": "coland-http::routing::system::describe",
-      "fingerprint": "sha256:bf5d1f14ec5015be116055e9dd2e3f8f79b807888cfa5405a373e859979a9962",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
@@ -4666,6 +4580,20 @@
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
+    },
+    {
+      "finding": "json_authoring:garth/src/outbound/contract.rs::submission:c85b9a5b3ee52165",
+      "category": "json_authoring",
+      "classification": "internal_or_fixture",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Garth native outbound contract fixture",
+      "owner_repository": "garth",
+      "owner": "garth::outbound::contract",
+      "fingerprint": "sha256:c85b9a5b3ee5216540c488e033939ac40fe0abbbb58f12ab1d08dfdc06671362",
+      "action": "Restrict synthetic payload construction to native tests and the outbound-contract-tests feature.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This deterministic restart fixture converts test input into an SDK Event and finalizes it through AuthoredEvent before exercising the queue."
     },
     {
       "finding": "json_authoring:inkson/src/bin/inkson-wire/realm_fixture.rs::exact_current:fbd779188aea264f",
