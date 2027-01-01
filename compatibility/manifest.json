@@ -1177,12 +1177,12 @@
       ]
     },
     {
-      "id": "savfox.gateway-server.compile",
+      "id": "savfox.server.compile",
       "repository": "savfox",
       "category": "compile",
       "surface": {
         "kind": "type",
-        "name": "savfox Arkret gateway server integration"
+        "name": "savfox Arkret server integration"
       },
       "working_directory": "../savfox-ai/savfox",
       "command": [
@@ -1191,7 +1191,7 @@
         "-j",
         "4",
         "-p",
-        "savfox-gateway-server",
+        "savfox-server",
         "--all-targets",
         "--features",
         "arkret",
@@ -1199,12 +1199,12 @@
       ]
     },
     {
-      "id": "savfox.gateway-shared.compile",
+      "id": "savfox.channel-contract.compile",
       "repository": "savfox",
       "category": "compile",
       "surface": {
         "kind": "type",
-        "name": "savfox Arkret gateway shared integration"
+        "name": "savfox Arkret channel contract integration"
       },
       "working_directory": "../savfox-ai/savfox",
       "command": [
@@ -1213,7 +1213,7 @@
         "-j",
         "4",
         "-p",
-        "savfox-gateway-shared",
+        "savfox-channel-contract",
         "--all-targets",
         "--features",
         "arkret",
@@ -1221,12 +1221,12 @@
       ]
     },
     {
-      "id": "savfox.gateway-glory.compile-wasm",
+      "id": "savfox.ui.compile-wasm",
       "repository": "savfox",
       "category": "compile",
       "surface": {
         "kind": "type",
-        "name": "savfox Glory browser gateway protocol integration"
+        "name": "savfox browser UI protocol integration"
       },
       "working_directory": "../savfox-ai/savfox",
       "command": [
@@ -1235,7 +1235,7 @@
         "-j",
         "4",
         "-p",
-        "savfox-gateway-glory",
+        "savfox-ui",
         "--target",
         "wasm32-unknown-unknown",
         "--lib",
