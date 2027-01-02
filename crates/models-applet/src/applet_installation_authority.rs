@@ -473,64 +473,77 @@ impl AppletAuthorityMaterialResponseBody {
     pub fn validate_structural(&self) -> Result<()> {
         if !matches!(self.effective_scope, arkret_wire::ScopeRef::Realm { .. })
             || self.grant_events.len() > 64
-            || self.grant_events.is_empty() != self.current_states.is_empty()
             || self.current_states.len() > 256
+            || self.grant_events.is_empty() != self.current_states.is_empty()
         {
             return Err(WireError::Protocol(
-                "Applet authority material requires a Realm scope and grant Events".into(),
+                "Invalid Applet authority material scope or cardinality".into(),
             ));
         }
+        // Only an installation-only read of an inactive binding omits the original.
         if self.grant_events.is_empty()
             && matches!(
                 self.current_binding,
                 AppletInstallationCurrentBinding::Inactive
             )
         {
-            return if self.registration.is_none() {
-                Ok(())
-            } else {
-                Err(WireError::Protocol(
-                    "Inactive installation discloses a registration".into(),
-                ))
-            };
+            if self.registration.is_some() {
+                return Err(WireError::Protocol(
+                    "Inactive installation-only read disclosed a registration".into(),
+                ));
+            }
+            return Ok(());
         }
-        let registration = self
-            .registration
-            .as_ref()
-            .ok_or_else(|| WireError::Protocol("Missing Applet registration evidence".into()))?;
+        let registration = self.registration.as_ref().ok_or_else(|| {
+            WireError::Protocol("Applet material is missing its registration".into())
+        })?;
         registration.validate_structural()?;
         if registration.event.kind != EventKind::AppletRegistration
             || registration.event.scope_ref != self.effective_scope
+            || registration
+                .event
+                .payload
+                .get("applet_id")
+                .and_then(serde_json::Value::as_str)
+                != Some(self.applet_id.as_str())
+            || registration
+                .event
+                .payload
+                .get("service_id")
+                .and_then(serde_json::Value::as_str)
+                != Some(self.service_id.as_str())
         {
             return Err(WireError::Protocol(
-                "Applet registration differs from the requested scope".into(),
+                "Registration does not match Applet material".into(),
             ));
         }
         if self.grant_events.is_empty() {
             let AppletInstallationCurrentBinding::Active {
                 registration_ref,
-                registration_epoch,
                 service_id,
+                registration_epoch,
             } = &self.current_binding
             else {
-                return Err(WireError::Protocol("Missing active installation".into()));
+                unreachable!("inactive installation handled above")
             };
-            let payload: crate::AppletRegistrationPayload = registration.event.decode_payload()?;
-            if payload.applet_id != self.applet_id
-                || payload.service_id != self.service_id
-                || service_id != &self.service_id
-                || registration_epoch != &payload.registration_epoch
-                || registration_ref.event_id != registration.event.event_id
-                || registration_ref.commit_id != registration.commit.commit_id
-                || registration_ref.stream_ref != registration.commit.stream_ref
-                || registration_ref.stream_position != registration.commit.stream_position
+            if service_id != &self.service_id
                 || registration_ref.stream_ref
                     != (arkret_wire::StreamRef::Realm {
                         realm_id: self.effective_scope.require_realm_id()?.clone(),
                     })
+                || registration_ref.event_id != registration.event.event_id
+                || registration_ref.commit_id != registration.commit.commit_id
+                || registration_ref.stream_ref != registration.commit.stream_ref
+                || registration_ref.stream_position != registration.commit.stream_position
+                || registration
+                    .event
+                    .payload
+                    .get("registration_epoch")
+                    .and_then(serde_json::Value::as_str)
+                    != Some(registration_epoch.as_str())
             {
                 return Err(WireError::Protocol(
-                    "Active installation differs from the exact registration".into(),
+                    "Active installation differs from its registration".into(),
                 ));
             }
             return Ok(());
@@ -544,7 +557,7 @@ impl AppletAuthorityMaterialResponseBody {
             service_id,
             ..
         } = &self.current_binding
-            && (registration.event.payload.get("service_id").and_then(serde_json::Value::as_str) != Some(service_id.as_str())
+            && (&self.service_id != service_id
                 || !self.current_states.iter().any(|result| matches!(result,
                     ExactCurrentStateReadResponseBody::Present { effective_stream_head, .. }
                     if effective_stream_head.stream_ref == registration_ref.stream_ref

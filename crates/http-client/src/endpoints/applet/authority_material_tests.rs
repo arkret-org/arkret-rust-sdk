@@ -147,6 +147,29 @@ fn fixture() -> (
 }
 
 #[test]
+fn inactive_installation_only_omits_registration_and_rejects_disclosure() {
+    let (applet, mut request, mut material) = fixture();
+    let historical = request.clone();
+    request.grant_ids.clear();
+    assert!(material.validate_for_request(&applet, &request).is_err());
+    material.grant_events.clear();
+    assert!(material.validate_for_request(&applet, &request).is_err());
+    material.current_states.clear();
+    assert!(material.validate_for_request(&applet, &request).is_err());
+    material.registration = None;
+    material.validate_for_request(&applet, &request).unwrap();
+    assert!(material.validate_for_request(&applet, &historical).is_err());
+    let mut value = serde_json::to_value(&material).unwrap();
+    assert!(value.get("registration").is_none());
+    serde_json::from_value::<AppletAuthorityMaterialResponseBody>(value.clone())
+        .unwrap()
+        .validate_for_request(&applet, &request)
+        .unwrap();
+    value["registration"] = serde_json::Value::Null;
+    assert!(serde_json::from_value::<AppletAuthorityMaterialResponseBody>(value).is_err());
+}
+
+#[test]
 fn material_read_matches_exact_requested_grants_without_requiring_an_active_installation() {
     let (applet, request, outcome) = fixture();
     outcome.validate_for_request(&applet, &request).unwrap();
@@ -278,21 +301,4 @@ fn realm_material_binds_governance_and_exact_resources() {
             .validate_for_request(&applet, &request)
             .is_err()
     );
-}
-
-#[test]
-fn installation_only_inactive_omits_registration_and_never_lists_grants() {
-    let (applet, mut request, mut outcome) = fixture();
-    request.grant_ids.clear();
-    assert!(outcome.validate_for_request(&applet, &request).is_err());
-    outcome.grant_events.clear();
-    assert!(outcome.validate_for_request(&applet, &request).is_err());
-    outcome.current_states.clear();
-    assert!(outcome.validate_for_request(&applet, &request).is_err());
-    outcome.registration = None;
-    outcome.validate_for_request(&applet, &request).unwrap();
-    let mut wire = serde_json::to_value(&outcome).unwrap();
-    assert!(wire.get("registration").is_none());
-    wire["registration"] = serde_json::Value::Null;
-    assert!(serde_json::from_value::<AppletAuthorityMaterialResponseBody>(wire).is_err());
 }
