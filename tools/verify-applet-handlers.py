@@ -25,8 +25,14 @@ OPERATIONS = {
     "ping": "ak.edge.applet.read.ping.v1",
     "describe": "ak.edge.applet.read.describe.v1",
     "resolve_actor": "ak.edge.applet.actor.read.resolve.v1",
-    "resolve_realm": "ak.edge.applet.realm.read.resolve.v1",
-    "resolve_protocol": "ak.edge.applet.protocol.resource.get.v1",
+}
+
+# These three reads need a verified installation scope before any handler
+# output can receive execution credit. Legacy lookups do not exercise it.
+SCOPED_READS = {
+    "ak.edge.applet.realm.read.resolve.v1",
+    "ak.edge.applet.protocol.resource.get.v1",
+    "ak.edge.applet.third_party_location.read.resolve.v1",
 }
 
 
@@ -67,6 +73,9 @@ def snapshot() -> dict:
 def verify_interfaces() -> None:
     entries = json.loads(REGISTRY.read_bytes())["operation_registry"]["operations"]
     evidence = json.loads(EVIDENCE.read_bytes())["operations"]
+    for operation in SCOPED_READS:
+        if sum(row["operation"] == operation for row in entries) != 1:
+            raise ValueError(f"missing or ambiguous scoped read {operation}")
     for method, operation in OPERATIONS.items():
         reference = f"crates/server/src/applet.rs::AppletHandler::{method}"
         if (sum(row["operation"] == operation for row in entries) != 1
@@ -119,7 +128,7 @@ def run() -> None:
     verify_interfaces()
     binary = build()
     binary_hash = digest(binary)
-    root = SDK / "artifacts/coverage-evidence"
+    root = SDK.parent / "cotest/artifacts/applet-handler-coverage"
     root.mkdir(parents=True, exist_ok=True)
     run_dir = Path(tempfile.mkdtemp(prefix="applet-", dir=root))
     tests = []
@@ -136,6 +145,7 @@ def run() -> None:
         raise ValueError("source or executable changed during verification")
     receipt = run_dir / "receipt.json"
     data = {"scope": "direct AppletHandler reads with fixture resolver",
+            "unverified_scoped_reads": sorted(SCOPED_READS),
             "sources": before, "build": BUILD, "binary_sha256": binary_hash, "passed": tests}
     receipt.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     print(f"{len(tests)} direct handler tests passed: {receipt}")

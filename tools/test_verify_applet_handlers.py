@@ -26,6 +26,15 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 128 filtered out; fi
 
 
 class HandlerReceiptTests(unittest.TestCase):
+    def test_unscoped_lookups_cannot_supply_installation_evidence(self):
+        checks.verify_interfaces()
+        self.assertEqual(checks.SCOPED_READS, {
+            "ak.edge.applet.realm.read.resolve.v1",
+            "ak.edge.applet.protocol.resource.get.v1",
+            "ak.edge.applet.third_party_location.read.resolve.v1",
+        })
+        self.assertTrue(checks.SCOPED_READS.isdisjoint(checks.OPERATIONS.values()))
+
     def test_exact_result(self):
         checks.verify_result("ping", RESULT.replace("\n", "\r\n"))
 

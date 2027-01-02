@@ -13,11 +13,6 @@
         "crates/models-applet/src/applet_models/actor_view_tests.rs::ghost_lookup_preserves_exact_tuple_and_closed_presence"
       ]
     },
-    "ak.edge.applet.protocol.resource.get.v1": {
-      "interface": [
-        "crates/server/src/applet.rs::AppletHandler::resolve_protocol"
-      ]
-    },
     "ak.edge.applet.read.describe.v1": {
       "interface": [
         "crates/server/src/applet.rs::AppletHandler::describe"
@@ -35,9 +30,6 @@
       ]
     },
     "ak.edge.applet.realm.read.resolve.v1": {
-      "interface": [
-        "crates/server/src/applet.rs::AppletHandler::resolve_realm"
-      ],
       "model_test": [
         "crates/models-applet/src/applet_models/actor_view_tests.rs::applet_view_existence_branches_are_closed"
       ]

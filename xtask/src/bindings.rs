@@ -4,18 +4,28 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
 use syn::visit::{self, Visit};
-use syn::{Expr, ExprMethodCall, ImplItem, Item, Type, Visibility};
+use syn::{Expr, ImplItem, Item, Type, Visibility};
 
 use crate::Result;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 enum Target {
     Parameter,
     Registered(String),
 }
 
+#[derive(Clone, PartialEq)]
+enum Request {
+    Operation(Target),
+    Helper(String, Option<Target>),
+}
+
 #[derive(Default)]
 struct Operations {
+    requests: BTreeMap<String, Request>,
+    reassigned: BTreeSet<String>,
+    builder: bool,
+    depth: usize,
     direct: BTreeSet<String>,
     forwarded: BTreeSet<String>,
     locals: BTreeMap<String, Target>,
@@ -71,18 +81,60 @@ fn operation(mut arg: &Expr, locals: &BTreeMap<String, Target>) -> Option<Target
 }
 
 impl Operations {
-    fn helper(&mut self, expr: &Expr) {
-        if let Expr::MethodCall(call) = expr
-            && matches!(&*call.receiver, Expr::Path(p) if p.path.is_ident("self"))
-        {
-            let name = call.method.to_string();
-            self.helpers.insert(name.clone());
-            if let Some(Target::Registered(id)) = call
-                .args
-                .first()
-                .and_then(|arg| operation(arg, &self.locals))
-            {
-                self.arguments.insert((name, id));
+    fn request(&self, expr: &Expr) -> Option<Request> {
+        match expr {
+            Expr::Try(inner) => self.request(&inner.expr),
+            Expr::Paren(inner) => self.request(&inner.expr),
+            Expr::Path(path) => self
+                .requests
+                .get(&path.path.get_ident()?.to_string())
+                .cloned(),
+            Expr::Call(call) if matches!(&*call.func, Expr::Path(p) if p.path.is_ident("Ok")) => {
+                self.request(call.args.first()?)
+            }
+            Expr::MethodCall(call) => {
+                let name = call.method.to_string();
+                if matches!(
+                    name.as_str(),
+                    "header" | "headers" | "body" | "query" | "timeout"
+                ) {
+                    return self.request(&call.receiver);
+                }
+                if !self.client(&call.receiver) {
+                    return None;
+                }
+                let target = call
+                    .args
+                    .first()
+                    .and_then(|arg| operation(arg, &self.locals));
+                match name.as_str() {
+                    "operation_request" | "service_request" | "public_request"
+                    | "request_unbounded" | "peer_request" => target.map(Request::Operation),
+                    "canonical_json_body" | "apply_request_options" => {
+                        self.request(call.args.first()?)
+                    }
+                    _ => Some(Request::Helper(name, target)),
+                }
+            }
+            _ => None,
+        }
+    }
+
+    fn client(&self, receiver: &Expr) -> bool {
+        matches!(receiver, Expr::Path(path) if path.path.get_ident().is_some_and(|id| id == "self" || self.clones.contains(&id.to_string())))
+    }
+
+    fn credit(&mut self, request: Request) {
+        match request {
+            Request::Operation(Target::Parameter) => self.forwards_parameter = true,
+            Request::Operation(Target::Registered(id)) => {
+                self.direct.insert(id);
+            }
+            Request::Helper(name, target) => {
+                if let Some(Target::Registered(id)) = target {
+                    self.arguments.insert((name.clone(), id));
+                }
+                self.helpers.insert(name);
             }
         }
     }
@@ -91,6 +143,8 @@ impl Operations {
 impl<'ast> Visit<'ast> for Operations {
     fn visit_item(&mut self, _: &Item) {}
     fn visit_block(&mut self, block: &'ast syn::Block) {
+        self.depth += 1;
+        let outer_requests = self.requests.clone();
         let outer = self.locals.clone();
         let outer_clones = self.clones.clone();
         for statement in &block.stmts {
@@ -108,6 +162,14 @@ impl<'ast> Visit<'ast> for Operations {
                         .init
                         .as_ref()
                         .and_then(|init| operation(&init.expr, &self.locals));
+                    let planned = local
+                        .init
+                        .as_ref()
+                        .and_then(|init| self.request(&init.expr));
+                    self.requests.remove(&name);
+                    if let Some(request) = planned {
+                        self.requests.insert(name.clone(), request);
+                    }
                     self.locals.remove(&name);
                     self.clones.remove(&name);
                     if let Some(init) = &local.init
@@ -131,11 +193,27 @@ impl<'ast> Visit<'ast> for Operations {
                 break;
             }
         }
+        if self.builder
+            && self.depth == 1
+            && !block
+                .stmts
+                .iter()
+                .any(|s| matches!(s, syn::Stmt::Expr(Expr::Return(_), _)))
+            && let Some(syn::Stmt::Expr(expr, None)) = block.stmts.last()
+            && let Some(request) = self.request(expr)
+        {
+            self.credit(request);
+        }
+        self.depth -= 1;
+        self.requests = outer_requests;
+        self.requests
+            .retain(|name, _| !self.reassigned.contains(name));
         self.locals = outer;
         self.clones = outer_clones;
     }
 
     fn visit_pat_ident(&mut self, pat: &syn::PatIdent) {
+        self.requests.remove(&pat.ident.to_string());
         self.locals.remove(&pat.ident.to_string());
         self.clones.remove(&pat.ident.to_string());
         visit::visit_pat_ident(self, pat);
@@ -145,17 +223,24 @@ impl<'ast> Visit<'ast> for Operations {
         if let Expr::Path(path) = &*expr.left
             && let Some(id) = path.path.get_ident()
         {
-            self.clones.remove(&id.to_string());
+            let name = id.to_string();
+            // Header/query decoration preserves the same planned request.
+            // An unknown replacement inside any branch invalidates that evidence.
+            if self.request(&expr.right).as_ref() != self.requests.get(&name) {
+                self.requests.remove(&name);
+                self.reassigned.insert(name.clone());
+            }
+            self.locals.remove(&name);
+            self.clones.remove(&name);
         }
         visit::visit_expr_assign(self, expr);
     }
 
-    fn visit_expr_closure(&mut self, _: &'ast syn::ExprClosure) {}
+    // A nested async block builds a future. Visiting its body would credit
+    // sends even when the future is discarded without being polled.
+    fn visit_expr_async(&mut self, _: &'ast syn::ExprAsync) {}
 
-    fn visit_expr_try(&mut self, expr: &'ast syn::ExprTry) {
-        self.helper(&expr.expr);
-        visit::visit_expr_try(self, expr);
-    }
+    fn visit_expr_closure(&mut self, _: &'ast syn::ExprClosure) {}
 
     fn visit_expr_if(&mut self, branch: &syn::ExprIf) {
         match literal_bool(&branch.cond) {
@@ -176,7 +261,35 @@ impl<'ast> Visit<'ast> for Operations {
     }
 
     fn visit_expr_await(&mut self, expr: &syn::ExprAwait) {
-        self.helper(&expr.base);
+        if let Expr::MethodCall(call) = &*expr.base
+            && self.client(&call.receiver)
+        {
+            let name = call.method.to_string();
+            let target = call
+                .args
+                .first()
+                .and_then(|arg| operation(arg, &self.locals));
+            let request = match name.as_str() {
+                "peer_json"
+                | "get_operation"
+                | "post_protocol_replay_safe"
+                | "send_operation"
+                | "send_operation_with_options" => target.map(Request::Operation),
+                "send_response"
+                | "send_json"
+                | "send_json_limited"
+                | "send_json_for_scenario"
+                | "send_json_protocol_replay_safe"
+                | "send_json_protocol_replay_safe_for_scenario"
+                | "execute_direct_blob_read"
+                | "execute_with_replay_policy"
+                | "execute" => call.args.first().and_then(|arg| self.request(arg)),
+                _ => Some(Request::Helper(name, target)),
+            };
+            if let Some(request) = request {
+                self.credit(request);
+            }
+        }
         if let Expr::MethodCall(call) = &*expr.base
             && let Expr::Field(field) = &*call.receiver
             && matches!(&field.member, syn::Member::Named(id) if id == "client")
@@ -185,37 +298,6 @@ impl<'ast> Visit<'ast> for Operations {
             self.forwarded.insert(call.method.to_string());
         }
         visit::visit_expr_await(self, expr);
-    }
-
-    fn visit_expr_method_call(&mut self, call: &ExprMethodCall) {
-        if matches!(
-            call.method.to_string().as_str(),
-            "peer_json"
-                | "peer_request"
-                | "get_operation"
-                | "post_protocol_replay_safe"
-                | "send_operation"
-                | "send_operation_with_options"
-                | "operation_request"
-                | "service_request"
-                | "public_request"
-                | "request_unbounded"
-        ) && let Expr::Path(receiver) = &*call.receiver
-            && let Some(id) = receiver.path.get_ident()
-            && (id == "self" || self.clones.contains(&id.to_string()))
-            && let Some(operation) = call
-                .args
-                .first()
-                .and_then(|arg| operation(arg, &self.locals))
-        {
-            match operation {
-                Target::Parameter => self.forwards_parameter = true,
-                Target::Registered(id) => {
-                    self.direct.insert(id);
-                }
-            }
-        }
-        visit::visit_expr_method_call(self, call);
     }
 }
 
@@ -247,7 +329,10 @@ fn bindings(
             {
                 continue;
             }
-            let mut operations = Operations::default();
+            let mut operations = Operations {
+                builder: method.sig.asyncness.is_none(),
+                ..Default::default()
+            };
             if let Some(syn::FnArg::Typed(arg)) = method.sig.inputs.iter().nth(1)
                 && let syn::Pat::Ident(param) = &*arg.pat
             {
@@ -259,7 +344,10 @@ fn bindings(
             let public =
                 matches!(method.vis, Visibility::Public(_)) && method.sig.asyncness.is_some();
             let name = method.sig.ident.to_string();
-            if owner == "Client" && matches!(method.vis, Visibility::Restricted(_)) {
+            if owner == "Client"
+                && !operations.builder
+                && matches!(method.vis, Visibility::Restricted(_))
+            {
                 for (_, wrapper) in delegated.iter().filter(|(target, _)| target == &name) {
                     found.extend(
                         operations
@@ -362,7 +450,17 @@ fn collects_only_public_direct_transport_calls() {
         r#"
         impl Client {
             pub async fn page(&self) {
-                self.operation_request(bind(Operation::ListV1, id)?)?;
+                let builder = self.operation_request(bind(Operation::ListV1, id)?)?;
+                self.send_response(builder).await?;
+                self.operation_request(Operation::NotSentV1)?;
+                let mut replaced = self.operation_request(Operation::ReplacedV1)?;
+                if condition { replaced = other(); }
+                self.send_json(replaced).await?;
+                let mut kept = self.operation_request(Operation::KeptV1)?;
+                kept = kept.query(&pairs);
+                self.send_json(kept).await?;
+                self.send_operation(Operation::NotAwaitedV1, body);
+                let _ = async { self.send_operation(Operation::DroppedFutureV1, body).await };
                 other.send_operation(Operation::UnrelatedV1, body);
                 if false { self.operation_request(Operation::NeverV1); }
                 fn nested() { self.operation_request(Operation::NestedV1); }
@@ -376,7 +474,13 @@ fn collects_only_public_direct_transport_calls() {
         &BTreeSet::new(),
     )
     .unwrap();
-    assert_eq!(found, BTreeSet::from([("ListV1".into(), "page".into())]));
+    assert_eq!(
+        found,
+        BTreeSet::from([
+            ("ListV1".into(), "page".into()),
+            ("KeptV1".into(), "page".into())
+        ])
+    );
 }
 
 #[test]
@@ -407,12 +511,16 @@ fn follows_consumed_helpers_and_immutable_paths_only() {
             async fn forward(&self, target: Operation) {
                 let (a, b) = self.credentials();
                 let target = target.into();
-                self.service_request(target)?;
+                self.send_response(self.service_request(target)?).await?;
             }
             fn parameters(&self) {
                 self.request_unbounded(Operation::StreamV1)
             }
+            fn unused(&self) { self.request_unbounded(Operation::DroppedV1) }
             async fn stream(&self) {
+                let dropped = self.unused()?;
+                self.send_response(dropped);
+                self.unused()?;
                 self.send_response(self.parameters()?).await
             }
             async fn ignores(&self, op: Operation) { let op = other(); self.service_request(op)?; }
@@ -460,7 +568,7 @@ fn internal_transport_requires_a_public_awaited_wrapper() {
     .unwrap();
     let found = bindings(
         "impl Client {
-        pub(crate) async fn fetch(&self) { self.operation_request(Operation::FetchV1) }
+        pub(crate) async fn fetch(&self) { self.send_response(self.operation_request(Operation::FetchV1)?).await }
         pub(crate) async fn hidden(&self) { self.operation_request(Operation::HiddenV1) }
     }",
         "Client",
