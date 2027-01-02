@@ -316,8 +316,12 @@ impl Client {
                 "Applet material belongs to another authenticated Service".into(),
             ));
         }
+        // Validation only permits omitted registration on inactive installation-only reads.
+        let Some(original) = &material.registration else {
+            return Ok(material);
+        };
         let registration: arkret_models_applet::AppletRegistrationPayload =
-            material.registration.event.decode_payload()?;
+            original.event.decode_payload()?;
         if &registration.applet_id != applet_id || registration.service_id != material.service_id {
             return Err(crate::Error::Protocol(
                 "Applet material registration belongs to another Applet or Service".into(),

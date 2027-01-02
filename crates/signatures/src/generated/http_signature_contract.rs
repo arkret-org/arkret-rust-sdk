@@ -63,10 +63,6 @@ const SERVICE_TO_SERVICE_V1_CONDITIONAL_COMPONENTS:
         component: "mimi-room-uri",
         condition: "MIMI strand update, strand notify, message submit or key material request",
     },
-    HttpSignatureConditionalComponentDescriptor {
-        component: "@query",
-        condition: "ak.self.agent.resource.get.v1 with authorization_event_id",
-    },
 ];
 const CLIENT_SESSION_POP_V1_CONDITIONAL_COMPONENTS:
     &[HttpSignatureConditionalComponentDescriptor] = &[
@@ -129,6 +125,7 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.edge.applet.authority_material.read.resolve.v1",
             "ak.edge.applet.configuration.command.execute.v1",
             "ak.edge.applet.ghost.read.resolve.v1",
+            "ak.edge.applet.protocol.resource.get.v1",
             "ak.edge.applet.read.ping.v1",
             "ak.edge.applet.realm.read.resolve.v1",
             "ak.edge.applet.third_party_location.read.resolve.v1",
@@ -176,18 +173,8 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.peer.realm_join.read.bootstrap.v1",
             "ak.peer.realm_join.read.preview.v1",
             "ak.peer.signal.command.relay.v1",
-            "ak.self.blob.resource.get.v1",
-            "ak.self.blob.resource.head.v1",
-            "ak.self.committed_event.resource.get.v1",
-            "ak.self.committed_event.stream.subscribe.v1",
-            "ak.self.current_state.read.exact.v1",
             "ak.self.events.command.submit.v1",
-            "ak.self.keys.keypackages.command.claim.v1",
-            "ak.self.keys.keypackages.command.consume.v1",
             "ak.self.realm_actor.material.read.resolve.v1",
-            "ak.self.realm_state_snapshot.head.read.resolve.v1",
-            "ak.self.realm_state_snapshot.resource.get.v1",
-            "ak.self.security_transaction.resource.get.v1",
         ],
     },
     HttpSignatureScenarioDescriptor {

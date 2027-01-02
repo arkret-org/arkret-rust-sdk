@@ -561,11 +561,14 @@ const RESPONSES_200_79A3BE82E37E: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
-// - ak.edge.applet.protocol.resource.get.v1
-const RESPONSES_200_84BF7AAC654C: &[HttpResponseDescriptor] = &[
+// - ak.open.invite_locator.read.resolve.v1
+const RESPONSES_200_86BA9552FABA: &[HttpResponseDescriptor] = &[
     ok_empty(200),
     problem(400),
     problem(401),
+    problem(413),
+    problem(415),
+    problem(422),
     problem(500),
     HttpResponseDescriptor {
         status: 503,
@@ -576,15 +579,24 @@ const RESPONSES_200_84BF7AAC654C: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
-// - ak.open.invite_locator.read.resolve.v1
-const RESPONSES_200_86BA9552FABA: &[HttpResponseDescriptor] = &[
+// - ak.edge.applet.protocol.resource.get.v1
+// - ak.edge.applet.realm.read.resolve.v1
+// - ak.edge.applet.third_party_location.read.resolve.v1
+const RESPONSES_200_873FDA805328: &[HttpResponseDescriptor] = &[
     ok_empty(200),
     problem(400),
     problem(401),
-    problem(413),
-    problem(415),
+    problem(403),
+    problem(404),
     problem(422),
+    HttpResponseDescriptor {
+        status: 429,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &["Retry-After"],
+    },
     problem(500),
+    problem(501),
     HttpResponseDescriptor {
         status: 503,
         problem_body: true,
@@ -750,8 +762,6 @@ const RESPONSES_200_A010FAE2242A: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
-// - ak.edge.applet.realm.read.resolve.v1
-// - ak.edge.applet.third_party_location.read.resolve.v1
 // - ak.self.account.read.viewer.v1
 const RESPONSES_200_B6FA66FCDFEC: &[HttpResponseDescriptor] = &[
     ok_empty(200),
@@ -1007,11 +1017,11 @@ impl ServiceOperationId {
             Self::EdgeAppletAuthorityMaterialReadResolveV1 => RESPONSES_200_03AE15CAA29E,
             Self::EdgeAppletConfigurationCommandExecuteV1 => RESPONSES_200_C1DE4475F324,
             Self::EdgeAppletGhostReadResolveV1 => RESPONSES_200_79A3BE82E37E,
-            Self::EdgeAppletProtocolResourceGetV1 => RESPONSES_200_84BF7AAC654C,
+            Self::EdgeAppletProtocolResourceGetV1 => RESPONSES_200_873FDA805328,
             Self::EdgeAppletReadDescribeV1 => RESPONSES_200_8A9FA875F7F8,
             Self::EdgeAppletReadPingV1 => RESPONSES_200_3FB9D1FFD36B,
-            Self::EdgeAppletRealmReadResolveV1 => RESPONSES_200_B6FA66FCDFEC,
-            Self::EdgeAppletThirdPartyLocationReadResolveV1 => RESPONSES_200_B6FA66FCDFEC,
+            Self::EdgeAppletRealmReadResolveV1 => RESPONSES_200_873FDA805328,
+            Self::EdgeAppletThirdPartyLocationReadResolveV1 => RESPONSES_200_873FDA805328,
             Self::EdgeAppletTransactionCommandSubmitV1 => RESPONSES_200_FE702134D355,
             Self::EdgeCaptureBlobCommandUploadV1 => RESPONSES_200_39DE146151A8,
             Self::EdgePushCommandNotifyV1 => RESPONSES_200_FE702134D355,
