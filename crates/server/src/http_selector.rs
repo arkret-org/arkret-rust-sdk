@@ -113,8 +113,7 @@ mod tests {
                 mask == ANONYMOUS,
                 matches!(
                     op,
-                    EdgeAppletProtocolResourceGetV1
-                        | EdgeAppletReadDescribeV1
+                    EdgeAppletReadDescribeV1
                         | FindDirectoryReadDescribeV1
                         | GateAccountErasureRequestCommandRecoverV1
                         | GateStationEndpointReconfirmationCommandExchangeV1
@@ -162,7 +161,15 @@ mod tests {
                 mask & ANONYMOUS != 0
             );
         }
-        assert_eq!(public, 12);
+        assert_eq!(public, 11);
+        for operation in [
+            EdgeAppletProtocolResourceGetV1,
+            EdgeAppletRealmReadResolveV1,
+            EdgeAppletThirdPartyLocationReadResolveV1,
+        ] {
+            assert_eq!(allowed(operation), SERVICE);
+            assert_eq!(check(operation, [], false, false), Err(SignatureRequired));
+        }
         assert_eq!(allowed(OpenDevicePairingReadResolveV1), ANONYMOUS | SESSION);
     }
 
