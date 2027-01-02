@@ -119,13 +119,13 @@ fn fixture() -> (
         applet_id: applet.clone(),
         service_id: "ak:did_core:web:applet.example".parse().unwrap(),
         effective_scope: effect_scope.clone(),
-        registration: AppletCommittedEvent {
+        registration: Some(AppletCommittedEvent {
             event: registration,
             commit: registration_commit,
             producer_device_evidence: None,
 
             producer_signer_fact: None,
-        },
+        }),
         grant_events: vec![AppletCommittedEvent {
             event: grant,
             commit: grant_commit,
@@ -144,6 +144,27 @@ fn fixture() -> (
         },
         outcome,
     )
+}
+
+#[test]
+fn inactive_installation_only_omits_registration_and_rejects_disclosure() {
+    let (applet, mut request, mut material) = fixture();
+    let historical = request.clone();
+    request.grant_ids.clear();
+    material.grant_events.clear();
+    material.current_states.clear();
+    assert!(material.validate_for_request(&applet, &request).is_err());
+    material.registration = None;
+    material.validate_for_request(&applet, &request).unwrap();
+    assert!(material.validate_for_request(&applet, &historical).is_err());
+    let mut value = serde_json::to_value(&material).unwrap();
+    assert!(value.get("registration").is_none());
+    serde_json::from_value::<AppletAuthorityMaterialResponseBody>(value.clone())
+        .unwrap()
+        .validate_for_request(&applet, &request)
+        .unwrap();
+    value["registration"] = serde_json::Value::Null;
+    assert!(serde_json::from_value::<AppletAuthorityMaterialResponseBody>(value).is_err());
 }
 
 #[test]
@@ -197,8 +218,20 @@ fn active_binding_keeps_same_scope_cut_and_service_but_can_renew_the_historical_
     let original = &outcome.grant_events[0].commit;
     outcome.current_binding = AppletInstallationCurrentBinding::Active {
         registration_ref: arkret_wire::CommittedEventRef {
-            event_id: outcome.registration.event.event_id.clone(),
-            commit_id: outcome.registration.commit.commit_id.clone(),
+            event_id: outcome
+                .registration
+                .as_ref()
+                .unwrap()
+                .event
+                .event_id
+                .clone(),
+            commit_id: outcome
+                .registration
+                .as_ref()
+                .unwrap()
+                .commit
+                .commit_id
+                .clone(),
             stream_ref: original.stream_ref.clone(),
             stream_position: 0,
         },

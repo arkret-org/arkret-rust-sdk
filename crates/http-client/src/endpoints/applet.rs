@@ -316,8 +316,12 @@ impl Client {
                 "Applet material belongs to another authenticated Service".into(),
             ));
         }
+        let Some(original) = material.registration.as_ref() else {
+            // validate_for_request only permits absence for an inactive installation-only read.
+            return Ok(material);
+        };
         let registration: arkret_models_applet::AppletRegistrationPayload =
-            material.registration.event.decode_payload()?;
+            original.event.decode_payload()?;
         if &registration.applet_id != applet_id || registration.service_id != material.service_id {
             return Err(crate::Error::Protocol(
                 "Applet material registration belongs to another Applet or Service".into(),

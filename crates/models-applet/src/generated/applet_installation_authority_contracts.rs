@@ -25,8 +25,13 @@ pub struct AppletAuthorityMaterialResponseBody {
     pub applet_id: arkret_wire::AppletId,
     pub service_id: arkret_wire::DidCoreId,
     pub effective_scope: arkret_wire::ScopeRef,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub registration: AppletCommittedEvent,
+    pub registration: Option<AppletCommittedEvent>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
     pub grant_events: Vec<AppletCommittedEvent>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]

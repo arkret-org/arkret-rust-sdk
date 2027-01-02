@@ -34,15 +34,27 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     // ak.edge.applet.ghost.read.resolve.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.edge.applet.protocol.resource.get.v1
-    &[],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::SchemaViolation),
+        OperationSpecificError::Reason(ReasonCode::UnsupportedFeature),
+    ],
     // ak.edge.applet.read.describe.v1
     &[],
     // ak.edge.applet.read.ping.v1
     &[],
     // ak.edge.applet.realm.read.resolve.v1
-    &[],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::SchemaViolation),
+        OperationSpecificError::Reason(ReasonCode::UnsupportedFeature),
+    ],
     // ak.edge.applet.third_party_location.read.resolve.v1
-    &[],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::SchemaViolation),
+        OperationSpecificError::Reason(ReasonCode::UnsupportedFeature),
+    ],
     // ak.edge.applet.transaction.command.submit.v1
     &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
@@ -2344,6 +2356,19 @@ pub(crate) const RECOVERY_RULES: &[crate::recovery::Rule] = &[
         automatic: true,
     },
     crate::recovery::Rule {
+        operation: "ak.edge.applet.protocol.resource.get.v1",
+        mode: "http_signature",
+        status: 401,
+        code: "auth_expired",
+        reason: Some("signature_window_invalid"),
+        kind: None,
+        entry: None,
+        request: &[],
+        response: &[],
+        action: "refresh_auth_and_retry",
+        automatic: true,
+    },
+    crate::recovery::Rule {
         operation: "ak.edge.applet.read.ping.v1",
         mode: "http_signature",
         status: 401,
@@ -4179,19 +4204,6 @@ pub(crate) const RECOVERY_RULES: &[crate::recovery::Rule] = &[
     crate::recovery::Rule {
         operation: "ak.self.security_transaction.command.create.v1",
         mode: "session_http_signature",
-        status: 401,
-        code: "auth_expired",
-        reason: Some("signature_window_invalid"),
-        kind: None,
-        entry: None,
-        request: &[],
-        response: &[],
-        action: "refresh_auth_and_retry",
-        automatic: true,
-    },
-    crate::recovery::Rule {
-        operation: "ak.self.security_transaction.resource.get.v1",
-        mode: "http_signature",
         status: 401,
         code: "auth_expired",
         reason: Some("signature_window_invalid"),
