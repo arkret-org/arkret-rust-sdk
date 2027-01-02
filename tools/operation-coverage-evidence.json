@@ -3,6 +3,14 @@
     "ak.edge.applet.actor.read.resolve.v1": {
       "interface": [
         "crates/server/src/applet.rs::AppletHandler::resolve_actor"
+      ],
+      "model_test": [
+        "crates/models-applet/src/applet_models/actor_view_tests.rs::applet_actor_view_preserves_exact_realm_identity"
+      ]
+    },
+    "ak.edge.applet.ghost.read.resolve.v1": {
+      "model_test": [
+        "crates/models-applet/src/applet_models/actor_view_tests.rs::ghost_lookup_preserves_exact_tuple_and_closed_presence"
       ]
     },
     "ak.edge.applet.protocol.resource.get.v1": {
@@ -13,16 +21,25 @@
     "ak.edge.applet.read.describe.v1": {
       "interface": [
         "crates/server/src/applet.rs::AppletHandler::describe"
+      ],
+      "model_test": [
+        "crates/models-discovery/src/service_description/tests.rs::independent_applet_execution_is_discovered_without_station_role"
       ]
     },
     "ak.edge.applet.read.ping.v1": {
       "interface": [
         "crates/server/src/applet.rs::AppletHandler::ping"
+      ],
+      "model_test": [
+        "crates/models-applet/tests/applet_registration.rs::applet_ping_consumes_protocol_version_bootstrap"
       ]
     },
     "ak.edge.applet.realm.read.resolve.v1": {
       "interface": [
         "crates/server/src/applet.rs::AppletHandler::resolve_realm"
+      ],
+      "model_test": [
+        "crates/models-applet/src/applet_models/actor_view_tests.rs::applet_view_existence_branches_are_closed"
       ]
     },
     "ak.edge.applet.transaction.command.submit.v1": {
@@ -37,6 +54,164 @@
         "crates/server/src/idempotency.rs::mismatched_body_digest_or_anchor_is_duplicate_conflict"
       ]
     },
+    "ak.edge.push.command.notify.v1": {
+      "model_test": [
+        "crates/http-client/src/endpoints/push.rs::notify_binds_idempotency_and_exact_service_identities_in_signature"
+      ]
+    },
+    "ak.find.directory.read.describe.v1": {
+      "model_test": [
+        "crates/models-discovery/src/service_description/tests.rs::directory_service_requires_nonempty_resource_kinds"
+      ]
+    },
+    "ak.find.directory.realm.read.resolve.v1": {
+      "model_test": [
+        "crates/http-client/tests/describe_roles.rs::directory_queries_use_public_operations_without_changing_typed_bodies"
+      ]
+    },
+    "ak.find.directory.realm.read.search.v1": {
+      "model_test": [
+        "crates/models-discovery/tests/wire_dtos.rs::public_realm_search_models_are_closed"
+      ]
+    },
+    "ak.gate.account.recovery_completion_grant.command.issue.v1": {
+      "model_test": [
+        "crates/http-client/tests/recovery_single_submit.rs::completion_issue_uses_original_receipt_and_fresh_holder_without_client_supplied_c"
+      ]
+    },
+    "ak.open.invite_locator.read.resolve.v1": {
+      "model_test": [
+        "crates/http-client/src/endpoints/invite.rs::resolver_requires_the_exact_signed_original"
+      ]
+    },
+    "ak.open.mimi.identifier.read.lookup.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/mimi_operations/mimi_relay_tests.rs::identifier_query_request_rejects_proofs_and_unknown_members"
+      ]
+    },
+    "ak.open.realm_authority_bundle.read.resolve.v1": {
+      "model_test": [
+        "crates/identity/src/realm_authority_chain/tests.rs::a_real_two_generation_chain_verifies_and_authorises_its_own_commits"
+      ]
+    },
+    "ak.open.service.resolution.resource.get.v1": {
+      "model_test": [
+        "crates/identity/src/tests.rs::webvh_service_closure_round_trip_preserves_historical_assertion_method"
+      ]
+    },
+    "ak.peer.account_status.command.submit.v1": {
+      "model_test": [
+        "crates/models-kernel/src/account_lifecycle.rs::account_status_publication_requires_a_valid_signed_record"
+      ]
+    },
+    "ak.peer.committed_event.read.scan.v1": {
+      "model_test": [
+        "crates/identity/src/realm_authority_chain/tests.rs::human_original_fact_is_frozen_before_commit_identity_and_governance_signature"
+      ]
+    },
+    "ak.peer.consent.command.proxy.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/consent_private.rs::private_proxy_binds_complete_holder_source_context_and_window"
+      ]
+    },
+    "ak.peer.consent.effect.command.publish.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/consent_private.rs::effect_publication_requires_current_authority_exact_hosting_and_complete_cells"
+      ]
+    },
+    "ak.peer.consent.read.current.v1": {
+      "model_test": [
+        "crates/models-collaboration/tests/consent_current_cut_validation.rs::consent_current_revision_must_name_a_positive_position_in_the_bound_realm_cut"
+      ]
+    },
+    "ak.peer.contact.command.submit.v1": {
+      "model_test": [
+        "crates/identity/src/contact_authorization/tests.rs::contact_route_peer_checks_kind_proof_and_retry_before_consumption"
+      ]
+    },
+    "ak.peer.current_state.read.exact.v1": {
+      "model_test": [
+        "crates/models-applet/tests/exact_current_state_read_schema_conformance.rs::stale_or_mismatched_same_cut_response_fails_closed"
+      ]
+    },
+    "ak.peer.erasure_receipt.command.submit.v1": {
+      "model_test": [
+        "crates/models-kernel/src/governance/erasure.rs::erasure_receipt_matches_the_typed_reference_cases"
+      ]
+    },
+    "ak.peer.erasure_receipt.resource.get.v1": {
+      "model_test": [
+        "crates/models-kernel/src/governance/erasure.rs::erasure_receipt_matches_the_typed_reference_cases"
+      ]
+    },
+    "ak.peer.events.command.submit.v1": {
+      "client": [
+        "crates/http-client/src/endpoints/authority.rs::Client::submit_to_peer_authority"
+      ],
+      "client_test": [
+        "crates/http-client/tests/mls_original_result_probe.rs::verified_original_probe_uses_the_standard_typed_peer_http_endpoint"
+      ]
+    },
+    "ak.peer.invites.command.submit.v1": {
+      "model_test": [
+        "crates/identity/src/realm_authority_chain/tests.rs::human_original_fact_is_frozen_before_commit_identity_and_governance_signature"
+      ]
+    },
+    "ak.peer.keys.keypackage_claim.read.resolve.v1": {
+      "model_test": [
+        "crates/models-crypto/tests/first_join_claim.rs::closed_batch_receipts_round_trip_without_reopening_an_allocation"
+      ]
+    },
+    "ak.peer.keys.keypackages.command.claim.v1": {
+      "model_test": [
+        "crates/models-crypto/tests/keypackage_claim_scope.rs::both_carriers_reject_missing_null_or_renamed_scope"
+      ]
+    },
+    "ak.peer.keys.read.lookup.v1": {
+      "model_test": [
+        "crates/models-crypto/src/keys/peer_keys_query_tests.rs::peer_outcome_must_answer_the_exact_request_and_selected_accounts"
+      ]
+    },
+    "ak.peer.mimi.consent.command.request.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/mimi_operations/tests.rs::request_consent_body_round_trips_and_is_closed"
+      ]
+    },
+    "ak.peer.mimi.consent.command.update.v1": {
+      "model_test": [
+        "crates/http-client/tests/mimi_provider.rs::exact_consent_retry_retains_caller_event_and_checks_response_binding"
+      ]
+    },
+    "ak.peer.mimi.key_material.exchange.request.v1": {
+      "model_test": [
+        "crates/http-client/tests/mimi_provider.rs::key_material_retries_only_the_original_native_claim_and_signs_all_bindings"
+      ]
+    },
+    "ak.peer.mimi.media.command.proxy_download.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/mimi_operations/mimi_relay_tests.rs::proxy_download_request_preserves_opaque_and_typed_asset_refs"
+      ]
+    },
+    "ak.peer.mimi.message.command.submit.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/mimi_operations/mimi_relay_tests.rs::only_original_submission_is_required_for_a_local_device"
+      ]
+    },
+    "ak.peer.mimi.strand.command.notify.v1": {
+      "model_test": [
+        "crates/models-collaboration/tests/mimi_missing_operation_dtos_schema_conformance.rs::room_update_and_notify_are_closed"
+      ]
+    },
+    "ak.peer.mimi.strand.command.update.v1": {
+      "model_test": [
+        "crates/models-collaboration/tests/mimi_missing_operation_dtos_schema_conformance.rs::room_update_and_notify_are_closed"
+      ]
+    },
+    "ak.peer.mls.claim_finality.read.resolve.v1": {
+      "model_test": [
+        "crates/models-crypto/tests/first_join_claim.rs::finality_query_distinguishes_pending_from_the_governance_proof"
+      ]
+    },
     "ak.peer.mls.first_leaf.command.reconcile.v1": {
       "client": [
         "crates/http-client/src/endpoints/mls.rs::Client::peer_mls_first_leaf"
@@ -45,9 +220,88 @@
         "crates/models-crypto/tests/first_join_claim.rs::existing_member_claim_binds_the_private_authorization_to_both_transcripts"
       ]
     },
+    "ak.peer.mls.group_state_material.read.resolve.v1": {
+      "model_test": [
+        "crates/mls/src/call_recording/tests.rs::real_group_context_material_and_current_coordinates_must_all_match"
+      ]
+    },
     "ak.peer.mls.recovery_scope.command.reconcile.v1": {
       "client": [
         "crates/http-client/src/endpoints/mls.rs::Client::peer_mls_reconcile_recovery_scope"
+      ]
+    },
+    "ak.peer.mls.removal_target.read.resolve.v1": {
+      "model_test": [
+        "crates/models-kernel/src/mls_roster_authority.rs::endpoint_bound_removal_projection_matches_both_formal_carriers"
+      ]
+    },
+    "ak.peer.mls.roster_authority.read.resolve.v1": {
+      "model_test": [
+        "crates/mls/src/roster_authority/tests.rs::roster_requests_and_signed_pages_share_the_opaque_cursor_bound"
+      ]
+    },
+    "ak.peer.realm_join.read.bootstrap.v1": {
+      "model_test": [
+        "crates/models-applet/tests/owned_agent_authority.rs::project_bootstrap_rejects_private_sidecar_selectors_and_roots"
+      ]
+    },
+    "ak.self.account.current_principal.resource.get.v1": {
+      "model_test": [
+        "crates/models-identity/src/identity_resolution.rs::current_principal_binds_request_account_and_source_projection"
+      ]
+    },
+    "ak.self.account.stream.subscribe.v1": {
+      "model_test": [
+        "crates/models-collaboration/tests/sync_frames_schema_conformance.rs::account_sync_rejects_retired_partial_and_event_state_carriers"
+      ]
+    },
+    "ak.self.account_data.read.list.v1": {
+      "client": [
+        "crates/http-client/src/endpoints/data.rs::Client::account_data_list"
+      ],
+      "client_test": [
+        "crates/http-client/tests/account_data_list.rs::list_uses_authenticated_registered_get_and_rejects_incomplete_or_ambiguous_results"
+      ]
+    },
+    "ak.self.actor_private_events.command.submit.v1": {
+      "model_test": [
+        "crates/wire/src/event_envelope/event_wire_surface_tests.rs::agent_participation_submit_binds_private_outcome_and_revision"
+      ]
+    },
+    "ak.self.agent.command.provision.v1": {
+      "model_test": [
+        "crates/models-collaboration/tests/agent_provision_schema_conformance.rs::one_closed_request_carries_both_original_event_submissions"
+      ]
+    },
+    "ak.self.agent.read.list.v1": {
+      "model_test": [
+        "crates/http-client/src/endpoints/agent.rs::agent_list_requires_agents_and_has_more"
+      ]
+    },
+    "ak.self.authz.effective_grant.read.resolve.v1": {
+      "model_test": [
+        "crates/models-collaboration/tests/effective_capability_grant_schema_conformance.rs::grant_list_round_trips_the_atomic_typed_row_and_validates_against_spec"
+      ]
+    },
+    "ak.self.blob.command.upload.v1": {
+      "model_test": [
+        "crates/models-collaboration/tests/blob_signature_key.rs::upload_response_rejects_retired_portable_receipt"
+      ]
+    },
+    "ak.self.call.media_token.exchange.issue.v1": {
+      "model_test": [
+        "crates/http-client/tests/scoped_public_inputs.rs::invalid_programmatic_scalars_are_rejected_before_network_io"
+      ],
+      "client": [
+        "crates/http-client/src/endpoints/media.rs::Client::media_token_exchange"
+      ],
+      "client_test": [
+        "crates/http-client/tests/scoped_public_inputs.rs::invalid_programmatic_scalars_are_rejected_before_network_io"
+      ]
+    },
+    "ak.self.committed_event.delivery_status.resource.get.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/event_query.rs::delivery_status_outcome_round_trips_as_a_closed_shape"
       ]
     },
     "ak.self.committed_event.read.scan.v1": {
@@ -62,6 +316,76 @@
         "crates/http-client/src/own_station_results.rs::own_station_actual_http_rejects_late_session_and_preserves_original"
       ]
     },
+    "ak.self.committed_event.resource.get.v1": {
+      "model_test": [
+        "crates/wire/src/authority_commit/tests.rs::committed_event_view_has_only_full_and_withheld_wire_branches"
+      ]
+    },
+    "ak.self.committed_event.stream.subscribe.v1": {
+      "model_test": [
+        "crates/http-client/src/endpoints/events.rs::terminal_frame_stops_local_iteration"
+      ]
+    },
+    "ak.self.consent.command.request.v1": {
+      "model_test": [
+        "crates/models-collaboration/tests/consent_replace_schema_conformance.rs::every_formal_case_has_matching_schema_and_sdk_decisions_without_losing_optional_fields"
+      ]
+    },
+    "ak.self.consent.read.current.v1": {
+      "model_test": [
+        "crates/models-collaboration/tests/consent_current_cut_validation.rs::consent_current_revision_must_name_a_positive_position_in_the_bound_realm_cut"
+      ]
+    },
+    "ak.self.contact.command.reject.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/contact_operations/scope.rs::contact_route_decodes_only_its_own_closed_status_branches"
+      ]
+    },
+    "ak.self.contact.command.request.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/contact_operations/scope.rs::contact_route_decodes_only_its_own_closed_status_branches"
+      ]
+    },
+    "ak.self.contact.command.respond.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/contact_operations/scope.rs::contact_route_decodes_only_its_own_closed_status_branches"
+      ]
+    },
+    "ak.self.contact.command.tombstone.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/contact_operations/scope.rs::contact_route_decodes_only_its_own_closed_status_branches"
+      ]
+    },
+    "ak.self.contact.read.list.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/contact_operations/contact_list_projection_tests.rs::contact_list_carries_typed_rows"
+      ]
+    },
+    "ak.self.contact.scope.command.update.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/contact_operations/scope.rs::contact_route_decodes_only_its_own_closed_status_branches"
+      ]
+    },
+    "ak.self.current_state.read.exact.v1": {
+      "model_test": [
+        "crates/models-applet/tests/exact_current_state_read_schema_conformance.rs::formal_fixture_round_trips_through_strong_types"
+      ]
+    },
+    "ak.self.device_messages.command.ack.v1": {
+      "model_test": [
+        "crates/models-kernel/src/device_messages.rs::ack_selection_is_required_and_uses_original_page_order"
+      ]
+    },
+    "ak.self.device_messages.read.list.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/sync_frames/account_subscribe.rs::recipient_delivery_container_preserves_the_registered_closed_boundary"
+      ]
+    },
+    "ak.self.direct_conversation.read.resolve.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/direct_conversation.rs::creation_required_carries_authoring_material_and_rejects_revision_mirror"
+      ]
+    },
     "ak.self.events.command.submit.v1": {
       "client": [
         "crates/http-client/src/endpoints/authority.rs::Client::submit_to_realm_authority"
@@ -74,6 +398,100 @@
         "crates/http-client/src/endpoints/applet/native_retry_tests.rs::managed_device_attempts_refresh_nonce_without_changing_original_event_or_idempotency"
       ]
     },
+    "ak.self.identity.resolution_audit.read.list.v1": {
+      "model_test": [
+        "crates/models-identity/tests/wire_dtos.rs::principal_audit_predecessor_count_keeps_non_null_closed_bounds"
+      ]
+    },
+    "ak.self.invite_locator.command.issue.v1": {
+      "model_test": [
+        "crates/models-collaboration/tests/invite_delivery_request_schema_conformance.rs::locator_resolution_floor_and_explicit_clear_are_preserved"
+      ]
+    },
+    "ak.self.invite_locator.command.revoke.v1": {
+      "client": [
+        "crates/http-client/src/endpoints/invite.rs::Client::revoke_invite_locator"
+      ],
+      "client_test": [
+        "crates/http-client/tests/invite_locator_revoke.rs::revoke_posts_typed_body_with_dpop_and_rejects_another_locator"
+      ]
+    },
+    "ak.self.invite_locator.read.list.v1": {
+      "model_test": [
+        "crates/http-client/src/endpoints/invite.rs::owner_pages_exclude_delivery_material_and_enforce_strict_order"
+      ]
+    },
+    "ak.self.keys.backup.command.erase.v1": {
+      "model_test": [
+        "crates/models-crypto/src/key_backup_operations.rs::erase_selector_is_exclusive"
+      ]
+    },
+    "ak.self.keys.backup.command.unlock.v1": {
+      "model_test": [
+        "crates/models-crypto/tests/key_backup_unlock_proof.rs::unlock_proof_roundtrips_both_closed_authority_branches"
+      ]
+    },
+    "ak.self.keys.backup.delete_challenge.command.issue.v1": {
+      "model_test": [
+        "crates/http-client/tests/key_backup_challenge.rs::received_unlock_and_delete_challenges_are_closed_fresh_and_object_bound"
+      ]
+    },
+    "ak.self.keys.backup.resource.replace.v1": {
+      "model_test": [
+        "crates/crypto/src/backup/tests.rs::producer_signature_covers_the_envelope_minus_its_own_signature"
+      ]
+    },
+    "ak.self.keys.backup.unlock_challenge.command.issue.v1": {
+      "model_test": [
+        "crates/http-client/tests/key_backup_challenge.rs::received_unlock_and_delete_challenges_are_closed_fresh_and_object_bound"
+      ]
+    },
+    "ak.self.keys.keypackage_claim.read.resolve.v1": {
+      "model_test": [
+        "crates/models-crypto/tests/http_dtos.rs::claim_query_request_carries_only_the_typed_claim_id"
+      ]
+    },
+    "ak.self.keys.keypackages.command.claim.v1": {
+      "model_test": [
+        "crates/models-crypto/tests/first_join_claim.rs::original_signed_first_join_request_and_issued_batch_round_trip"
+      ],
+      "client": [
+        "crates/http-client/src/endpoints/data.rs::Client::keypackages_claim"
+      ],
+      "client_test": [
+        "crates/http-client/src/endpoints/applet/native_retry_tests.rs::managed_device_claim_retries_original_body_with_fresh_transport_nonce"
+      ]
+    },
+    "ak.self.keys.keypackages.command.consume.v1": {
+      "model_test": [
+        "crates/http-client/src/endpoints/data/tests.rs::compact_consume_response_binds_frozen_request_station_and_response_key"
+      ]
+    },
+    "ak.self.keys.keypackages.command.revoke.v1": {
+      "model_test": [
+        "crates/models-crypto/tests/keypackage_upload.rs::revoke_requires_exactly_the_endpoint_authorization_for_its_branch"
+      ]
+    },
+    "ak.self.keys.keypackages.command.upload.v1": {
+      "model_test": [
+        "crates/models-crypto/tests/http_dtos.rs::keypackage_upload_identity_matches_registered_schema_before_publication"
+      ]
+    },
+    "ak.self.keys.read.lookup.v1": {
+      "model_test": [
+        "crates/models-crypto/src/keys/device_generation_tests.rs::account_selectors_preserve_same_principal_at_distinct_stations"
+      ]
+    },
+    "ak.self.media_service_binding.read.resolve.v1": {
+      "model_test": [
+        "crates/models-identity/src/service_binding_results.rs::media_binding_uses_the_registered_closed_shape_and_actual_issuer_role"
+      ]
+    },
+    "ak.self.mls.content_recovery.resource.get.v1": {
+      "model_test": [
+        "crates/models-crypto/tests/content_recovery_preparation.rs::preparation_rejects_phase_mismatch_null_extra_and_non_account_subject"
+      ]
+    },
     "ak.self.mls.first_leaf.command.reconcile.v1": {
       "client": [
         "crates/http-client/src/endpoints/mls.rs::Client::self_mls_first_leaf"
@@ -82,12 +500,112 @@
         "crates/models-crypto/tests/first_join_claim.rs::existing_member_claim_binds_the_private_authorization_to_both_transcripts"
       ]
     },
+    "ak.self.mls.group_state_material.read.resolve.v1": {
+      "model_test": [
+        "crates/models-kernel/src/mls_group_state_material.rs::private_sidecar_material_and_roster_keep_exact_scope_selectors"
+      ]
+    },
     "ak.self.mls.recovery_scope.command.reconcile.v1": {
       "client": [
         "crates/http-client/src/endpoints/mls.rs::Client::self_mls_reconcile_recovery_scope"
       ],
       "client_test": [
         "crates/http-client/tests/recovery_scope_cleanup.rs::cleanup_post_uses_full_request_and_refuses_wrong_proof_or_pending_disclosure"
+      ]
+    },
+    "ak.self.mls.removal_target.read.resolve.v1": {
+      "model_test": [
+        "crates/models-kernel/src/mls_roster_authority.rs::endpoint_bound_removal_projection_matches_both_formal_carriers"
+      ]
+    },
+    "ak.self.mls.roster_authority.read.resolve.v1": {
+      "model_test": [
+        "crates/mls/src/roster_authority/tests.rs::self_roster_preserves_original_records_and_rejects_key_or_transcript_substitution"
+      ]
+    },
+    "ak.self.read_cursor.read.list.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/objects/read_receipts.rs::pages_order_complete_scope_within_each_realm_and_forbid_equal_keys"
+      ]
+    },
+    "ak.self.realm.content.read.search.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/objects/queries.rs::search_time_range_rejects_empty_inverted_and_unknown_bounds"
+      ]
+    },
+    "ak.self.realm_link.read.list.v1": {
+      "model_test": [
+        "crates/http-client/tests/realm_reads.rs::navigation_checks_order_and_nonempty_continuations"
+      ]
+    },
+    "ak.self.realm_organization.read.list.v1": {
+      "model_test": [
+        "crates/http-client/tests/realm_reads.rs::navigation_checks_order_and_nonempty_continuations"
+      ]
+    },
+    "ak.self.realm_stream.read.list.v1": {
+      "model_test": [
+        "crates/wire/src/authority_commit/tests.rs::realm_stream_list_enforces_identity_floor_and_continuation"
+      ]
+    },
+    "ak.self.recovery_policy.resource.get.v1": {
+      "model_test": [
+        "crates/models-crypto/src/recovery_policy/tests.rs::active_outcome_absent_policy_forbids_a_policy_ref"
+      ]
+    },
+    "ak.self.recovery_session.command.create.v1": {
+      "model_test": [
+        "crates/models-crypto/src/recovery_session.rs::create_request_round_trips_and_is_closed"
+      ]
+    },
+    "ak.self.recovery_session.proof.command.submit.v1": {
+      "model_test": [
+        "crates/models-crypto/src/recovery_session.rs::proof_submit_body_selects_one_closed_branch"
+      ]
+    },
+    "ak.self.recovery_session.resource.get.v1": {
+      "model_test": [
+        "crates/models-crypto/src/recovery_session.rs::recovery_session_round_trips_and_is_closed"
+      ]
+    },
+    "ak.self.security_transaction.command.create.v1": {
+      "model_test": [
+        "crates/models-crypto/tests/recovery_single_submit.rs::recovery_create_is_one_closed_receipt_and_response_replays_it_exactly"
+      ]
+    },
+    "ak.self.security_transaction.resource.get.v1": {
+      "model_test": [
+        "crates/models-crypto/tests/recovery_single_submit.rs::recovery_has_no_continue_path"
+      ]
+    },
+    "ak.self.signal.command.send.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/signal_operations.rs::batch_results_preserve_order_and_the_closed_error_dictionary"
+      ]
+    },
+    "ak.self.signal.stream.subscribe.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/signal_delivery.rs::stream_frames_are_closed_and_bounded"
+      ]
+    },
+    "ak.self.signer_keys.read.resolve.v1": {
+      "model_test": [
+        "crates/models-identity/tests/signer_key_operations_schema_conformance.rs::historical_request_and_station_response_match_the_published_schema"
+      ]
+    },
+    "ak.self.space.read.list.v1": {
+      "model_test": [
+        "crates/http-client/tests/describe_roles.rs::space_projection_routes_to_the_named_realm_and_checks_pagination"
+      ]
+    },
+    "ak.self.strand.read.list.v1": {
+      "model_test": [
+        "crates/models-collaboration/src/objects/query_projection.rs::projection_lists_round_trip_and_reject_unknown_members"
+      ]
+    },
+    "ak.server.read.describe.v1": {
+      "model_test": [
+        "crates/http-client/tests/describe_roles.rs::shared_station_describe_preserves_registered_role_query"
       ]
     }
   }
