@@ -5,8 +5,7 @@
 
 fn allowed(operation: ServiceOperationId) -> u8 {
     match operation {
-        ServiceOperationId::EdgeAppletProtocolResourceGetV1
-        | ServiceOperationId::EdgeAppletReadDescribeV1
+        ServiceOperationId::EdgeAppletReadDescribeV1
         | ServiceOperationId::FindDirectoryReadDescribeV1
         | ServiceOperationId::GateAccountErasureRequestCommandRecoverV1
         | ServiceOperationId::GateStationEndpointReconfirmationCommandExchangeV1
@@ -19,33 +18,34 @@ fn allowed(operation: ServiceOperationId) -> u8 {
         | ServiceOperationId::ServerReadDescribeV1 => ANONYMOUS,
         ServiceOperationId::OpenDevicePairingReadResolveV1 => ANONYMOUS | SESSION,
         ServiceOperationId::SelfBlobResourceGetV1 | ServiceOperationId::SelfBlobResourceHeadV1 => {
-            MANAGED | PRESIGN | SERVICE | SESSION
+            MANAGED | PRESIGN | SESSION
         }
-        ServiceOperationId::SelfCommittedEventResourceGetV1
-        | ServiceOperationId::SelfCommittedEventStreamSubscribeV1
-        | ServiceOperationId::SelfCurrentStateReadExactV1
-        | ServiceOperationId::SelfEventsCommandSubmitV1
-        | ServiceOperationId::SelfKeysKeypackagesCommandClaimV1
-        | ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1
-        | ServiceOperationId::SelfRealmStateSnapshotHeadReadResolveV1
-        | ServiceOperationId::SelfRealmStateSnapshotResourceGetV1 => MANAGED | SERVICE | SESSION,
+        ServiceOperationId::SelfEventsCommandSubmitV1 => MANAGED | SERVICE | SESSION,
         ServiceOperationId::SelfBlobCommandPresignV1
         | ServiceOperationId::SelfBlobCommandUploadV1
         | ServiceOperationId::SelfCommittedEventReadScanV1
+        | ServiceOperationId::SelfCommittedEventResourceGetV1
+        | ServiceOperationId::SelfCommittedEventStreamSubscribeV1
+        | ServiceOperationId::SelfCurrentStateReadExactV1
         | ServiceOperationId::SelfDeviceMessagesCommandAckV1
         | ServiceOperationId::SelfDeviceMessagesReadListV1
         | ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1
         | ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1
+        | ServiceOperationId::SelfKeysKeypackagesCommandClaimV1
+        | ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1
         | ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1
         | ServiceOperationId::SelfKeysKeypackagesCommandUploadV1
         | ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1
         | ServiceOperationId::SelfMlsRemovalTargetReadResolveV1
         | ServiceOperationId::SelfMlsRosterAuthorityReadResolveV1
+        | ServiceOperationId::SelfRealmStateSnapshotHeadReadResolveV1
+        | ServiceOperationId::SelfRealmStateSnapshotResourceGetV1
         | ServiceOperationId::SelfSignerKeysReadResolveV1 => MANAGED | SESSION,
         ServiceOperationId::EdgeAppletActorReadResolveV1
         | ServiceOperationId::EdgeAppletAuthorityMaterialReadResolveV1
         | ServiceOperationId::EdgeAppletConfigurationCommandExecuteV1
         | ServiceOperationId::EdgeAppletGhostReadResolveV1
+        | ServiceOperationId::EdgeAppletProtocolResourceGetV1
         | ServiceOperationId::EdgeAppletReadPingV1
         | ServiceOperationId::EdgeAppletRealmReadResolveV1
         | ServiceOperationId::EdgeAppletThirdPartyLocationReadResolveV1
@@ -95,8 +95,7 @@ fn allowed(operation: ServiceOperationId) -> u8 {
         | ServiceOperationId::PeerRealmJoinReadBootstrapV1
         | ServiceOperationId::PeerRealmJoinReadPreviewV1
         | ServiceOperationId::PeerSignalCommandRelayV1 => SERVICE,
-        ServiceOperationId::SelfRealmActorMaterialReadResolveV1
-        | ServiceOperationId::SelfSecurityTransactionResourceGetV1 => SERVICE | SESSION,
+        ServiceOperationId::SelfRealmActorMaterialReadResolveV1 => SERVICE | SESSION,
         ServiceOperationId::EdgePushDeviceRegistrationCommandRegisterV1
         | ServiceOperationId::EdgePushDeviceRegistrationCommandUnregisterV1
         | ServiceOperationId::GateAccountAuthenticationHandoffExchangeCreateV1
@@ -182,6 +181,7 @@ fn allowed(operation: ServiceOperationId) -> u8 {
         | ServiceOperationId::SelfRecoverySessionProofCommandSubmitV1
         | ServiceOperationId::SelfRecoverySessionResourceGetV1
         | ServiceOperationId::SelfSecurityTransactionCommandCreateV1
+        | ServiceOperationId::SelfSecurityTransactionResourceGetV1
         | ServiceOperationId::SelfSidecarCommandEnsureV1
         | ServiceOperationId::SelfSidecarReadListV1
         | ServiceOperationId::SelfSidecarResourceGetV1

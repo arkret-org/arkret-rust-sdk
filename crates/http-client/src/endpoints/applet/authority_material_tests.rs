@@ -119,13 +119,13 @@ fn fixture() -> (
         applet_id: applet.clone(),
         service_id: "ak:did_core:web:applet.example".parse().unwrap(),
         effective_scope: effect_scope.clone(),
-        registration: AppletCommittedEvent {
+        registration: Some(AppletCommittedEvent {
             event: registration,
             commit: registration_commit,
             producer_device_evidence: None,
 
             producer_signer_fact: None,
-        },
+        }),
         grant_events: vec![AppletCommittedEvent {
             event: grant,
             commit: grant_commit,
@@ -197,8 +197,20 @@ fn active_binding_keeps_same_scope_cut_and_service_but_can_renew_the_historical_
     let original = &outcome.grant_events[0].commit;
     outcome.current_binding = AppletInstallationCurrentBinding::Active {
         registration_ref: arkret_wire::CommittedEventRef {
-            event_id: outcome.registration.event.event_id.clone(),
-            commit_id: outcome.registration.commit.commit_id.clone(),
+            event_id: outcome
+                .registration
+                .as_ref()
+                .unwrap()
+                .event
+                .event_id
+                .clone(),
+            commit_id: outcome
+                .registration
+                .as_ref()
+                .unwrap()
+                .commit
+                .commit_id
+                .clone(),
             stream_ref: original.stream_ref.clone(),
             stream_position: 0,
         },
@@ -266,4 +278,21 @@ fn realm_material_binds_governance_and_exact_resources() {
             .validate_for_request(&applet, &request)
             .is_err()
     );
+}
+
+#[test]
+fn installation_only_inactive_omits_registration_and_never_lists_grants() {
+    let (applet, mut request, mut outcome) = fixture();
+    request.grant_ids.clear();
+    assert!(outcome.validate_for_request(&applet, &request).is_err());
+    outcome.grant_events.clear();
+    assert!(outcome.validate_for_request(&applet, &request).is_err());
+    outcome.current_states.clear();
+    assert!(outcome.validate_for_request(&applet, &request).is_err());
+    outcome.registration = None;
+    outcome.validate_for_request(&applet, &request).unwrap();
+    let mut wire = serde_json::to_value(&outcome).unwrap();
+    assert!(wire.get("registration").is_none());
+    wire["registration"] = serde_json::Value::Null;
+    assert!(serde_json::from_value::<AppletAuthorityMaterialResponseBody>(wire).is_err());
 }
