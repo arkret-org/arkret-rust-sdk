@@ -112,7 +112,7 @@ chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["
 # `.deny.toml`; benches compile under `--all-targets` but are never run in CI.
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 curve25519-dalek = { version = "5.1.0", default-features = false, features = ["alloc", "zeroize"] }
-diesel = { version = "2.3.14", default-features = false }
+diesel = { version = "2.4.1", default-features = false }
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
 fluent-uri = "0.4.1"
 futures-util = { version = "0.3.34", default-features = false }
@@ -123,7 +123,7 @@ hmac = { version = "0.13.0", default-features = false }
 # RFC 9180 HPKE (rozbb/rust-hpke), using the SDK's pure Rust crypto stack.
 hpke = { version = "0.15.1", default-features = false, features = ["alloc", "chacha", "getrandom", "x25519"] }
 idna = { version = "1.1.0", default-features = true }
-jsonschema = { version = "0.60.1", default-features = false }
+jsonschema = { version = "0.61.2", default-features = false }
 jiff = { version = "1.1.1", default-features = false, features = ["std", "serde", "js"] }
 jiff-diesel = { version = "1.0.1", default-features = false }
 # Calendar and DND signed schedules require the exact bundled 2025b IANA release.
@@ -165,7 +165,7 @@ url = { version = "2.5.9", default-features = false }
 uuid = { version = "1.28.0", default-features = false, features = ["std", "v7", "serde"] }
 web-time = "1.1.0"
 # Windows KeyStore backend, enabled only by the keystore crate target cfg.
-windows = { version = "0.62.2", default-features = false }
+windows = { version = "0.101.0", default-features = false }
 zeroize = { version = "1.9.1", default-features = false, features = ["derive"] }
 
 [workspace.lints.rust]

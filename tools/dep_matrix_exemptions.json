@@ -242,21 +242,6 @@
       "reason": "First-party WASM targets declare 0.4.0; 0.3.0 is pulled transitively only by backon 1.6 in coauth and cotest.",
       "expires_when": "family backon-wasm-gloo-timers-0.3 expires.",
       "review_after": "2027-03-20"
-    },
-    {
-      "crate": "jiff",
-      "majors": [
-        "0.2",
-        "1"
-      ],
-      "declared_majors": [
-        "0.2",
-        "1"
-      ],
-      "owner": "coauth",
-      "reason": "SDK and service timestamps use Jiff 1. jiff-cron 0.3.0 still requires Jiff 0.2 Zoned values, isolated at the cron scheduling boundary in Coauth and Savfox.",
-      "expires_when": "jiff-cron publishes a Jiff 1-compatible release and the jiff02 boundary alias is removed.",
-      "review_after": "2027-03-20"
     }
   ]
 }
