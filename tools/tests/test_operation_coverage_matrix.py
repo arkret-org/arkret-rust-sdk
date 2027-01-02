@@ -92,6 +92,18 @@ class EvidenceSymbolTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "no client_test binding"):
                 self.check(test + defs)
 
+    def test_union_evidence_preserves_exact_registered_type_spelling(self):
+        operation = {"response_schema_ref":
+                     "schemas/service-operation-dtos.schema.json#/$defs/CommittedEventView"}
+        models = MODULE.model_names(operation, MODULE.DEFAULT_ARTIFACTS, {})
+        self.assertIn("CommittedEventView", models)
+        self.assertNotIn("Committedeventview", models)
+        frame = {"response_schema_ref": "schemas/signal-stream-frame.schema.json"}
+        self.assertEqual(MODULE.model_names(frame, MODULE.DEFAULT_ARTIFACTS, {}), {"SignalStreamFrame"})
+        self.assertEqual(MODULE.model_names(frame, MODULE.DEFAULT_ARTIFACTS,
+                                           {"signal-stream-frame.schema.json": "ExplicitType"}),
+                         {"ExplicitType"})
+
     def test_model_check_does_not_count_as_a_client_call(self):
         source = "#[test] fn exercise() { let x: MlsFirstLeafRequestBody = fixture(); assert!(x.validate().is_ok()); }"
         self.check(source, "model_test")
